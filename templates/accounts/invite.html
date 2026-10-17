@@ -1,0 +1,36 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}دعوة موظف{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="students">
+    <header class="page-head">
+      <div>
+        <h1>دعوة موظف</h1>
+        <p class="crumb"><a href="{% url 'accounts:welcome' %}">لوحة المدير</a> / دعوة موظف</p>
+      </div>
+    </header>
+    <form class="record-form" method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <p class="form-error">{{ form.non_field_errors }}</p>
+      {% endif %}
+      <div class="form-grid">
+        {% for field in form %}
+          <label class="form-row">
+            <span>{{ field.label }}</span>
+            {{ field }}
+            {% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}
+          </label>
+        {% endfor %}
+      </div>
+      <p class="home-note">الحساب يُنشأ الآن بكلمة المرور هذه. دخول الموظف برمز البريد يُبنى لاحقًا.</p>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">حفظ</button>
+        <a class="line-btn" href="{% url 'accounts:welcome' %}">رجوع</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

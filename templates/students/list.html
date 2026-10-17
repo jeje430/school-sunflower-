@@ -1,0 +1,120 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}الطلاب{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+
+{% block sidebar %}
+  {% include "students/sidebar.html" %}
+{% endblock %}
+
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>الطلاب</h1>
+      <div class="roster-actions">
+        <a class="gold-btn" href="{% url 'students:create' %}">+ إضافة طالب</a>
+        <a class="line-btn" href="?export=1{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if clearance %}&amp;clearance={{ clearance }}{% endif %}">تصدير Excel</a>
+      </div>
+    </header>
+
+    <form class="roster-tools" method="get">
+      <label class="roster-search">
+        <span>بحث عن طالب</span>
+        <input type="search" name="q" value="{{ query }}" placeholder="بالاسم أو رقم الجلوس أو رقم الهاتف">
+      </label>
+      <button class="gold-btn" type="submit">بحث</button>
+
+      <label class="roster-filter">
+        <span>السنة الدراسية</span>
+        <select name="year" onchange="this.form.submit()">
+          <option value="">الكل</option>
+          {% for item in years %}
+            <option value="{{ item }}" {% if year == item|stringformat:"s" %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="roster-filter">
+        <span>الصف</span>
+        <select name="grade" onchange="this.form.submit()">
+          <option value="">الكل</option>
+          {% for value, label in grades %}
+            <option value="{{ value }}" {% if grade == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="roster-filter">
+        <span>حالة الطالب</span>
+        <select name="status" onchange="this.form.submit()">
+          <option value="">الكل</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="roster-filter">
+        <span>التخليص</span>
+        <select name="clearance" onchange="this.form.submit()">
+          <option value="">الكل</option>
+          <option value="settled" {% if clearance == "settled" %}selected{% endif %}>خالص</option>
+          <option value="due" {% if clearance == "due" %}selected{% endif %}>غير خالص</option>
+        </select>
+      </label>
+    </form>
+
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>رقم الجلوس</th>
+            <th>اسم الطالب</th>
+            <th>اسم الأب</th>
+            <th>اسم الجد</th>
+            <th>اللقب</th>
+            <th>اسم الأم</th>
+            <th>هاتف الأب</th>
+            <th>هاتف الأم</th>
+            <th>العنوان</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in page %}
+            <tr>
+              <td>{{ forloop.counter0|add:page.start_index }}</td>
+              <td>{% if student.seat_number %}{{ student.seat_number }}{% else %}—{% endif %}</td>
+              <td><a href="{% url 'students:update' student.pk %}">{{ student.given_name }}</a></td>
+              <td>{{ student.father_name }}</td>
+              <td>{{ student.grandfather_name }}</td>
+              <td>{{ student.family_name }}</td>
+              <td>{% if student.mother_name %}{{ student.mother_name }}{% else %}—{% endif %}</td>
+              <td>{{ student.father_phone }}</td>
+              <td>{% if student.mother_phone %}{{ student.mother_phone }}{% else %}—{% endif %}</td>
+              <td>{{ student.address }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td class="empty-row" colspan="10">لا يوجد طلاب مطابقون. أضف طالبًا من الزر أعلاه.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page.paginator.num_pages > 1 %}
+      <nav class="roster-pager" aria-label="صفحات الطلاب">
+        {% if page.has_previous %}
+          <a href="?page={{ page.previous_page_number }}&amp;per={{ per }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if clearance %}&amp;clearance={{ clearance }}{% endif %}">السابق</a>
+        {% endif %}
+        <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+          <a href="?page={{ page.next_page_number }}&amp;per={{ per }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if clearance %}&amp;clearance={{ clearance }}{% endif %}">التالي</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+
+    <footer class="roster-notes">
+      <p>الأرشفة والحذف للمدير فقط. الإدارة تضيف وتعرض وتعدّل وتبحث وتصدّر.</p>
+      <p>التكرار ممنوع: نفس الاسم الرباعي مع اسم الأم، أو نفس رقم الجلوس.</p>
+    </footer>
+  </section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}إيصال {{ payment.receipt_number }}{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>إيصال {{ payment.receipt_number }}</h1>
+      <a class="line-btn" href="{% url 'finance:receipts' %}">رجوع</a>
+    </header>
+    <section class="home-panel receipt-card">
+      <p><span>الطالب</span> {{ payment.student.full_name }}</p>
+      <p><span>المبلغ</span> {{ payment.amount|floatformat:3 }}</p>
+      <p><span>التاريخ</span> {{ payment.paid_on|date:"Y-m-d" }}</p>
+      {% if payment.note %}<p><span>ملاحظة</span> {{ payment.note }}</p>{% endif %}
+    </section>
+  </section>
+{% endblock %}

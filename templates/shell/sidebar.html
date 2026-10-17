@@ -1,0 +1,36 @@
+<div class="side-brand">
+  <div class="side-brand-row">
+    <strong>مدرسة عباد<br>الشمس</strong>
+    <svg class="side-flower" viewBox="0 0 100 100" aria-hidden="true">
+      <g fill="#f2c200">
+        <ellipse cx="50" cy="21" rx="10" ry="16"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(30 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(60 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(90 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(120 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(150 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(180 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(210 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(240 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(270 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(300 50 50)"/>
+        <ellipse cx="50" cy="21" rx="10" ry="16" transform="rotate(330 50 50)"/>
+      </g>
+      <circle cx="50" cy="50" r="16" fill="#6b4124"/>
+      <circle cx="50" cy="50" r="9" fill="#3d2816"/>
+    </svg>
+  </div>
+  <span>SUNFLOWER<br>SCHOOL</span>
+</div>
+<nav class="side-nav" aria-label="أقسام المنظومة">
+  <a class="{% if active == 'dashboard' %}is-active{% endif %}" href="{% url 'accounts:welcome' %}">الرئيسة</a>
+  <a class="{% if active == 'students' %}is-active{% endif %}" href="{% url 'students:list' %}">الطلاب</a>
+  <a class="{% if active == 'reports' %}is-active{% endif %}" href="{% url 'academics:report' %}">الصحف الشهرية</a>
+  <a class="{% if active == 'fees' or active == 'payments' or active == 'receipts' or active == 'finance_report' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:fees' %}">الرسوم</a>
+  <a class="{% if active == 'staff' %}is-active{% endif %}" href="{% url 'accounts:welcome' %}#accounts">الموظفون</a>
+  <a class="{% if active == 'settings' %}is-active{% endif %}" href="{% url 'accounts:section' 'settings' %}">الإعدادات</a>
+</nav>
+<form class="side-logout" method="post" action="{% url 'accounts:logout' %}">
+  {% csrf_token %}
+  <button type="submit">خروج</button>
+</form>

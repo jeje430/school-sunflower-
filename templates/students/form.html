@@ -1,0 +1,57 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}{{ title }}{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "students/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="students">
+    <header class="page-head">
+      <div>
+        <h1>{{ title }}</h1>
+        <p class="crumb"><a href="{% url 'students:list' %}">الطلاب</a> / {{ title }}</p>
+      </div>
+    </header>
+
+    <form class="record-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <p class="form-error">{{ form.non_field_errors }}</p>
+      {% endif %}
+      <div class="form-grid">
+        {% for field in form %}
+          {% if field.name != "use_seat_number" and field.name != "seat_number" and field.name != "remaining_amount" %}
+            <label class="form-row">
+              <span>{{ field.label }}{% if field.field.required %} *{% endif %}</span>
+              {{ field }}
+              {% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}
+            </label>
+          {% endif %}
+        {% endfor %}
+        <label class="form-row form-check">
+          {{ form.use_seat_number }}
+          <span>{{ form.use_seat_number.label }}</span>
+        </label>
+        <label class="form-row">
+          <span>{{ form.seat_number.label }}</span>
+          {{ form.seat_number }}
+          <small>اختياري. إذا كتبته لا يتكرر لطالب آخر.</small>
+          {% if form.seat_number.errors %}<small class="form-error">{{ form.seat_number.errors|striptags }}</small>{% endif %}
+        </label>
+        <label class="form-row">
+          <span>{{ form.remaining_amount.label }}</span>
+          {{ form.remaining_amount }}
+          <small>إذا تركته فارغًا يُحسب: الرسوم السنوية ناقص المدفوع. إذا كتبت رقمًا آخر يُحفظ كما هو.</small>
+          {% if form.remaining_amount.errors %}<small class="form-error">{{ form.remaining_amount.errors|striptags }}</small>{% endif %}
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">حفظ</button>
+        <a class="line-btn" href="{% url 'students:list' %}">رجوع</a>
+        {% if student %}
+          <a class="line-btn" href="{% url 'students:delete' student.pk %}">حذف</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+{% endblock %}

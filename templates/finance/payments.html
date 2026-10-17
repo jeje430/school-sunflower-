@@ -1,0 +1,42 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}المدفوعات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>المدفوعات</h1>
+      <a class="gold-btn" href="{% url 'finance:pay' %}">+ تسجيل دفعة</a>
+    </header>
+    <section class="home-panel">
+      <div class="table-scroll">
+        <table class="roster-table home-table">
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>الطالب</th>
+              <th>المبلغ</th>
+              <th>الإيصال</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for payment in payments %}
+              <tr>
+                <td>{{ payment.paid_on|date:"Y-m-d" }}</td>
+                <td>{{ payment.student.full_name }}</td>
+                <td>{{ payment.amount|floatformat:3 }}</td>
+                <td><a href="{% url 'finance:receipt' payment.pk %}">{{ payment.receipt_number }}</a></td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td class="empty-row" colspan="4">لا توجد دفعات مسجّلة بعد.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+{% endblock %}

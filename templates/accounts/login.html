@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}مدرسة عباد الشمس — تسجيل الدخول{% endblock %}
+{% block body_class %}page-login{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}login-main{% endblock %}
+
+{% block content %}
+  <div class="login-wrap">
+    <div class="login-brand">
+      <svg class="login-flower" viewBox="0 0 100 100" aria-hidden="true">
+        <g fill="#f2c200" stroke="#e2ae00" stroke-width="0.6">
+          <ellipse cx="50" cy="21" rx="10.5" ry="16"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(30 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(60 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(90 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(120 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(150 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(180 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(210 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(240 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(270 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(300 50 50)"/>
+          <ellipse cx="50" cy="21" rx="10.5" ry="16" transform="rotate(330 50 50)"/>
+        </g>
+        <circle cx="50" cy="50" r="16.5" fill="#6b4124"/>
+        <circle cx="50" cy="50" r="10" fill="#3d2816"/>
+      </svg>
+      <h1>مدرسة عباد الشمس</h1>
+      <p class="login-en">SUNFLOWER<br>SCHOOL</p>
+      <p class="login-sub">منظومة إدارة المدرسة</p>
+    </div>
+
+    <form class="login-card" method="post" action="{% url 'accounts:login' %}">
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      {% if error %}
+        <p class="login-error" role="alert">{{ error }}</p>
+      {% endif %}
+
+      <div class="login-fields">
+        <label for="identifier">البريد الإلكتروني</label>
+        <input
+          id="identifier"
+          name="identifier"
+          type="text"
+          inputmode="email"
+          autocomplete="username"
+          placeholder="name@example.com"
+          required
+          value="{{ identifier|default:'' }}"
+        >
+
+        <label for="password">كلمة المرور</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+          required
+        >
+      </div>
+
+      <button class="login-submit" type="submit">تسجيل الدخول</button>
+      <a class="login-forgot" href="#forgot">نسيت كلمة المرور؟</a>
+      <p id="forgot" class="login-forgot-note">إعادة التعيين من إدارة المدرسة. تواصل مع المدير.</p>
+    </form>
+
+    <p class="login-note">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3.2 19 6v6.2c0 4.2-2.9 7.2-7 8.6-4.1-1.4-7-4.4-7-8.6V6l7-2.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <span>الحسابات تُنشأ بدعوة من إدارة المدرسة فقط، ويتم التحقق من البريد الإلكتروني.</span>
+    </p>
+  </div>
+{% endblock %}

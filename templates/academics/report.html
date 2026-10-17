@@ -1,0 +1,86 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}صحيفة الطالب الشهرية{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "students/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="sheet">
+    <h1>صحيفة الطالب الشهرية</h1>
+    {% if report %}
+      <p class="sheet-state">{% if report.status == "published" %}منشورة{% else %}مسودة{% endif %}</p>
+    {% endif %}
+
+    <form class="sheet-picks" method="get">
+      <label>
+        <span>الطالب</span>
+        <select name="student" onchange="this.form.submit()">
+          <option value="">اختر الطالب</option>
+          {% for item in students %}
+            <option value="{{ item.pk }}" {% if student_id == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.full_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        <span>الشهر</span>
+        <select name="period" onchange="this.form.submit()">
+          <option value="">اختر الشهر</option>
+          {% for value, label in months %}
+            <option value="{{ value }}" {% if period == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </form>
+
+    {% if not students %}
+      <p class="home-note">لا يوجد طلاب بعد. أضف طالبًا من صفحة الطلاب ثم ارجع إلى الصحيفة.</p>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="student" value="{{ student_id }}">
+      <input type="hidden" name="period" value="{{ period }}">
+      {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+
+      <div class="sheet-grid">
+        <div class="sheet-card">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>المادة</th>
+                <th>الدرجة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+                <tr>
+                  <td><input class="sheet-subject" name="subject" value="{{ row.subject }}" placeholder="المادة"></td>
+                  <td><input class="sheet-score" name="score" value="{{ row.score }}" inputmode="decimal"></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sheet-notes">
+          <label>
+            <span>أيام الغياب</span>
+            <input name="absence_days" value="{{ absence_days }}" inputmode="numeric">
+          </label>
+          <label>
+            <span>ملاحظات الإدارة</span>
+            <textarea name="notes" rows="8">{{ notes }}</textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="sheet-foot">
+        <p>عند النشر تُحفظ الصحيفة لولي الأمر. إشعار البريد يُرسل عندما يُربط البريد.</p>
+        <div class="roster-actions">
+          <button class="gold-btn" type="submit" name="action" value="publish">نشر لولي الأمر</button>
+          <button class="line-btn" type="submit" name="action" value="draft">حفظ كمسودة</button>
+        </div>
+      </div>
+    </form>
+  </section>
+{% endblock %}

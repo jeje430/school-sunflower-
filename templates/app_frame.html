@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{% block frame_title %}لوحة التحكم{% endblock %} — SunFlower School{% endblock %}
+{% block body_class %}page-app{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}app-main-slot{% endblock %}
+
+{% block content %}
+  <input class="nav-toggle" id="nav-toggle" type="checkbox">
+  <div class="app-shell">
+    <aside class="side">
+      {% block sidebar %}
+      <div class="side-brand">
+        <strong>منظومة المدرسة</strong>
+        <span>SunFlower School</span>
+      </div>
+      <nav class="side-nav" aria-label="أقسام المنظومة">
+        <a class="{% if active == 'dashboard' %}is-active{% endif %}" href="{% url 'accounts:welcome' %}">لوحة التحكم</a>
+        <a class="{% if active == 'students' %}is-active{% endif %}" href="{% url 'students:list' %}">الطلاب</a>
+        <a class="{% if active == 'teachers' %}is-active{% endif %}" href="{% url 'accounts:section' 'teachers' %}">المعلمون</a>
+        <a class="{% if active == 'staff' %}is-active{% endif %}" href="{% url 'accounts:section' 'staff' %}">الموظفون</a>
+        <a class="{% if active == 'classes' %}is-active{% endif %}" href="{% url 'accounts:section' 'classes' %}">الفصول الدراسية</a>
+        <a class="{% if active == 'schedule' %}is-active{% endif %}" href="{% url 'accounts:section' 'schedule' %}">جدول دراسي</a>
+        <a class="{% if active == 'finance' %}is-active{% endif %}" href="{% url 'accounts:section' 'finance' %}">إدارة مالية</a>
+      </nav>
+      <a class="side-settings {% if active == 'settings' %}is-active{% endif %}" href="{% url 'accounts:section' 'settings' %}">الإعدادات</a>
+      {% endblock %}
+    </aside>
+
+    <div class="workspace">
+      <label class="menu-btn roster-only-menu" for="nav-toggle">القائمة</label>
+      <header class="topbar">
+        <div class="who">
+          <span class="avatar" aria-hidden="true">{{ user.username|slice:":1" }}</span>
+          <div>
+            <strong>{{ user.get_full_name|default:user.username }}</strong>
+            <small>مدير النظام</small>
+          </div>
+        </div>
+        <form class="top-search" method="get" action="{% if search_action %}{{ search_action }}{% else %}{% url 'accounts:welcome' %}{% endif %}">
+          <input type="search" name="q" placeholder="ابحث هنا..." value="{{ query|default:'' }}" aria-label="بحث">
+        </form>
+        <div class="top-actions">
+          <label class="menu-btn" for="nav-toggle">القائمة</label>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button class="solid-btn" type="submit">خروج</button>
+          </form>
+        </div>
+      </header>
+
+      {% if messages %}
+        <ul class="flash">
+          {% for message in messages %}
+            <li>{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% block workspace_content %}{% endblock %}
+    </div>
+  </div>
+{% endblock %}

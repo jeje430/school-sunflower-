@@ -1,0 +1,35 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ school_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=8">
+  <link rel="stylesheet" href="{% static 'css/polish.css' %}?v=1">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% block header %}
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{% url 'accounts:login' %}">
+        <strong>{{ school_name }}</strong>
+        <span>منظومة التسيير</span>
+      </a>
+    </div>
+  </header>
+  {% endblock %}
+
+  <main class="{% block main_class %}page{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>نظام داخلي للمدرسة. الحسابات ينشئها المدير، ولا يوجد تسجيل عام للزوار.</p>
+    </div>
+  </footer>
+  {% endblock %}
+</body>
+</html>

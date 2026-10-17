@@ -1,0 +1,47 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}تسجيل دفعة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="students">
+    <header class="page-head">
+      <div>
+        <h1>تسجيل دفعة</h1>
+        <p class="crumb"><a href="{% url 'finance:fees' %}">الرسوم والمدفوعات</a> / تسجيل دفعة</p>
+      </div>
+    </header>
+    <form class="record-form" method="post">
+      {% csrf_token %}
+      {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+      <div class="form-grid">
+        <label class="form-row">
+          <span>الطالب</span>
+          <select class="form-control" name="student" required>
+            <option value="">اختر الطالب</option>
+            {% for student in students %}
+              <option value="{{ student.pk }}" {% if selected == student.pk|stringformat:"s" %}selected{% endif %}>{{ student.full_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="form-row">
+          <span>المبلغ</span>
+          <input class="form-control" name="amount" inputmode="decimal" required>
+        </label>
+        <label class="form-row">
+          <span>تاريخ الدفع</span>
+          <input class="form-control" type="date" name="paid_on" value="{{ today }}" required>
+        </label>
+        <label class="form-row">
+          <span>ملاحظة</span>
+          <input class="form-control" name="note">
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">حفظ</button>
+        <a class="line-btn" href="{% url 'finance:fees' %}">رجوع</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

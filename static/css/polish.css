@@ -1,0 +1,345 @@
+/* طبقة المظهر: خط القاهرة، ومسافات وبطاقات أوضح على كل الشاشات. */
+
+@font-face {
+  font-family: "Cairo";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/cairo-400.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Cairo";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/cairo-600.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Cairo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/cairo-700.ttf") format("truetype");
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+}
+
+body {
+  font-size: 15px;
+  line-height: 1.65;
+  color: #1c1915;
+  -webkit-font-smoothing: antialiased;
+}
+
+html:has(.page-app),
+html:has(.page-roster),
+html:has(.page-login),
+.page-app,
+.page-roster,
+.page-login {
+  background: #f3efe7;
+  color: #1c1915;
+}
+
+.page-roster .workspace {
+  padding: 1.6rem 1.75rem 2.4rem;
+}
+
+.page-roster .app-shell {
+  grid-template-columns: 236px minmax(0, 1fr);
+}
+
+.page-roster .side {
+  background: #221b14;
+  padding: 1.25rem 0.75rem 1rem;
+}
+
+.page-roster .side-brand {
+  padding-bottom: 1rem;
+}
+
+.page-roster .side-brand strong {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.page-roster .side-brand span {
+  margin-top: 0.45rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  font-weight: 700;
+}
+
+.page-roster .side-kicker {
+  margin: 0.2rem 0.4rem 0.15rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: #b7aa96;
+}
+
+.page-roster .side a {
+  margin: 0.12rem 0.35rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.page-roster .side a.is-active {
+  margin-inline: 0.35rem;
+  background: #e2b340;
+  color: #1c160f;
+  box-shadow: none;
+}
+
+.page-roster .side-logout button {
+  height: 38px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.roster-head h1,
+.page-head h1,
+.sheet h1,
+.home-panel h2,
+.empty-panel h1 {
+  font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #1c1915;
+}
+
+.roster-head h1,
+.page-head h1 {
+  font-size: 1.55rem;
+}
+
+.sheet h1 {
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.home-stat,
+.home-panel,
+.sheet-card,
+.page-roster .record-form,
+.page-roster .empty-panel {
+  background: #fff;
+  border: 1px solid #ebe4d8;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(28, 22, 16, 0.04);
+}
+
+.home-stat {
+  min-height: 96px;
+  padding: 1rem 0.8rem 0.95rem;
+}
+
+.home-stat span {
+  color: #6f675e;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.home-stat strong {
+  margin-top: 0.55rem;
+  color: #b8860b;
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-panel {
+  padding: 0.35rem 0.35rem 0.2rem;
+  overflow: hidden;
+}
+
+.home-panel h2 {
+  margin: 0.7rem 0.85rem 0.45rem;
+  font-size: 1.02rem;
+}
+
+.roster-table th {
+  background: #faf6ee;
+  color: #5c554c;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.8rem 0.85rem;
+}
+
+.roster-table td,
+.sheet-table td {
+  padding: 0.85rem 0.85rem;
+  color: #2a261f;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  background: #fff;
+  border-bottom: 1px solid #f3eee6;
+}
+
+.roster-table tbody tr:hover td {
+  background: #fcfbf8;
+}
+
+.roster-table a,
+.sheet-table a {
+  color: #1c1915;
+  font-weight: 700;
+}
+
+.empty-row {
+  color: #8a8175;
+  font-size: 0.9rem;
+  padding: 1.3rem 0.8rem;
+}
+
+.gold-btn,
+.line-btn,
+.login-submit {
+  height: 42px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.gold-btn,
+.login-submit {
+  background: #e2b340;
+  color: #1c160f;
+}
+
+.gold-btn:hover,
+.login-submit:hover {
+  background: #d4a32e;
+}
+
+.line-btn {
+  background: #fff;
+  border: 1px solid #e4dccf;
+  color: #2a261f;
+  font-weight: 600;
+}
+
+.page-roster .form-control,
+.page-roster .record-form input:not([type="checkbox"]):not([type="file"]),
+.page-roster .record-form select,
+.page-roster .record-form textarea,
+.roster-search input,
+.roster-filter select,
+.sheet-picks select,
+.sheet-notes input,
+.sheet-notes textarea {
+  border: 1px solid #e4dccf;
+  border-radius: 10px;
+  background: #fff;
+  color: #1c1915;
+  font-size: 0.95rem;
+}
+
+.page-roster .form-control:focus,
+.page-roster .record-form input:focus,
+.page-roster .record-form select:focus,
+.page-roster .record-form textarea:focus,
+.roster-search input:focus,
+.sheet-picks select:focus,
+.sheet-notes input:focus,
+.sheet-notes textarea:focus {
+  border-color: #e2b340;
+  box-shadow: 0 0 0 3px rgba(226, 179, 64, 0.22);
+  outline: none;
+}
+
+.page-roster .record-form {
+  padding: 1.15rem 1.15rem 1.2rem;
+}
+
+.form-row span,
+.roster-search span,
+.roster-filter span,
+.sheet-picks span,
+.sheet-notes span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #5c554c;
+}
+
+.crumb,
+.home-note,
+.sheet-foot p,
+.sheet-state {
+  color: #7a7268;
+  font-size: 0.82rem;
+}
+
+.state-on,
+.state-part,
+.state-off {
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.18rem 0.7rem;
+}
+
+.login-wrap {
+  width: min(420px, 100%);
+}
+
+.login-brand h1 {
+  font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1c1915;
+}
+
+.login-en {
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #b08a3e;
+}
+
+.login-card {
+  border: 1px solid #ebe4d8;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(28, 22, 16, 0.05);
+  padding: 1.45rem 1.35rem 1.2rem;
+}
+
+.login-fields label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #2a261f;
+}
+
+.login-fields input {
+  height: 46px;
+  border: 1px solid #e4dccf;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.login-fields input:focus {
+  border-color: #e2b340;
+  box-shadow: 0 0 0 3px rgba(226, 179, 64, 0.22);
+}
+
+.sheet-table th {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #5c554c;
+}
+
+.sheet-subject,
+.sheet-score {
+  font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+  font-size: 0.95rem;
+}

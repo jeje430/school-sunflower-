@@ -1,0 +1,32 @@
+"""إعداد النشر على الدومين. يُفعَّل بتغيير DJANGO_SETTINGS_MODULE فقط.
+
+لا تضع كلمات مرور هنا. كلها تبقى في بيئة الخادم أو ملف .env على الخادم.
+"""
+
+import os
+
+from django.core.exceptions import ImproperlyConfigured
+
+from .base import *  # noqa: F403
+
+DEBUG = False
+
+allowed = [host.strip() for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if host.strip()]
+if not allowed or allowed == ["localhost"] or allowed == ["127.0.0.1"]:
+    raise ImproperlyConfigured("في الإنتاج ضع الدومين الحقيقي داخل DJANGO_ALLOWED_HOSTS")
+
+ALLOWED_HOSTS = allowed
+
+# الجلسة وملفات الحماية تُرسل عبر HTTPS فقط بعد ربط الشهادة.
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "true").lower() == "true"
+SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# خلفية الإيميل الحقيقية تُحدد من .env (SMTP) عند الربط. لا نرسل الآن.
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend",
+)

@@ -1,0 +1,92 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}{% if section_title %}{{ section_title }}{% else %}لوحة المدير{% endif %}{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  {% if section_title %}
+    <section class="panel empty-panel">
+      <h1>{{ section_title }}</h1>
+      <p>لا توجد سجلات هنا بعد. الإضافة والبحث والتعديل والحذف تُبنى على جداول حقيقية في الخطوة التالية.</p>
+    </section>
+  {% else %}
+    <section class="home">
+      <header class="roster-head">
+        <h1>لوحة المدير</h1>
+        <a class="gold-btn" href="{% url 'accounts:invite' %}">+ دعوة موظف</a>
+      </header>
+
+      <div class="home-stats">
+        <article class="home-stat">
+          <span>الطلاب</span>
+          <strong>{{ student_count }}</strong>
+        </article>
+        <article class="home-stat">
+          <span>أولياء الأمور</span>
+          <strong>{{ guardian_count }}</strong>
+        </article>
+        <article class="home-stat">
+          <span>الموظفون</span>
+          <strong>{{ staff_count }}</strong>
+        </article>
+        <article class="home-stat">
+          <span>صحف منشورة هذا الشهر</span>
+          <strong>{{ paper_count }}</strong>
+        </article>
+      </div>
+
+      <section class="home-panel" id="accounts">
+        <h2>حسابات الموظفين</h2>
+        <div class="table-scroll">
+          <table class="roster-table home-table">
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>الدور</th>
+                <th>الحالة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for account in staff_accounts %}
+                <tr>
+                  <td>{{ account.get_full_name|default:account.username }}</td>
+                  <td>
+                    {% if account.role == "admin" %}إدارة
+                    {% elif account.role == "finance" %}مالية
+                    {% elif account.role == "registrar" %}تسجيل
+                    {% else %}معلم{% endif %}
+                  </td>
+                  <td>
+                    {% if account.is_active %}
+                      <span class="state-on">مفعّل</span>
+                    {% else %}
+                      <span class="state-off">موقوف</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if account.pk != user.pk %}
+                      <form method="post" action="{% url 'accounts:staff_toggle' account.pk %}">
+                        {% csrf_token %}
+                        <button class="text-action" type="submit">{% if account.is_active %}تعطيل{% else %}تفعيل{% endif %}</button>
+                      </form>
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td class="empty-row" colspan="4">لا توجد حسابات موظفين بعد.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="home-note">تحقق بخطوتين لحساب المدير، وكل العمليات المهمة تُسجَّل في سجل العمليات. هاتان الخطوتان تُبنيان لاحقًا، والأرقام في البطاقات من السجل.</p>
+    </section>
+  {% endif %}
+{% endblock %}
