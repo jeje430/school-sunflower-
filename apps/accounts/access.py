@@ -21,6 +21,9 @@ MATRIX = {
     ("accounts", "user_unlock"): frozenset({ADMIN}),
     ("accounts", "section"): frozenset({ADMIN}),
     ("accounts", "attendance"): frozenset({ADMIN, REGISTRAR}),
+    ("accounts", "attendance_absences"): frozenset({ADMIN, REGISTRAR}),
+    ("accounts", "attendance_reports"): frozenset({ADMIN, REGISTRAR}),
+    ("accounts", "attendance_settings"): frozenset({ADMIN}),
     ("accounts", "activity"): frozenset({ADMIN}),
     ("accounts", "activity_user"): frozenset({ADMIN}),
     ("accounts", "end_session"): frozenset({ADMIN}),
@@ -66,6 +69,8 @@ MATRIX = {
     ("parents", "report"): frozenset({GUARDIAN}),
     ("parents", "password_change"): frozenset({GUARDIAN}),
     ("parents", "logout"): frozenset({GUARDIAN}),
+    ("parents", "attendance"): frozenset({GUARDIAN}),
+    ("parents", "attendance_student"): frozenset({GUARDIAN}),
 }
 
 PUBLIC = frozenset({("accounts", "login"), ("parents", "login")})
@@ -94,6 +99,9 @@ def matrix_document():
         "user_unlock": "فك القفل",
         "section": "قسم قديم",
         "attendance": "الحضور",
+        "attendance_absences": "غياب اليوم",
+        "attendance_reports": "تقارير الحضور",
+        "attendance_settings": "إعدادات الحضور",
         "activity": "نشاط الموظفين",
         "activity_user": "نشاط موظف",
         "end_session": "إنهاء الجلسة",
@@ -141,6 +149,8 @@ def matrix_document():
         "report": "كشف ولي الأمر",
         "password_change": "تغيير رمز ولي الأمر",
         "logout": "خروج ولي الأمر",
+        "attendance": "حضور الأبناء",
+        "attendance_student": "حضور ابن",
     }
     for (namespace, name), roles in sorted(MATRIX.items()):
         shown = "، ".join(sorted(roles))

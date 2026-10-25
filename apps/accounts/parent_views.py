@@ -16,6 +16,7 @@ from apps.academics.profile import school_today
 from apps.finance.balances import family_balance, student_balance
 from apps.finance.models import Payment
 from apps.finance.receipts import build_receipt_pdf, receipt_payload
+from apps.students.attendance import attendance_summary
 from apps.students.models import Student
 
 from .activity import device_summary
@@ -210,6 +211,30 @@ def parent_report(request, pk):
         request,
         "parents/report.html",
         {"profile": profile, "report": report, "lines": lines},
+    )
+
+
+def parent_attendance(request):
+    profile = _profile(request.user)
+    rows = []
+    for child in _children(profile.family):
+        rows.append({"student": child, "summary": attendance_summary(child, school_today())})
+    return render(request, "parents/attendance.html", {"profile": profile, "rows": rows})
+
+
+def parent_attendance_student(request, pk):
+    profile = _profile(request.user)
+    student = get_object_or_404(
+        Student,
+        pk=pk,
+        family=profile.family,
+        status=Student.Status.ACTIVE,
+    )
+    summary = attendance_summary(student, school_today())
+    return render(
+        request,
+        "parents/attendance_student.html",
+        {"profile": profile, "student": student, "summary": summary},
     )
 
 

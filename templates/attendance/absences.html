@@ -1,0 +1,43 @@
+{% extends "app_frame.html" %}
+{% load school_format %}
+{% block frame_title %}غياب اليوم{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>غياب {{ day|school_date }}</h1>
+      <a class="line-btn" href="{% url 'accounts:attendance' %}">سجل الحضور</a>
+    </header>
+    <p>الغائبون فقط. التأخر والعذر لا يظهران هنا. الإرسال عبر واتساب من جهاز الموظف.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="template">
+      <label for="body">نص الرسالة</label>
+      <textarea class="form-control" id="body" name="body" rows="3">{{ template.body }}</textarea>
+      <p>المتغيرات: {family_name} و {student_name} و {date}</p>
+      <button class="line-btn" type="submit">حفظ النص</button>
+    </form>
+    {% for row in rows %}
+      <article class="attend-row">
+        <h2>{{ row.student.full_name }}</h2>
+        {% if row.notice %}
+          <p class="form-warning">أُبلغ {{ row.notice.notified_by.get_full_name|default:row.notice.notified_by.username }} في {{ row.notice.notified_at|school_date }}.</p>
+        {% endif %}
+        {% if row.link %}
+          <a class="gold-btn" href="{{ row.link }}" target="_blank" rel="noopener">واتساب</a>
+        {% else %}
+          <p>لا رقم صالح: {{ row.choice.label }}</p>
+        {% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="notify">
+          <input type="hidden" name="student" value="{{ row.student.pk }}">
+          <button class="line-btn" type="submit">تعليم كمُبلَّغ</button>
+        </form>
+      </article>
+    {% empty %}
+      <p>لا غياب محفوظ لهذا اليوم.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

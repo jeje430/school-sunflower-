@@ -1,0 +1,79 @@
+{% extends "app_frame.html" %}
+{% load school_format %}
+{% block frame_title %}الحضور{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>الحضور</h1>
+      <div class="roster-actions">
+        <a class="line-btn" href="{% url 'accounts:attendance_absences' %}">غياب اليوم</a>
+        <a class="line-btn" href="{% url 'accounts:attendance_reports' %}">التقارير</a>
+        {% if is_admin %}<a class="line-btn" href="{% url 'accounts:attendance_settings' %}">الإعدادات</a>{% endif %}
+      </div>
+    </header>
+    <form method="get">
+      <label for="day">التاريخ</label>
+      <input class="form-control" id="day" type="date" name="day" value="{{ day|date:'Y-m-d' }}">
+      <label for="school_class">الصف</label>
+      <select class="form-control" id="school_class" name="school_class">
+        <option value="">اختر الصف</option>
+        {% for item in classes %}
+          <option value="{{ item.pk }}" {% if school_class and item.pk == school_class.pk %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+      {% if sections %}
+        <label for="section">الشعبة</label>
+        <select class="form-control" id="section" name="section">
+          <option value="">اختر الشعبة</option>
+          {% for item in sections %}
+            <option value="{{ item.pk }}" {% if section and item.pk == section.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      <button class="gold-btn" type="submit">عرض</button>
+    </form>
+    {% if school_class and students %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save">
+        <input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}">
+        <input type="hidden" name="school_class" value="{{ school_class.pk }}">
+        {% if section %}<input type="hidden" name="section" value="{{ section.pk }}">{% endif %}
+        <label for="edit_reason">سبب التعديل إن كان اليوم أقدم من المهلة</label>
+        <input class="form-control" id="edit_reason" name="edit_reason">
+        <button class="line-btn" type="submit" name="mark_all" value="present">تعليم الكل حاضر وحفظ</button>
+        {% for row in rows %}
+          <article class="attend-row">
+            <h2>{{ row.student.full_name }}</h2>
+            <div class="attend-choices">
+              {% for value, label in statuses %}
+                <label class="attend-choice">
+                  <input type="radio" name="status-{{ row.student.pk }}" value="{{ value }}" {% if row.mark and row.mark.status == value %}checked{% endif %}>
+                  {{ label }}
+                </label>
+              {% endfor %}
+            </div>
+            <label for="note-{{ row.student.pk }}">ملاحظة</label>
+            <input class="form-control" id="note-{{ row.student.pk }}" name="note-{{ row.student.pk }}" value="{{ row.mark.note|default:'' }}">
+            {% if reasons %}
+              <label for="reason-{{ row.student.pk }}">سبب العذر</label>
+              <select class="form-control" id="reason-{{ row.student.pk }}" name="reason-{{ row.student.pk }}">
+                <option value=""></option>
+                {% for reason in reasons %}
+                  <option value="{{ reason.pk }}" {% if row.mark and row.mark.reason_id == reason.pk %}selected{% endif %}>{{ reason.name }}</option>
+                {% endfor %}
+              </select>
+            {% endif %}
+          </article>
+        {% endfor %}
+        <button class="gold-btn" type="submit">حفظ</button>
+      </form>
+    {% elif school_class and sections and not section %}
+      <p>اختر الشعبة. الصف فيه أكثر من شعبة.</p>
+    {% elif school_class %}
+      <p>لا طلاب نشطون في هذا الصف.</p>
+    {% endif %}
+  </section>
+{% endblock %}

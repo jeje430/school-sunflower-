@@ -12,5 +12,7 @@ urlpatterns = [
     path("reports/", parent_views.parent_reports, name="reports"),
     path("reports/<int:pk>/", parent_views.parent_report, name="report"),
     path("password/", parent_views.parent_password, name="password_change"),
+    path("attendance/", parent_views.parent_attendance, name="attendance"),
+    path("attendance/<int:pk>/", parent_views.parent_attendance_student, name="attendance_student"),
     path("logout/", parent_views.parent_logout, name="logout"),
 ]

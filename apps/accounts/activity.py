@@ -59,6 +59,11 @@ ACTION_LABELS = {
     "reminder_template": "عدّل قالب التذكير",
     "reminder_setting": "عدّل إعداد التذكير",
     "edit_school_profile": "عدّل بيانات المدرسة",
+    "attendance_mark": "عدّل الحضور",
+    "absence_notice": "علّم إبلاغ الغياب",
+    "attendance_settings": "عدّل إعدادات الحضور",
+    "add_holiday": "أضاف عطلة",
+    "add_excuse_reason": "أضاف سبب عذر",
 }
 
 LOGIN_ACTIONS = ("login_success", "login_failure", "login_locked")

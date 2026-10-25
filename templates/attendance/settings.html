@@ -1,0 +1,54 @@
+{% extends "app_frame.html" %}
+{% load school_format %}
+{% block frame_title %}إعدادات الحضور{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>إعدادات الحضور</h1>
+      <a class="line-btn" href="{% url 'accounts:attendance' %}">سجل الحضور</a>
+    </header>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="days">
+      <h2>أيام الدراسة</h2>
+      {% for name, label in day_labels.items %}
+        <label class="attend-choice"><input type="checkbox" name="day-{{ name }}" {% if name in selected_days %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+      <label for="window">مهلة تعديل الأيام السابقة</label>
+      <input class="form-control" id="window" name="window" value="{{ window }}">
+      <label for="threshold">حد الغياب في الشهر</label>
+      <input class="form-control" id="threshold" name="threshold" value="{{ threshold }}">
+      <button class="gold-btn" type="submit">حفظ</button>
+    </form>
+    <h2>العطل</h2>
+    <ul>
+      {% for holiday in holidays %}
+        <li>{{ holiday.name }} — {{ holiday.start_date|school_date }} إلى {{ holiday.end_date|school_date }}</li>
+      {% empty %}
+        <li>لا عطل.</li>
+      {% endfor %}
+    </ul>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="holiday">
+      <label for="holiday-name">اسم العطلة</label>
+      <input class="form-control" id="holiday-name" name="name">
+      <label for="start">من</label>
+      <input class="form-control" id="start" type="date" name="start">
+      <label for="end">إلى</label>
+      <input class="form-control" id="end" type="date" name="end">
+      <button class="line-btn" type="submit">إضافة عطلة</button>
+    </form>
+    <h2>أسباب العذر</h2>
+    <ul>{% for reason in reasons %}<li>{{ reason.name }}</li>{% empty %}<li>لا أسباب بعد.</li>{% endfor %}</ul>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reason">
+      <label for="reason-name">سبب جديد</label>
+      <input class="form-control" id="reason-name" name="name">
+      <button class="line-btn" type="submit">إضافة</button>
+    </form>
+  </section>
+{% endblock %}

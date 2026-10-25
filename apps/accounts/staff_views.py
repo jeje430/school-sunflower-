@@ -222,12 +222,3 @@ def password_change(request):
         "accounts/password_change.html",
         {"active": "dashboard", "error": error, "code_length": code_length()},
     )
-
-
-@login_required
-def attendance(request):
-    return render(
-        request,
-        "accounts/attendance.html",
-        {"active": "attendance"},
-    )

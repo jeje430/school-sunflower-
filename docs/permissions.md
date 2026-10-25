@@ -14,6 +14,9 @@
 | `accounts:activity_disable` | إيقاف من شاشة النشاط | admin |
 | `accounts:activity_user` | نشاط موظف | admin |
 | `accounts:attendance` | الحضور | admin، registrar |
+| `accounts:attendance_absences` | غياب اليوم | admin، registrar |
+| `accounts:attendance_reports` | تقارير الحضور | admin، registrar |
+| `accounts:attendance_settings` | إعدادات الحضور | admin |
 | `accounts:end_session` | إنهاء الجلسة | admin |
 | `accounts:guardian_reset` | إصدار رمز ولي الأمر | admin |
 | `accounts:guardian_reveal` | عرض رمز ولي الأمر | admin |
@@ -46,6 +49,8 @@
 | `finance:reminder_queue` | طابور التذكير | admin، finance |
 | `finance:reminder_template` | قالب التذكير | admin |
 | `finance:reminders` | التذكير | admin، finance |
+| `parents:attendance` | حضور الأبناء | guardian |
+| `parents:attendance_student` | حضور ابن | guardian |
 | `parents:fees` | رسوم العائلة | guardian |
 | `parents:home` | بوابة ولي الأمر | guardian |
 | `parents:logout` | خروج ولي الأمر | guardian |

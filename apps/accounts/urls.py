@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import activity_views, guardian_views, staff_views, views
+from . import activity_views, attendance_views, guardian_views, staff_views, views
 
 app_name = "accounts"
 
@@ -17,7 +17,10 @@ urlpatterns = [
     path("guardians/<int:pk>/reset/", guardian_views.guardian_reset, name="guardian_reset"),
     path("guardians/<int:pk>/toggle/", guardian_views.guardian_toggle, name="guardian_toggle"),
     path("password/", staff_views.password_change, name="password_change"),
-    path("attendance/", staff_views.attendance, name="attendance"),
+    path("attendance/", attendance_views.register, name="attendance"),
+    path("attendance/absences/", attendance_views.absences, name="attendance_absences"),
+    path("attendance/reports/", attendance_views.reports, name="attendance_reports"),
+    path("attendance/settings/", attendance_views.settings_page, name="attendance_settings"),
     path("activity/", activity_views.activity_page, name="activity"),
     path("activity/<int:pk>/", activity_views.activity_user, name="activity_user"),
     path("activity/<int:pk>/end/", activity_views.end_session, name="end_session"),

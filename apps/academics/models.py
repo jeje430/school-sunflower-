@@ -293,3 +293,49 @@ class ClassSection(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Holiday(models.Model):
+    """عطلة بتاريخ بداية ونهاية. أيامها لا يُسجَّل فيها حضور."""
+
+    name = models.CharField("الاسم", max_length=80)
+    start_date = models.DateField("من")
+    end_date = models.DateField("إلى")
+
+    class Meta:
+        db_table = "school_holidays"
+        verbose_name = "عطلة"
+        verbose_name_plural = "العطل"
+        ordering = ("-start_date",)
+
+    def __str__(self):
+        return self.name
+
+
+class ExcuseReason(models.Model):
+    """سبب غياب بعذر يضيفه المدير، مثل مرض أو ظرف عائلي."""
+
+    name = models.CharField("السبب", max_length=80, unique=True)
+
+    class Meta:
+        db_table = "excuse_reasons"
+        verbose_name = "سبب العذر"
+        verbose_name_plural = "أسباب الأعذار"
+        ordering = ("name",)
+
+    def __str__(self):
+        return self.name
+
+
+class AttendanceTemplate(models.Model):
+    """نص رسالة غياب اليوم. يُرسل عبر واتساب فقط."""
+
+    body = models.TextField("النص")
+
+    class Meta:
+        db_table = "attendance_templates"
+        verbose_name = "قالب الغياب"
+        verbose_name_plural = "قوالب الغياب"
+
+    def __str__(self):
+        return "قالب الغياب"

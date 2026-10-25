@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load school_format %}
+{% block title %}حضور {{ student.full_name }} — {{ school_name }}{% endblock %}
+{% block body_class %}page-parent{% endblock %}
+{% block content %}
+  <div class="parent-shell">
+    {% include "parents/nav.html" %}
+    <h1>{{ student.full_name }}</h1>
+    <p>{% if student.school_class %}{{ student.school_class.name }}{% endif %}</p>
+    <p>حاضر {{ summary.present|school_digits }} — غائب {{ summary.absent|school_digits }} — متأخر {{ summary.late|school_digits }} — بعذر {{ summary.excused|school_digits }}</p>
+    {% if summary.absence_dates %}
+      <ul class="parent-list">
+        {% for day in summary.absence_dates %}<li>{{ day|school_date }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p>لا أيام غياب محفوظة هذا الشهر.</p>
+    {% endif %}
+  </div>
+{% endblock %}

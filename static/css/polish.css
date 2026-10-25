@@ -518,3 +518,27 @@ html:has(.page-login),
   justify-content: space-between;
 }
 
+.attend-row {
+  background: #fff;
+  border-radius: 12px;
+  padding: 0.8rem;
+  margin: 0.6rem 0;
+}
+
+.attend-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.attend-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 3rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #e2d3b0;
+  border-radius: 12px;
+  background: #fff;
+}
+

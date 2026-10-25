@@ -93,6 +93,14 @@ class Student(models.Model):
         related_name="students",
         verbose_name="الصف",
     )
+    section = models.ForeignKey(
+        "academics.ClassSection",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="students",
+        verbose_name="الشعبة",
+    )
     seat_number = models.CharField("رقم الجلوس", max_length=20, blank=True)
     has_health_note = models.BooleanField("ملاحظة صحية", default=False)
     health_details = models.TextField("تفاصيل الملاحظة الصحية", blank=True)
@@ -215,3 +223,84 @@ class Student(models.Model):
         if last and last.startswith(prefix) and last[len(prefix):].isdigit():
             sequence = int(last[len(prefix):]) + 1
         return f"{prefix}{sequence:03d}"
+
+
+class AttendanceMark(models.Model):
+    """علامة حضور ليوم واحد. اليوم بلا علامة لا يُحسب غيابًا."""
+
+    class Status(models.TextChoices):
+        PRESENT = "present", "حاضر"
+        ABSENT = "absent", "غائب"
+        LATE = "late", "متأخر"
+        EXCUSED = "excused", "بعذر"
+
+    student = models.ForeignKey(
+        Student,
+        verbose_name="الطالب",
+        on_delete=models.CASCADE,
+        related_name="attendance_marks",
+    )
+    day = models.DateField("اليوم")
+    status = models.CharField("الحالة", max_length=20, choices=Status.choices)
+    note = models.TextField("ملاحظة الموظف", blank=True)
+    reason = models.ForeignKey(
+        "academics.ExcuseReason",
+        verbose_name="سبب العذر",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="marks",
+    )
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="سجّلها",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="attendance_marks",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "attendance_marks"
+        verbose_name = "حضور"
+        verbose_name_plural = "سجل الحضور"
+        constraints = [
+            models.UniqueConstraint(fields=("student", "day"), name="one_mark_per_student_day"),
+        ]
+        ordering = ("day", "student")
+
+    def __str__(self):
+        return f"{self.student} {self.day} {self.get_status_display()}"
+
+
+class AbsenceNotice(models.Model):
+    """من أبلغ العائلة بغياب هذا اليوم، ومتى."""
+
+    student = models.ForeignKey(
+        Student,
+        verbose_name="الطالب",
+        on_delete=models.CASCADE,
+        related_name="absence_notices",
+    )
+    day = models.DateField("اليوم")
+    notified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="أبلغ",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="absence_notices",
+    )
+    notified_at = models.DateTimeField("وقت الإبلاغ")
+
+    class Meta:
+        db_table = "absence_notices"
+        verbose_name = "إبلاغ غياب"
+        verbose_name_plural = "إبلاغات الغياب"
+        constraints = [
+            models.UniqueConstraint(fields=("student", "day"), name="one_notice_per_student_day"),
+        ]
+
+    def __str__(self):
+        return f"{self.student} {self.day}"

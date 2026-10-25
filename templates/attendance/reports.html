@@ -1,0 +1,63 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}تقارير الحضور{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>تقارير الحضور</h1>
+      <a class="line-btn" href="{% url 'accounts:attendance' %}">سجل الحضور</a>
+    </header>
+    <form method="get">
+      <label for="month">الشهر</label>
+      <input class="form-control" id="month" name="month" value="{{ month }}">
+      <label for="day">يوم الشعبة</label>
+      <input class="form-control" id="day" type="date" name="day" value="{{ day }}">
+      <label for="school_class">الصف</label>
+      <select class="form-control" id="school_class" name="school_class">
+        <option value="">اختر الصف</option>
+        {% for item in classes %}
+          <option value="{{ item.pk }}" {% if school_class and item.pk == school_class.pk %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+      {% if sections %}
+        <label for="section">الشعبة</label>
+        <select class="form-control" id="section" name="section">
+          <option value="">كل من بلا شعبة محددة</option>
+          {% for item in sections %}
+            <option value="{{ item.pk }}" {% if section and item.pk == section.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      <button class="gold-btn" type="submit">عرض</button>
+    </form>
+    {% if school_class %}
+      <p>
+        <a href="?month={{ month }}&school_class={{ school_class.pk }}{% if section %}&section={{ section.pk }}{% endif %}&export=csv">CSV</a>
+        <a href="?month={{ month }}&school_class={{ school_class.pk }}{% if section %}&section={{ section.pk }}{% endif %}&export=pdf">PDF</a>
+      </p>
+      <h2>ملخص الشهر — الحد {{ threshold }}، والمعروض فوقه</h2>
+      <ul>
+        {% for student, summary in above %}
+          <li>{{ student.full_name }} — غائب {{ summary.absent }}</li>
+        {% empty %}
+          <li>لا طالب تجاوز حد الغياب.</li>
+        {% endfor %}
+      </ul>
+      <h2>كل الطلاب</h2>
+      <ul>
+        {% for student, summary in summaries %}
+          <li>{{ student.full_name }} — حاضر {{ summary.present }} — غائب {{ summary.absent }} — متأخر {{ summary.late }} — بعذر {{ summary.excused }}</li>
+        {% endfor %}
+      </ul>
+      {% if daily %}
+        <h2>اليوم {{ day }}</h2>
+        <ul>
+          {% for row in daily %}
+            <li>{{ row.student.full_name }} — {% if row.status %}{{ row.status }}{% else %}بلا علامة{% endif %}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}
