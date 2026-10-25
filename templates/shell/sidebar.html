@@ -14,6 +14,7 @@
   {% endif %}
   {% if user.role == "admin" or user.role == "finance" or user.role == "registrar" %}
     <a class="{% if active == 'center' %}is-active{% endif %}" href="{% url 'academics:reports_center' %}">التقارير</a>
+    <a class="{% if active == 'withdrawal' %}is-active{% endif %}" href="{% url 'withdrawals:withdrawal_list' %}">الانسحاب</a>
   {% endif %}
   {% if user.role == "admin" %}
     <a class="{% if active == 'years' %}is-active{% endif %}" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a>

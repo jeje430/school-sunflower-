@@ -14,6 +14,7 @@
 | `academics:report_expenses` | تقرير المصروفات | admin، finance |
 | `academics:report_payments` | سجل الدفعات | admin، finance |
 | `academics:report_students` | تقرير الطلاب | admin، registrar |
+| `academics:report_withdrawals` | تقرير الانسحاب | admin، finance، registrar |
 | `academics:reports_center` | التقارير | admin، finance، registrar |
 | `academics:settings` | الإعدادات | admin |
 | `academics:years` | السنوات والصفوف | admin |
@@ -72,10 +73,12 @@
 | `parents:attendance` | حضور الأبناء | guardian |
 | `parents:attendance_student` | حضور ابن | guardian |
 | `parents:fees` | رسوم العائلة | guardian |
+| `parents:former` | أبناء سابقون | guardian |
 | `parents:home` | بوابة ولي الأمر | guardian |
 | `parents:logout` | خروج ولي الأمر | guardian |
 | `parents:password_change` | تغيير رمز ولي الأمر | guardian |
 | `parents:receipt` | إيصال ولي الأمر | guardian |
+| `parents:refund_voucher` | سند صرف ولي الأمر | guardian |
 | `parents:report` | كشف ولي الأمر | guardian |
 | `parents:reports` | كشوف ولي الأمر | guardian |
 | `students:archive` | أرشفة | admin |
@@ -97,5 +100,21 @@
 | `students:year_rollover_promote` | قرارات الترفيع | admin، registrar |
 | `students:year_rollover_sequence` | ترتيب الصفوف | admin |
 | `students:year_rollover_undo` | تراجع الإغلاق | admin |
+| `withdrawals:withdrawal_adjust` | تعديل التسوية | admin، finance |
+| `withdrawals:withdrawal_approve` | اعتماد الانسحاب | admin |
+| `withdrawals:withdrawal_cancel` | إلغاء الانسحاب | admin |
+| `withdrawals:withdrawal_case` | ملف انسحاب | admin، finance، registrar |
+| `withdrawals:withdrawal_complete` | إتمام الانسحاب | admin |
+| `withdrawals:withdrawal_create` | ملف انسحاب | admin، registrar |
+| `withdrawals:withdrawal_credit` | رصيد العائلة الدائن | admin |
+| `withdrawals:withdrawal_list` | الانسحاب والنقل | admin، finance، registrar |
+| `withdrawals:withdrawal_policy` | سياسة الانسحاب | admin |
+| `withdrawals:withdrawal_ready` | تجهيز التسوية | admin، finance |
+| `withdrawals:withdrawal_refund` | طلب سند صرف | admin، finance |
+| `withdrawals:withdrawal_refund_approve` | اعتماد سند الصرف | admin |
+| `withdrawals:withdrawal_refund_cancel` | إلغاء سند الصرف | admin |
+| `withdrawals:withdrawal_reinstate` | إعادة القيد | admin |
+| `withdrawals:withdrawal_save` | حفظ مسودة الانسحاب | admin، registrar |
+| `withdrawals:withdrawal_voucher` | سند الصرف | admin، finance |
 | `admin:` | لوحة Django | admin |
 

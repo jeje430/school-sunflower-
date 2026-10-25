@@ -84,6 +84,20 @@ ACTION_LABELS = {
     "arrears_policy": "عدّل سياسة المتأخرات",
     "add_holiday": "أضاف عطلة",
     "add_excuse_reason": "أضاف سبب عذر",
+    "open_withdrawal": "فتح ملف انسحاب",
+    "save_withdrawal": "عدّل ملف انسحاب",
+    "save_settlement_adjustment": "عدّل مبلغ التسوية",
+    "mark_settlement_ready": "جهّز التسوية",
+    "approve_withdrawal": "وافق على الانسحاب",
+    "complete_withdrawal": "أتم الانسحاب",
+    "cancel_withdrawal": "ألغى الانسحاب",
+    "reinstate_student": "أعاد قيد الطالب",
+    "set_family_credit": "ضمّ الرصيد الدائن",
+    "record_refund": "طلب سند صرف",
+    "approve_refund": "اعتمد سند الصرف",
+    "cancel_refund": "ألغى سند الصرف",
+    "save_withdrawal_policy": "حفظ سياسة الانسحاب",
+    "save_checklist": "حفظ قائمة التخليص",
 }
 
 LOGIN_ACTIONS = ("login_success", "login_failure", "login_locked")

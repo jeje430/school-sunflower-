@@ -1,0 +1,46 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}ملف انسحاب{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>ملف انسحاب أو نقل</h1>
+      <a href="{% url 'withdrawals:withdrawal_list' %}">الملفات</a>
+    </header>
+    <form method="post" class="home-panel">
+      {% csrf_token %}
+      <label>الطالب
+        <select name="student" required>
+          <option value="">اختر</option>
+          {% for student in students %}
+            <option value="{{ student.pk }}">{{ student.full_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>النوع
+        <select name="case_type" required>
+          {% for value, label in types %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>تاريخ الطلب <input type="date" name="request_date" required></label>
+      <label>تاريخ السريان <input type="date" name="effective_date" required></label>
+      <label>سبب الرجوع إن كان التاريخ أقدم من الحد <input name="backdate_reason"></label>
+      <label>السبب
+        <select name="reason">
+          <option value="">—</option>
+          {% for reason in reasons %}
+            <option value="{{ reason.pk }}">{{ reason.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>ملاحظة <input name="note"></label>
+      <label>مقدّم الطلب <input name="requested_by" required></label>
+      <button class="gold-btn" type="submit">حفظ المسودة</button>
+    </form>
+  </section>
+{% endblock %}

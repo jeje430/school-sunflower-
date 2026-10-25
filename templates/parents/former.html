@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}سابقًا — {{ school_name }}{% endblock %}
+{% block body_class %}page-parent{% endblock %}
+{% block content %}
+  <div class="parent-shell">
+    <p><a href="{% url 'parents:home' %}">الأبناء</a></p>
+    <h1>سابقًا — {{ student.full_name }}</h1>
+    <p>الرصيد المتبقي: {{ balance.remaining }}</p>
+    <p>الرصيد الدائن: {{ balance.credit }}</p>
+    <h2>الإيصالات</h2>
+    <ul class="parent-list">
+      {% for payment in payments %}
+        <li>
+          {{ payment.payment_date }} — {{ payment.amount }}
+          {% if payment.receipt %}
+            <a href="{% url 'parents:receipt' payment.pk %}">الإيصال</a>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li>لا إيصالات.</li>
+      {% endfor %}
+    </ul>
+    <h2>سندات الصرف</h2>
+    <ul class="parent-list">
+      {% for refund in refunds %}
+        <li>
+          {{ refund.refund_date }} — {{ refund.amount }} — {{ refund.payee_name }}
+          {% if refund.number %}
+            <a href="{% url 'parents:refund_voucher' refund.pk %}">سند الصرف</a>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li>لا سندات.</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endblock %}

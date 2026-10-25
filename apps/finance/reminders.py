@@ -176,7 +176,12 @@ def reminder_rows(params, today=None):
     limit = quiet_days()
     families = Family.objects.all().order_by("family_name", "father_name", "id")
     if class_id.isdigit():
-        families = families.filter(children__school_class_id=int(class_id)).distinct()
+        from apps.students.models import Student
+
+        families = families.filter(
+            children__school_class_id=int(class_id),
+            children__status=Student.Status.ACTIVE,
+        ).distinct()
     rows = []
     for family in families:
         balance = family_balance(family, today)

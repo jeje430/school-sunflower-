@@ -13,6 +13,7 @@ admin.site.index_title = "لوحة الإدارة المؤقتة"
 urlpatterns = [
     path("", include("apps.accounts.urls")),
     path("students/", include("apps.students.urls")),
+    path("withdrawals/", include("apps.students.withdrawal_urls")),
     path("reports/", include("apps.academics.urls")),
     path("fees/", include("apps.finance.urls")),
     path("parents/", include("apps.accounts.parent_urls")),

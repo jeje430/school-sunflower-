@@ -108,12 +108,24 @@ def _sum(values):
     return total
 
 
+def _posted_refunds(start, end, methods):
+    from apps.finance.models import Refund
+
+    rows = Refund.objects.filter(status=Refund.Status.POSTED, method__in=methods)
+    if start is not None:
+        rows = rows.filter(refund_date__gte=start)
+    if end is not None:
+        rows = rows.filter(refund_date__lte=end)
+    return _sum(rows.values_list("amount", flat=True))
+
+
 def _cash_movements(start, end):
     """حركة النقد بين تاريخين شاملين. start=None يعني من بداية السجلات."""
     from apps.finance.models import (
         Expense,
         OpeningBalance,
         Payment,
+        Refund,
         TreasuryAdjustment,
         TreasuryTransfer,
     )
@@ -147,6 +159,7 @@ def _cash_movements(start, end):
         + _sum(incoming.values_list("amount", flat=True))
         - _sum(expenses.values_list("amount", flat=True))
         - _sum(outgoing.values_list("amount", flat=True))
+        - _posted_refunds(start, end, (Refund.Method.CASH,))
     )
 
 
@@ -254,6 +267,8 @@ def cash_balance(end):
 
 
 def bank_balance(end):
+    from apps.finance.models import Refund
+
     opening, as_of = _opening_amount("bank", end)
     return (
         opening
@@ -262,6 +277,7 @@ def bank_balance(end):
         + _bank_adjustments(as_of, end)
         + _bank_transfers(as_of, end)
         - _bank_expenses(as_of, end)
+        - _posted_refunds(as_of, end, (Refund.Method.TRANSFER, Refund.Method.CHEQUE))
     )
 
 
@@ -417,6 +433,13 @@ def treasury_summary(period):
             ).values_list("amount", flat=True)
         )
     expense_total = by_method[Expense.Method.CASH] + by_method[Expense.Method.TRANSFER] + by_method[Expense.Method.CHEQUE]
+    from apps.finance.models import Refund
+
+    refunds_by_method = {
+        method: _posted_refunds(start, end, (method,))
+        for method in (Refund.Method.CASH, Refund.Method.TRANSFER, Refund.Method.CHEQUE)
+    }
+    refund_total = refunds_by_method[Refund.Method.CASH] + refunds_by_method[Refund.Method.TRANSFER] + refunds_by_method[Refund.Method.CHEQUE]
     income_by_class, income_by_fee_type = _income_groups(start, end)
     return {
         "start": start,
@@ -434,7 +457,9 @@ def treasury_summary(period):
         "expenses_by_category": by_category,
         "expenses_by_method": by_method,
         "expense_total": expense_total,
-        "net": income_total - expense_total,
+        "refunds_by_method": refunds_by_method,
+        "refund_total": refund_total,
+        "net": income_total - expense_total - refund_total,
         "cash_balance": cash_balance(end),
         "bank_balance": bank_balance(end),
     }

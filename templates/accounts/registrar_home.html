@@ -11,6 +11,8 @@
       <p>{{ weekday }} {{ date_label }} — {{ time_label }}</p>
     </header>
     <section class="home-panel">
+      <h2>ملفات انسحاب مفتوحة</h2>
+      <p>{{ open_withdrawals }}</p>
       <h2>الحضور اليوم</h2>
       {% if attendance.school_day %}
         <p>غياب اليوم: {{ attendance.absent_count }}{% if attendance.rate is not None %} بنسبة {{ attendance.rate }}٪{% else %} —{% endif %}</p>

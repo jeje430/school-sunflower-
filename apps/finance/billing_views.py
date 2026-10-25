@@ -439,8 +439,15 @@ def invoice_detail(request, pk):
             "preview": preview_recalculation(invoice) if request.user.role == User.Role.ADMIN else [],
             "error": error,
             "year_class": year_class,
+            "sibling_recalc": _sibling_recalc(invoice),
         },
     )
+
+
+def _sibling_recalc(invoice):
+    from apps.students.models import WithdrawalSiblingFlag
+
+    return WithdrawalSiblingFlag.objects.filter(invoice=invoice).exists()
 
 
 @login_required

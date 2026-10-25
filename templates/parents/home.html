@@ -17,5 +17,13 @@
     {% else %}
       <p>لا يوجد أبناء نشطون على هذا الحساب.</p>
     {% endif %}
+    {% if former %}
+      <h2>سابقًا</h2>
+      <ul class="parent-list">
+        {% for child in former %}
+          <li><a href="{% url 'parents:former' child.pk %}">{{ child.full_name }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
   </div>
 {% endblock %}

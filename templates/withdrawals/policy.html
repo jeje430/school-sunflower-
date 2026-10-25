@@ -1,0 +1,86 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}سياسة الانسحاب{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>سياسة الانسحاب</h1>
+      <a href="{% url 'withdrawals:withdrawal_list' %}">الملفات</a>
+    </header>
+    <p>لا يُحسب شهر إلا إذا تجاوزت أيام الحضور فيه الحد المحفوظ هنا. لا رقم ثابت في النظام.</p>
+    <form method="post" class="home-panel">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="settings">
+      <label>أيام الشهر التي بعدها يُحسب الشهر <input name="month_days" value="{{ month_days }}" inputmode="numeric"></label>
+      <label>أيام الرجوع المسموحة للتسجيل والحسابات <input name="backdate_days" value="{{ backdate_days }}" inputmode="numeric"></label>
+      <button class="gold-btn" type="submit">حفظ الإعدادين</button>
+    </form>
+
+    <form method="post" class="home-panel">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reason">
+      <h2>سبب جديد</h2>
+      <label>الاسم <input name="name"></label>
+      <button class="gold-btn" type="submit">إضافة</button>
+    </form>
+    <ul>
+      {% for reason in reasons %}
+        <li>
+          {{ reason.name }}{% if not reason.is_active %} — متوقف{% endif %}
+          {% if reason.is_active %}
+            <form method="post" action="{% url 'withdrawals:withdrawal_policy' %}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="reason_off">
+              <input type="hidden" name="reason" value="{{ reason.pk }}">
+              <button type="submit">إيقاف</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    <form method="post" class="home-panel">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="check">
+      <h2>بند تخليص</h2>
+      <label>الاسم <input name="name"></label>
+      <label><input type="checkbox" name="mandatory" value="1"> إلزامي</label>
+      <button class="gold-btn" type="submit">إضافة</button>
+    </form>
+    <ul>
+      {% for item in items %}
+        <li>
+          {{ item.name }}{% if item.is_mandatory %} — إلزامي{% endif %}{% if not item.is_active %} — متوقف{% endif %}
+          {% if item.is_active %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="check_off">
+              <input type="hidden" name="item" value="{{ item.pk }}">
+              <button type="submit">إيقاف</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% for row in policies %}
+      <form method="post" class="home-panel">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="policy">
+        <input type="hidden" name="fee_type" value="{{ row.fee_type.pk }}">
+        <h2>{{ row.fee_type.name }}</h2>
+        <label><input type="checkbox" name="refundable" value="1" {% if row.policy and row.policy.is_refundable %}checked{% endif %}> قابل للرد</label>
+        {% for band in row.bands %}
+          <label>أشهر <input name="band_months" value="{{ band.months_attended }}" inputmode="numeric"></label>
+          <label>نسبة المدرسة <input name="band_percent" value="{{ band.retained_percent }}" inputmode="decimal"></label>
+        {% endfor %}
+        <label>أشهر <input name="band_months" inputmode="numeric"></label>
+        <label>نسبة المدرسة <input name="band_percent" inputmode="decimal"></label>
+        <button class="gold-btn" type="submit">حفظ السياسة</button>
+      </form>
+    {% endfor %}
+  </section>
+{% endblock %}

@@ -855,3 +855,104 @@ class DayReopen(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("إعادة الفتح لا تُحذف.")
+
+
+class RefundCounter(models.Model):
+    """عداد سندات الصرف لسنة. منفصل عن عداد الإيصالات."""
+
+    academic_year = models.OneToOneField(
+        "academics.AcademicYear",
+        on_delete=models.PROTECT,
+        related_name="refund_counter",
+    )
+    last_value = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = "refund_counters"
+
+
+class Refund(models.Model):
+    """سند صرف. لا يُعدَّل. الإلغاء سند عكسي بمبلغ سالب."""
+
+    class Method(models.TextChoices):
+        CASH = "cash", "نقدًا"
+        TRANSFER = "bank_transfer", "تحويل مصرفي"
+        CHEQUE = "cheque", "صك"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "بانتظار الاعتماد"
+        POSTED = "posted", "مصروف"
+
+    case = models.ForeignKey(
+        "students.WithdrawalCase",
+        verbose_name="الملف",
+        on_delete=models.PROTECT,
+        related_name="refunds",
+    )
+    student = models.ForeignKey(
+        "students.Student",
+        verbose_name="الطالب",
+        on_delete=models.PROTECT,
+        related_name="refunds",
+    )
+    family = models.ForeignKey(
+        "students.Family",
+        verbose_name="العائلة",
+        on_delete=models.PROTECT,
+        related_name="refunds",
+    )
+    amount = models.DecimalField("المبلغ", max_digits=12, decimal_places=3)
+    method = models.CharField("الطريقة", max_length=20, choices=Method.choices)
+    reference = models.CharField("المرجع", max_length=120, blank=True)
+    payee_name = models.CharField("اسم المستلم", max_length=150)
+    payee_relation = models.CharField("صلة المستلم بالطالب", max_length=80)
+    refund_date = models.DateField("تاريخ الصرف")
+    recorded_at = models.DateTimeField("وقت التسجيل", auto_now_add=True)
+    academic_year = models.ForeignKey(
+        "academics.AcademicYear",
+        verbose_name="سنة السند",
+        on_delete=models.PROTECT,
+        related_name="refunds",
+    )
+    number = models.CharField("رقم السند", max_length=40, unique=True, null=True, blank=True)
+    sequence = models.PositiveIntegerField(null=True, blank=True)
+    status = models.CharField("الحالة", max_length=20, choices=Status.choices, default=Status.PENDING)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="اعتمد",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="approved_refunds",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    print_count = models.PositiveIntegerField(default=0)
+    is_reversal = models.BooleanField(default=False)
+    reverses = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="reversals",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="أنشأ",
+        on_delete=models.PROTECT,
+        related_name="refunds_created",
+    )
+    note = models.CharField("ملاحظة", max_length=300, blank=True)
+
+    class Meta:
+        db_table = "refunds"
+        ordering = ("-recorded_at", "-id")
+
+    def save(self, *args, **kwargs):
+        transition = getattr(self, "_transition", None)
+        self._transition = None
+        if self.pk and transition not in ("approve", "print"):
+            raise ValidationError("سند الصرف لا يُعدَّل.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("سند الصرف لا يُحذف.")

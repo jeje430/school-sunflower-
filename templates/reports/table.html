@@ -40,6 +40,29 @@
         <button class="gold-btn" type="submit">تصفية</button>
       </form>
     {% endif %}
+    {% if show_withdrawal_filters %}
+      <form method="get" class="roster-tools">
+        <label>من <input type="date" name="start" value="{{ start|date:'Y-m-d' }}"></label>
+        <label>إلى <input type="date" name="end" value="{{ end|date:'Y-m-d' }}"></label>
+        <label>الصف
+          <select name="class">
+            <option value="">الكل</option>
+            {% for item in classes %}
+              <option value="{{ item.pk }}">{{ item.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>السبب
+          <select name="reason">
+            <option value="">الكل</option>
+            {% for item in reasons %}
+              <option value="{{ item.pk }}">{{ item.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="gold-btn" type="submit">تصفية</button>
+      </form>
+    {% endif %}
     {% if show_period %}
       <form method="get" class="roster-tools">
         <label>من <input type="date" name="start" value="{{ start|date:'Y-m-d' }}"></label>

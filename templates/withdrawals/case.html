@@ -1,0 +1,200 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}ملف انسحاب{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>{{ case.student.full_name }} — {{ case.get_case_type_display }}</h1>
+      <a href="{% url 'withdrawals:withdrawal_list' %}">الملفات</a>
+    </header>
+    <p>الحالة: {{ case.get_status_display }}</p>
+    <p>تاريخ السريان: {{ case.effective_date }}</p>
+    <p>وقت التسجيل: {{ case.recorded_at }}</p>
+    {% if case.backdate_reason %}<p>سبب الرجوع: {{ case.backdate_reason }}</p>{% endif %}
+    <p>مقدّم الطلب: {{ case.requested_by }}</p>
+    {% if case.reason %}<p>السبب: {{ case.reason.name }}</p>{% endif %}
+    {% if case.note %}<p>{{ case.note }}</p>{% endif %}
+    <p>{% if settlement.cleared %}التخليص المالي: مخلّص{% else %}التخليص المالي: عليه مبلغ{% endif %}</p>
+    {% if settlement.months != None %}<p>أشهر الحضور: {{ settlement.months }}</p>{% endif %}
+    {% for message in settlement.messages %}
+      <p class="form-warning">{{ message }}</p>
+    {% endfor %}
+    {% if reinstated %}
+      <p class="form-warning">أُعيد الطالب. السجلات المالية بقيت كما هي. أعد الاحتساب من شاشة الفاتورة إن لزم.</p>
+      {% for invoice in invoices %}
+        <a href="{% url 'finance:invoice' invoice.pk %}">فاتورة {{ invoice.academic_year.name }}</a>
+      {% endfor %}
+    {% endif %}
+
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr><th>السطر</th><th>المفوتر</th><th>المبقّى</th><th>المحصّل</th><th>المطلوب</th><th>القابل للرد</th><th>ملاحظة</th></tr>
+        </thead>
+        <tbody>
+          {% for row in settlement.lines %}
+            <tr>
+              <td>{{ row.line.description }}</td>
+              <td>{{ row.billed }}</td>
+              <td>{{ row.retained }}</td>
+              <td>{{ row.paid }}</td>
+              <td>{{ row.still_due }}</td>
+              <td>{{ row.refundable }}</td>
+              <td>{{ row.note }}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="7">لا أسطر في السنة الحالية.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p>القابل للصرف: {{ settlement.refundable }}</p>
+    <p>الرصيد الدائن المشمول: {{ settlement.included_credit }}</p>
+
+    {% if case.status == "draft" and is_registrar %}
+      <form method="post" action="{% url 'withdrawals:withdrawal_save' case.pk %}" class="home-panel">
+        {% csrf_token %}
+        <h2>تعديل المسودة</h2>
+        <label>النوع
+          <select name="case_type">
+            {% for value, label in types %}
+              <option value="{{ value }}" {% if case.case_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>تاريخ الطلب <input type="date" name="request_date" value="{{ case.request_date|date:'Y-m-d' }}"></label>
+        <label>تاريخ السريان <input type="date" name="effective_date" value="{{ case.effective_date|date:'Y-m-d' }}"></label>
+        <label>سبب الرجوع <input name="backdate_reason" value="{{ case.backdate_reason }}"></label>
+        <label>السبب
+          <select name="reason">
+            <option value="">—</option>
+            {% for reason in reasons %}
+              <option value="{{ reason.pk }}" {% if case.reason_id == reason.pk %}selected{% endif %}>{{ reason.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>ملاحظة <input name="note" value="{{ case.note }}"></label>
+        <label>مقدّم الطلب <input name="requested_by" value="{{ case.requested_by }}"></label>
+        <button class="gold-btn" type="submit">حفظ</button>
+      </form>
+    {% endif %}
+
+    {% if is_finance and case.status == "draft" or is_finance and case.status == "settlement_ready" %}
+      <form method="post" action="{% url 'withdrawals:withdrawal_adjust' case.pk %}" class="home-panel">
+        {% csrf_token %}
+        <h2>تعديل المبلغ المبقّى</h2>
+        <label>السطر
+          <select name="line">
+            {% for row in settlement.lines %}
+              <option value="{{ row.line.pk }}">{{ row.line.description }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>المبلغ الذي تبقيه المدرسة <input name="retained" inputmode="decimal"></label>
+        <label>السبب <input name="reason"></label>
+        <button class="gold-btn" type="submit">تسجيل التعديل</button>
+      </form>
+    {% endif %}
+
+    {% if is_admin and case.status != "completed" and case.status != "cancelled" %}
+      <form method="post" action="{% url 'withdrawals:withdrawal_credit' case.pk %}" class="home-panel">
+        {% csrf_token %}
+        <label><input type="checkbox" name="include" value="1" {% if case.include_family_credit %}checked{% endif %}> ضم الرصيد الدائن للعائلة إلى القابل للصرف</label>
+        <button class="gold-btn" type="submit">حفظ الاختيار</button>
+      </form>
+    {% endif %}
+
+    {% if is_finance and case.status == "draft" %}
+      <form method="post" action="{% url 'withdrawals:withdrawal_ready' case.pk %}">
+        {% csrf_token %}
+        <button class="gold-btn" type="submit">التسوية جاهزة</button>
+      </form>
+    {% endif %}
+    {% if is_admin and case.status == "settlement_ready" %}
+      <form method="post" action="{% url 'withdrawals:withdrawal_approve' case.pk %}">
+        {% csrf_token %}
+        <button class="gold-btn" type="submit">اعتماد</button>
+      </form>
+    {% endif %}
+    {% if is_admin and case.status == "approved" %}
+      <form method="post" action="{% url 'withdrawals:withdrawal_complete' case.pk %}" class="home-panel">
+        {% csrf_token %}
+        <h2>الإتمام</h2>
+        {% for row in checks %}
+          <label><input type="checkbox" name="check" value="{{ row.pk }}" {% if row.checked %}checked{% endif %}> {{ row.item.name }}{% if row.item.is_mandatory %} (إلزامي){% endif %}</label>
+        {% endfor %}
+        <label>تجاوز البنود الإلزامية بسبب <input name="override_reason"></label>
+        {% if siblings %}
+          <p>للإخوة فواتير في هذه السنة. اختر ولا يُغيَّر شيء بصمت.</p>
+          <label><input type="radio" name="sibling_choice" value="keep"> إبقاء تخفيض الإخوة لبقية السنة</label>
+          <label><input type="radio" name="sibling_choice" value="recalculate"> تعليم الفواتير لإعادة الاحتساب</label>
+        {% endif %}
+        <button class="gold-btn" type="submit">إتمام</button>
+      </form>
+    {% endif %}
+    {% if is_admin and case.status != "completed" and case.status != "cancelled" %}
+      <form method="post" action="{% url 'withdrawals:withdrawal_cancel' case.pk %}" class="home-panel">
+        {% csrf_token %}
+        <label>سبب الإلغاء <input name="reason"></label>
+        <button type="submit">إلغاء الملف</button>
+      </form>
+    {% endif %}
+    {% if is_admin and case.status == "completed" and case.student.status != "active" %}
+      <form method="post" action="{% url 'withdrawals:withdrawal_reinstate' case.pk %}" class="home-panel">
+        {% csrf_token %}
+        <p class="form-warning">إعادة القيد لا تعكس السجلات المالية.</p>
+        <label>السبب <input name="reason"></label>
+        <button class="gold-btn" type="submit">إعادة القيد</button>
+      </form>
+    {% endif %}
+
+    {% if is_finance and case.status == "completed" %}
+      <form method="post" action="{% url 'withdrawals:withdrawal_refund' case.pk %}" class="home-panel">
+        {% csrf_token %}
+        <h2>سند صرف</h2>
+        <label>المبلغ <input name="amount" inputmode="decimal"></label>
+        <label>الطريقة
+          <select name="method">
+            <option value="cash">نقدًا</option>
+            <option value="bank_transfer">تحويل مصرفي</option>
+            <option value="cheque">صك</option>
+          </select>
+        </label>
+        <label>المرجع <input name="reference"></label>
+        <label>اسم المستلم <input name="payee_name" required></label>
+        <label>صلة المستلم بالطالب <input name="payee_relation" required></label>
+        <label>تاريخ الصرف <input type="date" name="refund_date" required></label>
+        <button class="gold-btn" type="submit">طلب الصرف</button>
+      </form>
+    {% endif %}
+
+    <ul class="parent-list">
+      {% for refund in refunds %}
+        <li>
+          {{ refund.get_status_display }} — {{ refund.amount }} — {{ refund.payee_name }} — {{ refund.payee_relation }}
+          {% if refund.number %} — {{ refund.number }}{% endif %}
+          {% if refund.is_reversal %} (عكس){% endif %}
+          {% if refund.number and not refund.is_reversal %}
+            <a href="{% url 'withdrawals:withdrawal_voucher' refund.pk %}">سند الصرف</a>
+          {% endif %}
+          {% if is_admin and refund.status == "pending" %}
+            <form method="post" action="{% url 'withdrawals:withdrawal_refund_approve' refund.pk %}">
+              {% csrf_token %}
+              <button type="submit">اعتماد الصرف</button>
+            </form>
+          {% endif %}
+          {% if is_admin and refund.status == "posted" and not refund.is_reversal %}
+            <form method="post" action="{% url 'withdrawals:withdrawal_refund_cancel' refund.pk %}">
+              {% csrf_token %}
+              <label>سبب الإلغاء <input name="reason"></label>
+              <button type="submit">إلغاء الصرف</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

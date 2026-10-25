@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 from apps.core.storage import private_storage
 
@@ -59,6 +60,8 @@ class Student(models.Model):
         ACTIVE = "active", "نشط"
         ARCHIVED = "archived", "مؤرشف"
         GRADUATED = "graduated", "متخرج"
+        WITHDRAWN = "withdrawn", "منسحب"
+        TRANSFERRED = "transferred", "منقول"
 
     # رقم يظهر في الجدول، مثل 2026001، ويُنشأ من سنة التسجيل.
     number = models.CharField("الرقم", max_length=20, unique=True, editable=False)
@@ -335,6 +338,8 @@ class Enrollment(models.Model):
         GRADUATED = "graduated", "متخرج"
         LEFT = "left", "لا يعود"
         REVERTED = "reverted", "تراجع"
+        WITHDRAWN = "withdrawn", "منسحب"
+        TRANSFERRED = "transferred", "منقول"
 
     student = models.ForeignKey(Student, verbose_name="الطالب", on_delete=models.CASCADE, related_name="enrollments")
     academic_year = models.ForeignKey(
@@ -459,4 +464,196 @@ class PromotionDecision(models.Model):
         db_table = "promotion_decisions"
         constraints = [
             models.UniqueConstraint(fields=("rollover", "student"), name="one_decision_per_rollover_student"),
+        ]
+
+
+class WithdrawalReason(models.Model):
+    """سبب انسحاب يعدّله المدير. التعطيل لا يمسح الملفات القديمة."""
+
+    name = models.CharField("السبب", max_length=120)
+    is_active = models.BooleanField("مفعّل", default=True)
+    position = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        db_table = "withdrawal_reasons"
+        ordering = ("position", "id")
+
+    def __str__(self):
+        return self.name
+
+
+class WithdrawalPolicy(models.Model):
+    """هل يُرد هذا النوع، وكم تبقي المدرسة حسب أشهر الحضور."""
+
+    fee_type = models.OneToOneField(
+        "finance.FeeType",
+        verbose_name="نوع الرسم",
+        on_delete=models.PROTECT,
+        related_name="withdrawal_policy",
+    )
+    is_refundable = models.BooleanField("قابل للرد", default=False)
+
+    class Meta:
+        db_table = "withdrawal_policies"
+
+    def __str__(self):
+        return str(self.fee_type)
+
+
+class WithdrawalPolicyBand(models.Model):
+    """شريحة: عدد أشهر الحضور والنسبة التي تبقيها المدرسة."""
+
+    policy = models.ForeignKey(WithdrawalPolicy, on_delete=models.CASCADE, related_name="bands")
+    months_attended = models.PositiveIntegerField("أشهر الحضور")
+    retained_percent = models.DecimalField("نسبة المدرسة", max_digits=6, decimal_places=3)
+
+    class Meta:
+        db_table = "withdrawal_policy_bands"
+        ordering = ("months_attended", "id")
+        constraints = [
+            models.UniqueConstraint(fields=("policy", "months_attended"), name="one_band_per_month_count"),
+        ]
+
+
+class WithdrawalChecklistItem(models.Model):
+    """بند تخليص يعرّفه المدير، مثل إعادة الكتب."""
+
+    name = models.CharField("البند", max_length=160)
+    is_mandatory = models.BooleanField("إلزامي", default=False)
+    is_active = models.BooleanField("مفعّل", default=True)
+    position = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        db_table = "withdrawal_checklist_items"
+        ordering = ("position", "id")
+
+    def __str__(self):
+        return self.name
+
+
+class WithdrawalCase(models.Model):
+    """ملف انسحاب أو نقل أو انقطاع. التصحيح سجل جديد لا تعديل بعد الإتمام."""
+
+    class Type(models.TextChoices):
+        WITHDRAWAL = "withdrawal", "انسحاب"
+        TRANSFER = "transfer", "نقل إلى مدرسة أخرى"
+        DROPPED = "dropped", "انقطاع"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "مسودة"
+        READY = "settlement_ready", "التسوية جاهزة"
+        APPROVED = "approved", "موافق عليه"
+        COMPLETED = "completed", "مكتمل"
+        CANCELLED = "cancelled", "ملغى"
+
+    class SiblingChoice(models.TextChoices):
+        KEEP = "keep", "إبقاء تخفيض الإخوة"
+        RECALCULATE = "recalculate", "تعليم الفواتير لإعادة الاحتساب"
+
+    student = models.ForeignKey(Student, verbose_name="الطالب", on_delete=models.PROTECT, related_name="withdrawal_cases")
+    school_class = models.ForeignKey(
+        "academics.SchoolClass",
+        verbose_name="الصف عند الطلب",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="withdrawal_cases",
+    )
+    case_type = models.CharField("النوع", max_length=20, choices=Type.choices)
+    request_date = models.DateField("تاريخ الطلب")
+    effective_date = models.DateField("تاريخ السريان")
+    recorded_at = models.DateTimeField("وقت التسجيل", auto_now_add=True)
+    backdate_reason = models.CharField("سبب الرجوع", max_length=300, blank=True)
+    reason = models.ForeignKey(
+        WithdrawalReason,
+        verbose_name="السبب",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="cases",
+    )
+    note = models.TextField("ملاحظة", blank=True)
+    requested_by = models.CharField("مقدّم الطلب", max_length=150)
+    status = models.CharField("الحالة", max_length=20, choices=Status.choices, default=Status.DRAFT)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="أنشأ الملف",
+        on_delete=models.PROTECT,
+        related_name="withdrawal_cases",
+    )
+    include_family_credit = models.BooleanField("يشمل الرصيد الدائن للعائلة", default=False)
+    sibling_choice = models.CharField("اختيار فواتير الإخوة", max_length=20, blank=True, choices=SiblingChoice.choices)
+    checklist_override_reason = models.CharField("سبب تجاوز التخليص", max_length=300, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancel_reason = models.CharField("سبب الإلغاء", max_length=300, blank=True)
+
+    class Meta:
+        db_table = "withdrawal_cases"
+        ordering = ("-recorded_at", "-id")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("student",),
+                condition=Q(status__in=["draft", "settlement_ready", "approved"]),
+                name="one_open_withdrawal_per_student",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.student} {self.get_case_type_display()}"
+
+
+class SettlementAdjustment(models.Model):
+    """تعديل مبلغ تبقّيه المدرسة. آخر سجل هو المعتمد والقديم يبقى."""
+
+    case = models.ForeignKey(WithdrawalCase, on_delete=models.PROTECT, related_name="adjustments")
+    invoice_line = models.ForeignKey(
+        "finance.InvoiceLine",
+        on_delete=models.PROTECT,
+        related_name="settlement_adjustments",
+    )
+    retained_amount = models.DecimalField(max_digits=12, decimal_places=3)
+    reason = models.CharField("السبب", max_length=300)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="settlement_adjustments")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "withdrawal_adjustments"
+        ordering = ("created_at", "id")
+
+
+class WithdrawalCaseCheck(models.Model):
+    """نسخة بنود التخليص وقت فتح الملف."""
+
+    case = models.ForeignKey(WithdrawalCase, on_delete=models.PROTECT, related_name="checks")
+    item = models.ForeignKey(WithdrawalChecklistItem, on_delete=models.PROTECT, related_name="case_checks")
+    checked = models.BooleanField(default=False)
+    checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="withdrawal_checks",
+    )
+    checked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "withdrawal_case_checks"
+        constraints = [
+            models.UniqueConstraint(fields=("case", "item"), name="one_check_per_case_item"),
+        ]
+
+
+class WithdrawalSiblingFlag(models.Model):
+    """تعليم فاتورة أخ لإعادة الاحتساب. لا يغيّر سطر الفاتورة."""
+
+    case = models.ForeignKey(WithdrawalCase, on_delete=models.PROTECT, related_name="sibling_flags")
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="sibling_recalc_flags")
+    invoice = models.ForeignKey("finance.Invoice", on_delete=models.PROTECT, related_name="sibling_recalc_flags")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "withdrawal_sibling_flags"
+        constraints = [
+            models.UniqueConstraint(fields=("case", "invoice"), name="one_sibling_flag_per_invoice"),
         ]

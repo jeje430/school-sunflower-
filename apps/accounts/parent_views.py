@@ -65,6 +65,12 @@ def _children(family):
     return family.children.filter(status=Student.Status.ACTIVE).select_related("school_class").order_by("given_name", "id")
 
 
+def _former(family):
+    return family.children.filter(
+        status__in=(Student.Status.WITHDRAWN, Student.Status.TRANSFERRED)
+    ).order_by("given_name", "id")
+
+
 class ParentLoginView(View):
     template_name = "parents/login.html"
 
@@ -138,7 +144,7 @@ def parent_home(request):
     return render(
         request,
         "parents/home.html",
-        {"profile": profile, "children": _children(profile.family)},
+        {"profile": profile, "children": _children(profile.family), "former": _former(profile.family)},
     )
 
 
@@ -236,6 +242,60 @@ def parent_attendance_student(request, pk):
         "parents/attendance_student.html",
         {"profile": profile, "student": student, "summary": summary},
     )
+
+
+def parent_former(request, pk):
+    profile = _profile(request.user)
+    student = get_object_or_404(
+        profile.family.children,
+        pk=pk,
+        status__in=(Student.Status.WITHDRAWN, Student.Status.TRANSFERRED),
+    )
+    payments = (
+        Payment.objects.filter(family=profile.family, allocations__installment__invoice__student=student)
+        .distinct()
+        .select_related("receipt")
+    )
+    from apps.finance.models import Refund
+
+    refunds = Refund.objects.filter(
+        family=profile.family,
+        student=student,
+        is_reversal=False,
+        status=Refund.Status.POSTED,
+    )
+    return render(
+        request,
+        "parents/former.html",
+        {
+            "profile": profile,
+            "student": student,
+            "balance": student_balance(student),
+            "payments": payments,
+            "refunds": refunds,
+        },
+    )
+
+
+def parent_refund_voucher(request, pk):
+    profile = _profile(request.user)
+    from apps.finance.models import Refund
+    from apps.finance.refunds import RefundError, render_voucher
+
+    refund = get_object_or_404(
+        Refund,
+        pk=pk,
+        family=profile.family,
+        is_reversal=False,
+        student__status__in=(Student.Status.WITHDRAWN, Student.Status.TRANSFERRED),
+    )
+    try:
+        pdf = render_voucher(refund)
+    except RefundError as exc:
+        raise Http404 from exc
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="{refund.number}.pdf"'
+    return response
 
 
 def parent_password(request):

@@ -19,11 +19,15 @@ STUDENT_TO_ENROLLMENT = {
     Student.Status.ACTIVE: Enrollment.Status.ACTIVE,
     Student.Status.ARCHIVED: Enrollment.Status.LEFT,
     Student.Status.GRADUATED: Enrollment.Status.GRADUATED,
+    Student.Status.WITHDRAWN: Enrollment.Status.WITHDRAWN,
+    Student.Status.TRANSFERRED: Enrollment.Status.TRANSFERRED,
 }
 ENROLLMENT_TO_STUDENT = {
     Enrollment.Status.ACTIVE: Student.Status.ACTIVE,
     Enrollment.Status.LEFT: Student.Status.ARCHIVED,
     Enrollment.Status.GRADUATED: Student.Status.GRADUATED,
+    Enrollment.Status.WITHDRAWN: Student.Status.WITHDRAWN,
+    Enrollment.Status.TRANSFERRED: Student.Status.TRANSFERRED,
 }
 
 

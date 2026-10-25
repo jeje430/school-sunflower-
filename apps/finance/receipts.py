@@ -318,3 +318,56 @@ def write_sample(path, page="a4"):
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(build_receipt_pdf(payload, page=page))
     return target
+
+
+def build_voucher_pdf(payload):
+    """سند صرف. اسم المستلم وصلته وخط التوقيع ظاهرة دائمًا."""
+    _ensure_font()
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    width, height = A4
+    margin = 16 * mm
+    y = height - margin
+    logo = payload.get("logo") or ""
+    if logo and Path(logo).is_file():
+        try:
+            pdf.drawImage(logo, width - margin - 22 * mm, y - 18 * mm, width=22 * mm, height=22 * mm, mask="auto", preserveAspectRatio=True)
+        except OSError:
+            logo = ""
+    draw_rtl(pdf, payload.get("school") or "", width - margin, y, 16)
+    y -= 7 * mm
+    if payload.get("school_en"):
+        draw_rtl(pdf, payload["school_en"], width - margin, y, 11)
+        y -= 6 * mm
+    stamps = [payload.get("title") or "سند صرف"]
+    if payload.get("reprint"):
+        stamps.append("نسخة")
+    if payload.get("cancelled"):
+        stamps.append("ملغى")
+    draw_rtl(pdf, " - ".join(stamps), width - margin, y, 12)
+    y -= 8 * mm
+
+    def line(label, value):
+        nonlocal y
+        draw_rtl(pdf, f"{label}: {value}", width - margin, y, 12)
+        y -= 7 * mm
+
+    line("رقم السند", payload.get("number") or "")
+    line("تاريخ الصرف", payload.get("date") or "")
+    line("وقت التسجيل", payload.get("recorded") or "")
+    line("العائلة", payload.get("family") or "")
+    line("الطالب", payload.get("student") or "")
+    line("المستلم", payload.get("payee_name") or "")
+    line("صلة المستلم بالطالب", payload.get("payee_relation") or "")
+    line("طريقة الصرف", payload.get("method") or "")
+    if payload.get("reference"):
+        line("المرجع", payload["reference"])
+    line("المبلغ", f"{payload.get('amount') or ''} د.ل")
+    line("بالحروف", payload.get("words") or "")
+    if payload.get("approver"):
+        line("اعتمده", payload["approver"])
+    y -= 8 * mm
+    draw_rtl(pdf, "التوقيع: ____________________", width - margin, y, 12)
+    pdf.showPage()
+    pdf.save()
+    return buffer.getvalue()

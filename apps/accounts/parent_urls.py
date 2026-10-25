@@ -14,5 +14,7 @@ urlpatterns = [
     path("password/", parent_views.parent_password, name="password_change"),
     path("attendance/", parent_views.parent_attendance, name="attendance"),
     path("attendance/<int:pk>/", parent_views.parent_attendance_student, name="attendance_student"),
+    path("former/<int:pk>/", parent_views.parent_former, name="former"),
+    path("refunds/<int:pk>/", parent_views.parent_refund_voucher, name="refund_voucher"),
     path("logout/", parent_views.parent_logout, name="logout"),
 ]

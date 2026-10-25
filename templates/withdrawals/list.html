@@ -1,0 +1,39 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}الانسحاب والنقل{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>الانسحاب والنقل</h1>
+      {% if user.role == "admin" or user.role == "registrar" %}
+        <a class="gold-btn" href="{% url 'withdrawals:withdrawal_create' %}">ملف جديد</a>
+      {% endif %}
+      {% if user.role == "admin" %}
+        <a href="{% url 'withdrawals:withdrawal_policy' %}">السياسة</a>
+      {% endif %}
+    </header>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr><th>الطالب</th><th>النوع</th><th>تاريخ السريان</th><th>وقت التسجيل</th><th>الحالة</th></tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><a href="{% url 'withdrawals:withdrawal_case' row.pk %}">{{ row.student.full_name }}</a></td>
+              <td>{{ row.get_case_type_display }}</td>
+              <td>{{ row.effective_date }}</td>
+              <td>{{ row.recorded_at }}</td>
+              <td>{{ row.get_status_display }}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="5">لا ملفات انسحاب.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

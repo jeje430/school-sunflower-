@@ -322,6 +322,7 @@ def admin_context():
         "closing_status": _closing_status(today),
         "month_bars": _chart_months(today),
         "class_bars": _class_chart(month_summary),
+        "open_withdrawals": _open_withdrawals(),
     }
 
 
@@ -336,6 +337,7 @@ def finance_context():
         "unclosed_days": unclosed,
         "closing_status": _closing_status(today),
         "overdue_total": figures["total"],
+        "open_withdrawals": _open_withdrawals(),
     }
 
 
@@ -346,4 +348,11 @@ def registrar_context():
     return {
         "attendance": attendance,
         "recent": recent,
+        "open_withdrawals": _open_withdrawals(),
     }
+
+
+def _open_withdrawals():
+    from apps.students.withdrawal import open_case_count
+
+    return open_case_count()

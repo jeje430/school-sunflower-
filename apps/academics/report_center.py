@@ -83,7 +83,7 @@ def _period(request):
 
 def _kept(request):
     parts = []
-    for key in ("start", "end", "class", "section", "status", "method", "bucket", "month"):
+    for key in ("start", "end", "class", "section", "status", "method", "bucket", "month", "reason"):
         value = (request.GET.get(key) or "").strip()
         if value:
             parts.append(f"{key}={value}")
@@ -109,6 +109,8 @@ def home(request):
         links.append(("academics:report_aging", "أعمار المتأخرات"))
         links.append(("academics:report_payments", "سجل الدفعات"))
         links.append(("academics:report_expenses", "المصروفات"))
+    if role in (User.Role.ADMIN, User.Role.FINANCE, User.Role.REGISTRAR):
+        links.append(("academics:report_withdrawals", "الانسحاب والنقل"))
     if role == User.Role.ADMIN:
         links.append(("accounts:activity", "نشاط الموظفين"))
     return render(
@@ -335,6 +337,53 @@ def attendance_report(request):
             "month": chosen.strftime("%Y-%m"),
             "classes": SchoolClass.objects.filter(is_active=True),
             "show_month": True,
+        },
+    )
+
+
+def withdrawals_report(request):
+    from apps.students.models import WithdrawalReason
+    from apps.students.withdrawal import cases_for_report
+
+    start, end = _period(request)
+    class_id = (request.GET.get("class") or "").strip()
+    reason_id = (request.GET.get("reason") or "").strip()
+    rows = cases_for_report(
+        start,
+        end,
+        int(class_id) if class_id.isdigit() else None,
+        int(reason_id) if reason_id.isdigit() else None,
+    )
+    headers = ["الطالب", "النوع", "السبب", "الصف", "تاريخ الطلب", "تاريخ السريان", "وقت التسجيل", "الحالة"]
+    table = []
+    for case in rows:
+        table.append(
+            [
+                case.student.full_name,
+                case.get_case_type_display(),
+                case.reason.name if case.reason_id else "—",
+                case.school_class.name if case.school_class_id else "—",
+                str(case.request_date),
+                str(case.effective_date),
+                case.recorded_at.isoformat(sep=" ", timespec="minutes"),
+                case.get_status_display(),
+            ]
+        )
+    blocked = _export(request, "الانسحاب", headers, table)
+    if blocked is not None:
+        return blocked
+    return _page(
+        request,
+        "reports/table.html",
+        "الانسحاب والنقل",
+        headers,
+        table,
+        {
+            "classes": SchoolClass.objects.filter(is_active=True),
+            "reasons": WithdrawalReason.objects.filter(is_active=True),
+            "show_withdrawal_filters": True,
+            "start": start,
+            "end": end,
         },
     )
 

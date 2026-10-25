@@ -383,11 +383,29 @@ def _family_state(family, today):
     return _coverage(installments, payments, today)
 
 
+def _posted_refunds(family):
+    from .models import Refund
+
+    total = ZERO
+    if family is None:
+        return total
+    for amount in Refund.objects.filter(family=family, status=Refund.Status.POSTED).values_list("amount", flat=True):
+        total += _money(amount)
+    return _money(total)
+
+
+def _apply_refunds(balance, family):
+    taken = _posted_refunds(family)
+    if taken != ZERO:
+        balance.credit = _money(max(ZERO, balance.credit - taken))
+    return balance
+
+
 def family_balance(family, today=None):
     today = today or school_today()
     if family is None:
         return _empty(today)
-    return _balance_from(_family_state(family, today), today)
+    return _apply_refunds(_balance_from(_family_state(family, today), today), family)
 
 
 def student_balance(student, today=None):
@@ -396,7 +414,7 @@ def student_balance(student, today=None):
         return _empty(today)
     if student.family_id:
         state = _family_state(student.family, today)
-        return _balance_from(state, today, student_id=student.pk)
+        return _apply_refunds(_balance_from(state, today, student_id=student.pk), student.family)
     installments = list(
         Installment.objects.filter(invoice__student=student).select_related(
             "invoice__student", "invoice__academic_year"
