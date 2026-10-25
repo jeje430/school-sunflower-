@@ -1,0 +1,15 @@
+---
+description: After each task, test, commit, and push master without secrets
+alwaysApply: true
+---
+
+# Ship after each task
+
+After every completed task:
+
+1. Run the full Django suite with `SUNFLOWER_USE_DEMO` unset: `.\.venv\Scripts\python.exe manage.py test --keepdb -v 1`
+2. If any test fails, stop. Do not commit and do not push.
+3. If the suite passes, commit the task, then push to `origin master`. Do not force-push.
+4. Report the test count, the full commit id, and that the push succeeded.
+
+Never commit or push `.env`, secrets, access codes, `media/`, `private/`, database dumps, sqlite files, or virtual environments.
