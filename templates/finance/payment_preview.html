@@ -1,0 +1,19 @@
+{% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+{% if preview or credit %}
+  <table class="roster-table">
+    <thead><tr><th>الطالب</th><th>السنة</th><th>الاستحقاق</th><th>المبلغ</th></tr></thead>
+    <tbody>
+      {% for row in preview %}
+        <tr>
+          <td>{{ row.student_name }}</td>
+          <td>{{ row.year_name }}</td>
+          <td>{{ row.due_date }}</td>
+          <td>{{ row.amount }}</td>
+        </tr>
+      {% empty %}
+        <tr><td class="empty-row" colspan="4">لا أقساط مفتوحة. المبلغ كله يصبح رصيدًا دائنًا.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p>الرصيد الدائن بعد هذه الدفعة: {{ credit }} د.ل</p>
+{% endif %}

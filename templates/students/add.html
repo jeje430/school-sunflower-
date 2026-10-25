@@ -1,0 +1,255 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}{{ title }}{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "students/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="students">
+    <header class="page-head">
+      <div>
+        <h1>{{ title }}</h1>
+        <p class="crumb"><a href="{% url 'students:list' %}">الطلاب</a> / {{ title }}</p>
+      </div>
+    </header>
+
+    {% if errors.error %}<p class="form-error">{{ errors.error }}</p>{% endif %}
+    {% for item in errors.warnings %}
+      <p class="form-warning">
+        {{ item.message }}
+        {% if item.url %}<a href="{{ item.url }}">افتح السجل</a>{% endif %}
+      </p>
+    {% endfor %}
+    {% for item in errors.duplicates %}
+      <p class="form-error">
+        {{ item.message }}
+        {% if item.url %}<a href="{{ item.url }}">افتح سجل الطالب</a>{% endif %}
+      </p>
+    {% endfor %}
+
+    {% if not bounds %}
+      <p class="home-note">حدود عدد الإخوة غير محفوظة. افتح الإعدادات واحفظها أولًا.</p>
+    {% elif not years or not classes %}
+      <p class="home-note">أضف سنة وصفًا وسعره من الإعدادات قبل تسجيل طالب.</p>
+    {% else %}
+      <form class="record-form sibling-form" method="post" id="sibling-form" data-price-url="{% url 'students:sibling_prices' %}">
+        {% csrf_token %}
+        <label class="form-row form-check">
+          <input type="checkbox" name="siblings" value="1" id="siblings-toggle" {% if post.siblings == "1" %}checked{% endif %}>
+          <span>إخوة</span>
+        </label>
+        <label class="form-row" id="sibling-count-row">
+          <span>عدد الإخوة</span>
+          <input class="form-control" type="number" name="count" id="sibling-count" min="{{ bounds.0 }}" max="{{ bounds.1 }}" value="{% if post.count %}{{ post.count }}{% else %}{{ bounds.0 }}{% endif %}" inputmode="numeric">
+        </label>
+
+        <h2>بيانات العائلة</h2>
+        <div class="form-grid">
+          <label class="form-row"><span>اسم الأب *</span><input class="form-control" name="father_name" value="{{ post.father_name }}" required></label>
+          <label class="form-row"><span>اسم الجد *</span><input class="form-control" name="grandfather_name" value="{{ post.grandfather_name }}" required></label>
+          <label class="form-row"><span>اللقب *</span><input class="form-control" name="family_name" value="{{ post.family_name }}" required></label>
+          <label class="form-row"><span>اسم الأم</span><input class="form-control" name="mother_name" value="{{ post.mother_name }}"></label>
+          <label class="form-row"><span>هاتف الأب *</span><input class="form-control" name="father_phone" value="{{ post.father_phone }}" required></label>
+          <label class="form-row"><span>هاتف الأم</span><input class="form-control" name="mother_phone" value="{{ post.mother_phone }}"></label>
+          <label class="form-row">
+            <span>واتساب العائلة</span>
+            <input class="form-control" name="whatsapp_number" value="{{ post.whatsapp_number }}">
+            <small>اختياري. إن تُرك فارغًا يُستخدم هاتف الأب ثم هاتف الأم. الصفر في البداية يُستبدل بمفتاح الدولة.</small>
+          </label>
+          <label class="form-row"><span>هاتف إضافي</span><input class="form-control" name="second_phone" value="{{ post.second_phone }}"></label>
+          <label class="form-row"><span>العنوان *</span><input class="form-control" name="address" value="{{ post.address }}" required></label>
+          <label class="form-row"><span>بريد ولي الأمر</span><input class="form-control" type="email" name="parent_email" value="{{ post.parent_email }}"></label>
+          <label class="form-row"><span>الجنسية *</span><input class="form-control" name="nationality" value="{{ post.nationality }}" required></label>
+          <label class="form-row">
+            <span>السنة الدراسية *</span>
+            <select class="form-control" name="academic_year" id="academic-year" required>
+              <option value="">اختر</option>
+              {% for year in years %}
+                <option value="{{ year.pk }}" {% if post.academic_year == year.pk|stringformat:"s" %}selected{% endif %}>{{ year.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+
+        <div id="sibling-cards">
+          {% for card in cards_state %}
+            <article class="sibling-card" data-index="{{ forloop.counter0 }}">
+              <h2>الطالب <span class="card-number">{{ forloop.counter }}</span></h2>
+              <div class="form-grid">
+                <label class="form-row"><span>الاسم *</span><input class="form-control" name="child_{{ forloop.counter0 }}_given_name" value="{{ card.given_name }}"></label>
+                <label class="form-row"><span>تاريخ الميلاد *</span><input class="form-control" type="date" name="child_{{ forloop.counter0 }}_birth_date" value="{{ card.birth_date }}"></label>
+                <label class="form-row">
+                  <span>الجنس *</span>
+                  <select class="form-control" name="child_{{ forloop.counter0 }}_gender">
+                    <option value="">اختر</option>
+                    {% for value, label in genders %}
+                      <option value="{{ value }}" {% if card.gender == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="form-row"><span>الرقم الوطني</span><input class="form-control" name="child_{{ forloop.counter0 }}_national_id" value="{{ card.national_id }}"></label>
+                <label class="form-row">
+                  <span>الصف *</span>
+                  <select class="form-control sibling-class" name="child_{{ forloop.counter0 }}_class">
+                    <option value="">اختر</option>
+                    {% for item in classes %}
+                      <option value="{{ item.pk }}" {% if card.class_id == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="form-row"><span>رقم الجلوس</span><input class="form-control" name="child_{{ forloop.counter0 }}_seat" value="{{ card.seat }}"></label>
+                <label class="form-row">
+                  <span>حالة الطالب *</span>
+                  <select class="form-control" name="child_{{ forloop.counter0 }}_status">
+                    {% for value, label in statuses %}
+                      <option value="{{ value }}" {% if card.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+              </div>
+              <p class="form-row">التخليص يُحسب من فاتورة السنة الحالية، ولا يُكتب يدويًا.</p>
+              <label class="form-row form-check">
+                <input type="checkbox" class="sibling-health" name="child_{{ forloop.counter0 }}_health" value="1" {% if card.health %}checked{% endif %}>
+                <span>ملاحظة صحية</span>
+              </label>
+              <label class="form-row sibling-health-details" {% if not card.health %}hidden{% endif %}>
+                <span>تفاصيل الملاحظة</span>
+                <textarea class="form-control" name="child_{{ forloop.counter0 }}_health_details" rows="2">{{ card.health_details }}</textarea>
+              </label>
+              <p class="sibling-price" data-price>
+                السعر الأصلي: <strong data-base>—</strong>
+                <span class="sibling-price-gap">بعد التخفيض: <strong data-final>—</strong></span>
+              </p>
+              {% if can_override %}
+                <div class="form-grid">
+                  <label class="form-row"><span>تعديل السعر</span><input class="form-control sibling-final" name="child_{{ forloop.counter0 }}_final" value="{{ card.final }}" inputmode="decimal" {% if card.final %}data-touched="1"{% endif %}></label>
+                  <label class="form-row"><span>سبب التعديل</span><input class="form-control" name="child_{{ forloop.counter0 }}_reason" value="{{ card.reason }}"></label>
+                </div>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+
+        {% if can_override and plans %}
+          <div class="form-grid">
+            <label class="form-row">
+              <span>خطة الأقساط</span>
+              <select class="form-control" name="installment_plan">
+                <option value="">الخطة الافتراضية</option>
+                {% for plan in plans %}
+                  <option value="{{ plan.pk }}" {% if post.installment_plan == plan.pk|stringformat:"s" %}selected{% endif %}>{{ plan.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="form-row">
+              <span>سبب تغيير الخطة</span>
+              <input class="form-control" name="plan_reason" value="{{ post.plan_reason }}">
+            </label>
+          </div>
+        {% endif %}
+
+        <div class="form-actions">
+          <button class="gold-btn" type="submit">حفظ</button>
+          <a class="line-btn" href="{% url 'students:list' %}">رجوع</a>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var form = document.getElementById("sibling-form");
+  if (!form) return;
+  var toggle = document.getElementById("siblings-toggle");
+  var countInput = document.getElementById("sibling-count");
+  var countRow = document.getElementById("sibling-count-row");
+  var cards = Array.prototype.slice.call(form.querySelectorAll(".sibling-card"));
+
+  function visibleCount() {
+    if (!toggle.checked) return 1;
+    var count = parseInt(countInput.value, 10);
+    if (!count || count < 1) count = 1;
+    if (count > cards.length) count = cards.length;
+    return count;
+  }
+
+  function layout() {
+    var count = visibleCount();
+    countRow.hidden = !toggle.checked;
+    cards.forEach(function (card, index) {
+      var show = index < count;
+      card.hidden = !show;
+      card.querySelectorAll("input, select, textarea").forEach(function (field) {
+        field.disabled = !show;
+      });
+    });
+    refreshPrices();
+  }
+
+  function refreshPrices() {
+    var year = document.getElementById("academic-year").value;
+    var params = new URLSearchParams();
+    params.set("year", year);
+    cards.forEach(function (card) {
+      if (card.hidden) return;
+      params.append("class_id", card.querySelector(".sibling-class").value);
+    });
+    if (!year || params.getAll("class_id").some(function (value) { return !value; })) {
+      cards.forEach(clearPrice);
+      return;
+    }
+    fetch(form.dataset.priceUrl + "?" + params.toString(), {headers: {"Accept": "application/json"}})
+      .then(function (response) { return response.json(); })
+      .then(function (data) {
+        var shown = cards.filter(function (card) { return !card.hidden; });
+        if (!data.ok) {
+          shown.forEach(function (card) { markMissing(card, data.error); });
+          return;
+        }
+        data.rows.forEach(function (row, index) {
+          var card = shown[index];
+          if (!card) return;
+          card.querySelector("[data-base]").textContent = row.base_amount;
+          card.querySelector("[data-final]").textContent = row.final_amount;
+          var finalInput = card.querySelector(".sibling-final");
+          if (finalInput && finalInput.dataset.touched !== "1") finalInput.value = row.final_amount;
+        });
+      })
+      .catch(function () {
+        cards.forEach(function (card) { markMissing(card, "تعذر جلب السعر."); });
+      });
+  }
+
+  function clearPrice(card) {
+    card.querySelector("[data-base]").textContent = "—";
+    card.querySelector("[data-final]").textContent = "—";
+  }
+
+  function markMissing(card, message) {
+    card.querySelector("[data-base]").textContent = "—";
+    card.querySelector("[data-final]").textContent = message;
+  }
+
+  form.addEventListener("change", function (event) {
+    if (event.target.classList.contains("sibling-final")) {
+      event.target.dataset.touched = "1";
+    }
+    if (event.target.classList.contains("sibling-health")) {
+      var details = event.target.closest(".sibling-card").querySelector(".sibling-health-details");
+      details.hidden = !event.target.checked;
+    }
+    if (event.target === toggle || event.target === countInput || event.target.id === "academic-year" || event.target.classList.contains("sibling-class")) {
+      layout();
+    }
+  });
+
+  cards.forEach(function (card) {
+    var health = card.querySelector(".sibling-health");
+    card.querySelector(".sibling-health-details").hidden = !(health && health.checked);
+  });
+  layout();
+})();
+</script>
+{% endblock %}

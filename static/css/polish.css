@@ -170,6 +170,46 @@ html:has(.page-login),
   font-size: 1.02rem;
 }
 
+.roster-table {
+  min-width: 1680px;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 9rem;
+}
+
+.row-actions a {
+  color: #6b4124;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.8rem 1rem;
+  margin: 1rem 0 0;
+}
+
+.detail-list div {
+  background: #faf6ee;
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+}
+
+.detail-list dt {
+  color: #5c554c;
+  font-size: 0.82rem;
+}
+
+.detail-list dd {
+  margin: 0.2rem 0 0;
+  font-weight: 700;
+}
+
 .roster-table th {
   background: #faf6ee;
   color: #5c554c;
@@ -342,4 +382,90 @@ html:has(.page-login),
 .sheet-score {
   font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
   font-size: 0.95rem;
+}
+
+.year-create {
+  margin-bottom: 1rem;
+}
+
+.year-grade {
+  background: #fff;
+  border: 1px solid #ebe4d8;
+  border-radius: 16px;
+  padding: 1rem 1rem 0.9rem;
+  margin-bottom: 0.8rem;
+}
+
+.year-grade-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.year-grade h2,
+.year-sections h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.year-grade-head p,
+.year-sections .home-note {
+  margin: 0 0 0.6rem;
+  text-align: right;
+}
+
+.year-section,
+.year-section-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.45rem;
+}
+
+.year-section-add .form-control {
+  flex: 1 1 140px;
+}
+
+.sibling-card,
+.settings-block {
+  background: #fff;
+  border: 1px solid #ebe4d8;
+  border-radius: 16px;
+  padding: 1rem;
+  margin: 0.8rem 0;
+}
+
+.sibling-card h2,
+.settings-block h2 {
+  margin: 0 0 0.7rem;
+  font-size: 1.05rem;
+}
+
+.sibling-price {
+  margin: 0.4rem 0 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sibling-price-gap {
+  margin-right: 1rem;
+}
+
+.form-warning {
+  background: #fff6df;
+  border: 1px solid #e2b340;
+  border-radius: 12px;
+  padding: 0.7rem 0.9rem;
+  margin: 0.4rem 0;
+}
+
+.sibling-form .form-grid {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 800px) {
+  .sibling-form .form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }

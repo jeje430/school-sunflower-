@@ -1,0 +1,90 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}السنوات الدراسية والصفوف{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "shell/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>السنوات الدراسية والصفوف</h1>
+    </header>
+
+    <form class="record-form year-create" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_year">
+      <div class="form-grid">
+        <label class="form-row">
+          <span>اسم السنة</span>
+          <input class="form-control" name="name" placeholder="2026-2027">
+        </label>
+        <label class="form-row">
+          <span>سنة البداية</span>
+          <input class="form-control" name="start_year" inputmode="numeric" placeholder="2026">
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">إضافة السنة</button>
+      </div>
+    </form>
+
+    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+
+    {% if years %}
+      <form class="sheet-picks" method="get">
+        <label>
+          <span>السنة الدراسية</span>
+          <select name="year" onchange="this.form.submit()">
+            {% for year in years %}
+              <option value="{{ year.pk }}" {% if selected.pk == year.pk %}selected{% endif %}>{{ year.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </form>
+
+      {% if selected %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="year" value="{{ selected.pk }}">
+          {% if not rows %}
+            <p class="home-note">لا توجد صفوف بعد. أضفها من <a href="{% url 'academics:settings' %}">الإعدادات</a>.</p>
+          {% endif %}
+          {% for row in rows %}
+            <article class="year-grade">
+              <header class="year-grade-head">
+                <h2>{{ row.label }}</h2>
+                <p>الطلاب المسجّلون في {{ selected.start_year }}: {{ row.student_count }}</p>
+              </header>
+              <label class="form-row">
+                <span>سعر الرسوم</span>
+                <input class="form-control" name="price_{{ row.code }}" value="{{ row.amount }}" inputmode="decimal" placeholder="اتركه فارغًا إن لم يُحدَّد">
+              </label>
+              <div class="year-sections">
+                <h3>الشعب</h3>
+                {% for section in row.sections %}
+                  <div class="year-section">
+                    <strong>{{ section.name }}</strong>
+                    <span>{% if section.capacity %}سعة {{ section.capacity }}{% else %}بلا حد{% endif %}</span>
+                    <button class="text-action" type="submit" name="action" value="delete:{{ section.pk }}">حذف</button>
+                  </div>
+                {% empty %}
+                  <p class="home-note">لا توجد شعب بعد. أضف العدد الذي تحتاجه، والسعة اختيارية.</p>
+                {% endfor %}
+                <div class="year-section-add">
+                  <input class="form-control" name="new_name_{{ row.code }}" placeholder="اسم الشعبة، مثل أ">
+                  <input class="form-control" name="new_capacity_{{ row.code }}" inputmode="numeric" placeholder="السعة، مثل 10">
+                  <button class="line-btn" type="submit" name="action" value="add:{{ row.code }}">إضافة شعبة</button>
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+          <div class="form-actions">
+            <button class="gold-btn" type="submit" name="action" value="prices">حفظ أسعار الصفوف</button>
+          </div>
+        </form>
+      {% endif %}
+    {% else %}
+      <p class="home-note">أضف سنة دراسية أولًا، ثم حدّد سعر كل صف وشُعَبه.</p>
+    {% endif %}
+  </section>
+{% endblock %}

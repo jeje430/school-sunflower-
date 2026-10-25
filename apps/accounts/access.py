@@ -1,0 +1,114 @@
+"""مصفوفة الصلاحيات. أي مسار غير مذكور مرفوض."""
+
+from apps.accounts.models import User
+
+ADMIN = User.Role.ADMIN
+FINANCE = User.Role.FINANCE
+REGISTRAR = User.Role.REGISTRAR
+TEACHER = User.Role.TEACHER
+STAFF = frozenset({ADMIN, FINANCE, REGISTRAR, TEACHER})
+
+# (namespace, url_name) -> roles that may open the path.
+MATRIX = {
+    ("accounts", "welcome"): STAFF,
+    ("accounts", "logout"): STAFF,
+    ("accounts", "password_change"): STAFF,
+    ("accounts", "users"): frozenset({ADMIN}),
+    ("accounts", "user_reveal"): frozenset({ADMIN}),
+    ("accounts", "staff_toggle"): frozenset({ADMIN}),
+    ("accounts", "user_reset"): frozenset({ADMIN}),
+    ("accounts", "user_unlock"): frozenset({ADMIN}),
+    ("accounts", "section"): frozenset({ADMIN}),
+    ("accounts", "attendance"): frozenset({ADMIN, REGISTRAR}),
+    ("students", "list"): frozenset({ADMIN, REGISTRAR}),
+    ("students", "create"): frozenset({ADMIN, REGISTRAR}),
+    ("students", "sibling_prices"): frozenset({ADMIN, REGISTRAR}),
+    ("students", "detail"): frozenset({ADMIN, REGISTRAR}),
+    ("students", "update"): frozenset({ADMIN, REGISTRAR}),
+    ("students", "archive"): frozenset({ADMIN}),
+    ("students", "restore"): frozenset({ADMIN}),
+    ("students", "delete"): frozenset({ADMIN}),
+    ("academics", "report"): frozenset({ADMIN}),
+    ("academics", "years"): frozenset({ADMIN}),
+    ("academics", "settings"): frozenset({ADMIN}),
+    ("finance", "fees"): frozenset({ADMIN, FINANCE}),
+    ("finance", "fee_types"): frozenset({ADMIN}),
+    ("finance", "fee_items"): frozenset({ADMIN}),
+    ("finance", "plans"): frozenset({ADMIN}),
+    ("finance", "optional"): frozenset({ADMIN, REGISTRAR}),
+    ("finance", "invoices"): frozenset({ADMIN, FINANCE}),
+    ("finance", "invoice"): frozenset({ADMIN, FINANCE}),
+    ("finance", "balances"): frozenset({ADMIN, FINANCE}),
+    ("finance", "payments"): frozenset({ADMIN, FINANCE}),
+    ("finance", "payment_create"): frozenset({ADMIN, FINANCE}),
+    ("finance", "payment_preview"): frozenset({ADMIN, FINANCE}),
+    ("finance", "receipt"): frozenset({ADMIN, FINANCE}),
+    ("finance", "payment_cancel"): frozenset({ADMIN}),
+    ("finance", "cheque_action"): frozenset({ADMIN}),
+    ("finance", "family"): frozenset({ADMIN, FINANCE}),
+    ("finance", "reminders"): frozenset({ADMIN, FINANCE}),
+    ("finance", "reminder_queue"): frozenset({ADMIN, FINANCE}),
+    ("finance", "reminder_template"): frozenset({ADMIN}),
+}
+
+PUBLIC = frozenset({("accounts", "login")})
+PASSWORD_CHANGE = frozenset({("accounts", "password_change"), ("accounts", "logout")})
+
+
+def matrix_document():
+    lines = [
+        "# صلاحيات المسارات",
+        "",
+        "المسار غير المذكور مرفوض. الدخول المجهول يُعاد إلى صفحة الدخول إلا صفحة الدخول نفسها.",
+        "",
+        "| المسار | الشاشة | الأدوار |",
+        "| --- | --- | --- |",
+        "| `accounts:login` | تسجيل الدخول | عام |",
+    ]
+    labels = {
+        "welcome": "اللوحة",
+        "logout": "خروج",
+        "password_change": "تغيير الرمز",
+        "users": "المستخدمون",
+        "user_reveal": "عرض كلمة المرور المؤقتة",
+        "staff_toggle": "إيقاف أو تفعيل",
+        "user_reset": "إعادة كلمة المرور",
+        "user_unlock": "فك القفل",
+        "section": "قسم قديم",
+        "attendance": "الحضور",
+        "list": "الطلاب",
+        "create": "إضافة طالب",
+        "sibling_prices": "أسعار الإخوة",
+        "detail": "طالب",
+        "update": "تعديل طالب",
+        "archive": "أرشفة",
+        "restore": "استعادة",
+        "delete": "حذف طالب",
+        "report": "الصحف",
+        "years": "السنوات والصفوف",
+        "settings": "الإعدادات",
+        "fees": "الرسوم",
+        "fee_types": "أنواع الرسوم",
+        "fee_items": "بنود الرسوم",
+        "plans": "خطط الأقساط",
+        "optional": "بند اختياري",
+        "invoices": "الفواتير",
+        "invoice": "فاتورة",
+        "balances": "الأرصدة",
+        "payments": "الدفعات",
+        "payment_create": "تسجيل دفعة",
+        "payment_preview": "معاينة التوزيع",
+        "receipt": "إيصال",
+        "payment_cancel": "إلغاء دفعة",
+        "cheque_action": "حالة الصك",
+        "family": "صفحة العائلة",
+        "reminders": "التذكير",
+        "reminder_queue": "طابور التذكير",
+        "reminder_template": "قالب التذكير",
+    }
+    for (namespace, name), roles in sorted(MATRIX.items()):
+        shown = "، ".join(sorted(roles))
+        lines.append(f"| `{namespace}:{name}` | {labels.get(name, name)} | {shown} |")
+    lines.append("| `admin:` | لوحة Django | admin |")
+    lines.append("")
+    return "\n".join(lines)

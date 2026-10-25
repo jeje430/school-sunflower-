@@ -1,24 +1,44 @@
-"""قائمة الطلاب والإضافة والتعديل والحذف. الأرقام تُحسب من الجدول."""
+"""قائمة الطلاب والإضافة والتعديل والأرشفة. الأرقام تُحسب من الجدول."""
 
 import csv
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import IntegrityError
 from django.db.models import Q
-from django.http import HttpResponse
+from django.db.models.deletion import ProtectedError
+from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from apps.accounts.views import _admin_or_login
+from apps.accounts.models import User
+from apps.academics.audit import write_audit
+from apps.academics.models import AcademicYear, SchoolClass
 
 from .forms import StudentForm
 from .models import Student
+from .normalize import normalize_arabic
+from .siblings import enroll, form_bounds, price_preview
 
 PAGE_SIZES = (10, 25, 50)
 
 
 def _guard(request):
-    return _admin_or_login(request)
+    """القائمة والإضافة والتعديل للمدير وموظف التسجيل. غيرهما 403."""
+    if not request.user.is_authenticated:
+        return redirect("accounts:login")
+    if request.user.role in (User.Role.ADMIN, User.Role.REGISTRAR):
+        return None
+    return HttpResponseForbidden("قائمة الطلاب لمدير المدرسة وموظف التسجيل.")
+
+
+def _admin_only(request):
+    """الأرشفة والاستعادة والحذف النهائي للمدير. موظف التسجيل يأخذ 403."""
+    if not request.user.is_authenticated:
+        return redirect("accounts:login")
+    if request.user.role != User.Role.ADMIN:
+        return HttpResponseForbidden("الأرشفة والحذف للمدير فقط.")
+    return None
 
 
 def _choice(value, allowed):
@@ -26,47 +46,94 @@ def _choice(value, allowed):
     return value if value in allowed else ""
 
 
+def _cleared_label(student, owing):
+    return "غير مخلّص" if student.pk in owing else "مخلّص"
+
+
+def _owing(students):
+    from apps.finance.billing import current_academic_year, owing_student_ids
+
+    return owing_student_ids(students, current_academic_year())
+
+
+def _search(students, query):
+    """نفس تطبيع كشف التكرار: التشكيل والهمزات والمسافات لا تفرّق الأسماء."""
+    needle = normalize_arabic(query)
+    if not needle:
+        return students
+    found = []
+    for student in students.iterator():
+        blob = "".join(
+            normalize_arabic(part)
+            for part in (
+                student.given_name,
+                student.father_name,
+                student.grandfather_name,
+                student.family_name,
+                student.mother_name,
+                student.seat_number,
+                student.father_phone,
+                student.mother_phone,
+            )
+        )
+        if needle in blob:
+            found.append(student.pk)
+    return students.filter(pk__in=found)
+
+
 def _filtered_students(request):
-    """بحث بالاسم أو رقم الجلوس أو الهاتف، مع السنة والصف والحالة والتخليص."""
-    students = Student.objects.all()
-    grade = _choice(request.GET.get("grade"), Student.Grade.values)
-    status = _choice(request.GET.get("status"), Student.Status.values)
+    """بحث بالاسم أو رقم الجلوس أو هاتف الأب أو الأم، مع السنة والصف والحالة والتخليص."""
+    students = Student.objects.select_related("school_class")
+    grade = request.GET.get("grade", "").strip()
+    if not grade.isdigit() or not SchoolClass.objects.filter(pk=grade).exists():
+        grade = ""
+    raw_status = request.GET.get("status", Student.Status.ACTIVE)
+    if raw_status == "all":
+        status = "all"
+    elif raw_status in Student.Status.values:
+        status = raw_status
+        students = students.filter(status=status)
+    else:
+        status = Student.Status.ACTIVE
+        students = students.filter(status=status)
     clearance = _choice(request.GET.get("clearance"), ("settled", "due"))
     year = request.GET.get("year", "").strip()
     query = request.GET.get("q", "").strip()
     if grade:
-        students = students.filter(grade=grade)
-    if status:
-        students = students.filter(status=status)
-    if year.isdigit():
-        students = students.filter(registration_year=int(year))
+        school_class = SchoolClass.objects.filter(pk=grade).first()
+        if school_class is not None and school_class.legacy_code:
+            students = students.filter(
+                Q(school_class=school_class)
+                | Q(school_class__isnull=True, grade=school_class.legacy_code)
+            )
+        elif school_class is not None:
+            students = students.filter(school_class=school_class)
+    selected_year = AcademicYear.objects.filter(pk=year).first() if year.isdigit() else None
+    if selected_year is not None:
+        year = str(selected_year.pk)
+        students = students.filter(registration_year=selected_year.start_year)
     else:
         year = ""
-    if clearance == "settled":
-        students = students.filter(remaining_amount__lte=0)
-    elif clearance == "due":
-        students = students.filter(remaining_amount__gt=0)
     if query:
-        students = students.filter(
-            Q(given_name__icontains=query)
-            | Q(father_name__icontains=query)
-            | Q(grandfather_name__icontains=query)
-            | Q(family_name__icontains=query)
-            | Q(mother_name__icontains=query)
-            | Q(seat_number__icontains=query)
-            | Q(father_phone__icontains=query)
-            | Q(mother_phone__icontains=query)
-            | Q(second_phone__icontains=query)
-            | Q(number__icontains=query)
-        )
+        students = _search(students, query)
+    owing = _owing(students)
+    if clearance == "settled":
+        students = students.exclude(pk__in=owing)
+    elif clearance == "due":
+        students = students.filter(pk__in=owing)
     filters = {
         "grade": grade,
         "status": status,
         "clearance": clearance,
         "year": year,
         "query": query,
+        "owing": owing,
     }
     return students, filters
+
+
+def _year_names():
+    return {row.start_year: row.name for row in AcademicYear.objects.all()}
 
 
 def _page_size(request):
@@ -87,11 +154,10 @@ def student_list(request):
     students, filters = _filtered_students(request)
     per = _page_size(request)
     page = Paginator(students, per).get_page(request.GET.get("page"))
-    years = (
-        Student.objects.order_by("-registration_year")
-        .values_list("registration_year", flat=True)
-        .distinct()
-    )
+    names = _year_names()
+    for student in page.object_list:
+        student.year_label = names.get(student.registration_year, student.registration_year)
+        student.cleared_label = _cleared_label(student, filters["owing"])
     return render(
         request,
         "students/list.html",
@@ -99,9 +165,11 @@ def student_list(request):
             "active": "students",
             "page": page,
             "per": per,
-            "grades": Student.Grade.choices,
+            "grades": SchoolClass.objects.filter(is_active=True),
             "statuses": Student.Status.choices,
-            "years": years,
+            "years": AcademicYear.objects.all(),
+            "any_students": Student.objects.exists(),
+            "can_archive": request.user.role == User.Role.ADMIN,
             **filters,
         },
     )
@@ -112,16 +180,66 @@ def student_create(request):
     blocked = _guard(request)
     if blocked:
         return blocked
-    form = StudentForm(request.POST or None, request.FILES or None)
-    if request.method == "POST" and form.is_valid():
-        student = form.save()
-        messages.success(request, f"تمت إضافة {student.full_name}.")
-        return redirect("students:list")
+    errors = None
+    if request.method == "POST":
+        errors, count = enroll(request)
+        if errors and errors.get("forbidden"):
+            return HttpResponseForbidden("تعديل السعر للمدير فقط.")
+        if not errors or not (errors.get("error") or errors.get("duplicates")):
+            for item in (errors or {}).get("warnings", []):
+                messages.warning(request, item["message"])
+            messages.success(request, f"تم حفظ {count} من الطلاب.")
+            return redirect("students:list")
+    bounds = form_bounds()
+    width = bounds[1] if bounds else 0
+    cards_state = []
+    for index in range(width):
+        prefix = f"child_{index}_"
+        cards_state.append({
+            "given_name": request.POST.get(prefix + "given_name", ""),
+            "birth_date": request.POST.get(prefix + "birth_date", ""),
+            "gender": request.POST.get(prefix + "gender", ""),
+            "national_id": request.POST.get(prefix + "national_id", ""),
+            "class_id": request.POST.get(prefix + "class", ""),
+            "seat": request.POST.get(prefix + "seat", ""),
+            "status": request.POST.get(prefix + "status", Student.Status.ACTIVE),
+            "settled": request.POST.get(prefix + "settled", ""),
+            "remaining": request.POST.get(prefix + "remaining", ""),
+            "due": request.POST.get(prefix + "due", ""),
+            "health": request.POST.get(prefix + "health") == "1",
+            "health_details": request.POST.get(prefix + "health_details", ""),
+            "final": request.POST.get(prefix + "final", ""),
+            "reason": request.POST.get(prefix + "reason", ""),
+        })
     return render(
         request,
-        "students/form.html",
-        {"active": "students", "form": form, "title": "إضافة طالب"},
+        "students/add.html",
+        {
+            "active": "students",
+            "title": "إضافة طالب",
+            "errors": errors or {},
+            "post": request.POST,
+            "years": AcademicYear.objects.all(),
+            "classes": SchoolClass.objects.filter(is_active=True),
+            "bounds": bounds,
+            "cards_state": cards_state,
+            "genders": Student.Gender.choices,
+            "statuses": Student.Status.choices,
+            "can_override": request.user.role == User.Role.ADMIN,
+            "plans": _active_plans(),
+        },
     )
+
+
+@login_required
+def sibling_prices(request):
+    """معاينة السعر. هذا المسار لا يقبل تعديل السعر."""
+    blocked = _guard(request)
+    if blocked:
+        return JsonResponse({"ok": False, "error": "يلزم تسجيل الدخول."}, status=403)
+    if request.method != "GET":
+        return JsonResponse({"ok": False, "error": "تعديل السعر للمدير فقط."}, status=403)
+    return JsonResponse(price_preview(request.GET.get("year", ""), request.GET.getlist("class_id")))
 
 
 @login_required
@@ -132,44 +250,185 @@ def student_update(request, pk):
     student = get_object_or_404(Student, pk=pk)
     form = StudentForm(request.POST or None, request.FILES or None, instance=student)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, f"تم تعديل {student.full_name}.")
-        return redirect("students:list")
+        try:
+            form.save()
+        except IntegrityError:
+            form.add_error(None, "هذا الاسم مع اسم الأم أو رقم الجلوس مسجّل مسبقًا.")
+        else:
+            if form.phone_warning:
+                messages.warning(request, form.phone_warning)
+            messages.success(request, f"تم تعديل {student.full_name}.")
+            return redirect("students:list")
     return render(
         request,
         "students/form.html",
-        {"active": "students", "form": form, "title": "تعديل طالب", "student": student},
+        {"active": "students", "form": form, "title": "تعديل طالب", "student": student,
+         "cleared_label": _cleared_label(student, _owing(Student.objects.filter(pk=student.pk)))},
+    )
+
+
+@login_required
+def student_detail(request, pk):
+    blocked = _guard(request)
+    if blocked:
+        return blocked
+    student = get_object_or_404(Student.objects.select_related("school_class", "family"), pk=pk)
+    names = _year_names()
+    from apps.finance.balances import student_balance
+    from apps.finance.models import Payment
+
+    balance = student_balance(student)
+    payments = Payment.objects.none()
+    if student.family_id:
+        payments = Payment.objects.filter(family=student.family).select_related("receipt").order_by("-payment_date", "-id")
+    return render(
+        request,
+        "students/detail.html",
+        {
+            "active": "students",
+            "student": student,
+            "year_label": names.get(student.registration_year, student.registration_year),
+            "cleared_label": _cleared_label(student, _owing(Student.objects.filter(pk=student.pk))),
+            "can_edit": True,
+            "can_archive": request.user.role == User.Role.ADMIN,
+            "balance": balance,
+            "payments": payments,
+            "can_record_payment": request.user.role in (User.Role.ADMIN, User.Role.FINANCE),
+        },
+    )
+
+
+def _snapshot(student):
+    return {
+        "status": student.status,
+        "given_name": student.given_name,
+        "seat_number": student.seat_number,
+        "number": student.number,
+    }
+
+
+@login_required
+def student_archive(request, pk):
+    blocked = _admin_only(request)
+    if blocked:
+        return blocked
+    student = get_object_or_404(Student, pk=pk)
+    if request.method == "POST":
+        before = _snapshot(student)
+        student.status = Student.Status.ARCHIVED
+        student.save(update_fields=["status"])
+        write_audit(
+            request.user,
+            "archive_student",
+            "students",
+            student.pk,
+            old_value=before,
+            new_value={"status": student.status},
+            request=request,
+        )
+        messages.success(request, f"أُرشف {student.full_name}. يمكن للمدير استعادته.")
+        return redirect("students:list")
+    return render(
+        request,
+        "students/confirm_action.html",
+        {
+            "active": "students",
+            "student": student,
+            "title": "أرشفة طالب",
+            "message": "سيختفي الطالب من القائمة الاعتيادية. السجل يبقى ويمكن استعادته.",
+            "button": "تأكيد الأرشفة",
+        },
+    )
+
+
+@login_required
+def student_restore(request, pk):
+    blocked = _admin_only(request)
+    if blocked:
+        return blocked
+    student = get_object_or_404(Student, pk=pk)
+    if request.method == "POST":
+        before = _snapshot(student)
+        student.status = Student.Status.ACTIVE
+        student.save(update_fields=["status"])
+        write_audit(
+            request.user,
+            "restore_student",
+            "students",
+            student.pk,
+            old_value=before,
+            new_value={"status": student.status},
+            request=request,
+        )
+        messages.success(request, f"استُعيد {student.full_name}.")
+        return redirect("students:list")
+    return render(
+        request,
+        "students/confirm_action.html",
+        {
+            "active": "students",
+            "student": student,
+            "title": "استعادة طالب",
+            "message": "سيعود الطالب إلى قائمة الطلاب النشطين.",
+            "button": "تأكيد الاستعادة",
+        },
     )
 
 
 @login_required
 def student_delete(request, pk):
-    blocked = _guard(request)
+    blocked = _admin_only(request)
     if blocked:
         return blocked
     student = get_object_or_404(Student, pk=pk)
+    has_invoice = student.invoices.exists()
     if request.method == "POST":
+        if has_invoice:
+            messages.error(request, "لا يُحذف طالب له فاتورة. الأرشفة فقط، والسجلات المالية تبقى.")
+            return redirect("students:detail", pk=pk)
         name = student.full_name
-        student.delete()
+        before = _snapshot(student)
+        try:
+            student.delete()
+        except ProtectedError:
+            messages.error(request, "لا يُحذف الطالب لأن عليه سجلات مالية. أرشفه بدل الحذف.")
+            return redirect("students:detail", pk=pk)
+        write_audit(
+            request.user,
+            "delete_student",
+            "students",
+            pk,
+            old_value=before,
+            new_value={"deleted": True},
+            request=request,
+        )
         messages.success(request, f"تم حذف {name}.")
         return redirect("students:list")
     return render(
         request,
         "students/confirm_delete.html",
-        {"active": "students", "student": student},
+        {"active": "students", "student": student, "has_invoice": has_invoice},
     )
 
 
+def _active_plans():
+    from apps.finance.models import InstallmentPlan
+
+    return InstallmentPlan.objects.filter(is_active=True)
+
+
 def _export(request):
-    """ملف إكسل من السجلات الظاهرة بعد البحث والتصفية، بلا صفوف مخترعة."""
-    students, _ = _filtered_students(request)
+    """ملف إكسل من السجلات الظاهرة بعد البحث والتصفية. بلا جنس ولا رقم وطني ولا جنسية."""
+    students, _filters = _filtered_students(request)
+    names = _year_names()
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="students.csv"'
     response.write("\ufeff")
     writer = csv.writer(response)
     writer.writerow([
         "رقم الجلوس", "اسم الطالب", "اسم الأب", "اسم الجد", "اللقب",
-        "اسم الأم", "هاتف الأب", "هاتف الأم", "العنوان", "الصف", "السنة", "الحالة",
+        "اسم الأم", "هاتف الأب", "هاتف الأم", "العنوان", "ملاحظة صحية",
+        "السنة الدراسية", "الصف", "التخليص", "حالة الطالب",
     ])
     for student in students:
         writer.writerow([
@@ -182,8 +441,10 @@ def _export(request):
             student.father_phone,
             student.mother_phone,
             student.address,
-            student.get_grade_display(),
-            student.registration_year,
+            "نعم" if student.has_health_note else "لا",
+            names.get(student.registration_year, student.registration_year),
+            student.school_class.name if student.school_class_id else student.get_grade_display(),
+            "مخلّص" if student.pk not in _filters["owing"] else "غير مخلّص",
             student.get_status_display(),
         ])
     return response

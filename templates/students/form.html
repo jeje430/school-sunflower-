@@ -20,10 +20,11 @@
       {% endif %}
       <div class="form-grid">
         {% for field in form %}
-          {% if field.name != "use_seat_number" and field.name != "seat_number" and field.name != "remaining_amount" %}
+          {% if field.name != "use_seat_number" and field.name != "seat_number" %}
             <label class="form-row">
               <span>{{ field.label }}{% if field.field.required %} *{% endif %}</span>
               {{ field }}
+              {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
               {% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}
             </label>
           {% endif %}
@@ -38,12 +39,12 @@
           <small>اختياري. إذا كتبته لا يتكرر لطالب آخر.</small>
           {% if form.seat_number.errors %}<small class="form-error">{{ form.seat_number.errors|striptags }}</small>{% endif %}
         </label>
-        <label class="form-row">
-          <span>{{ form.remaining_amount.label }}</span>
-          {{ form.remaining_amount }}
-          <small>إذا تركته فارغًا يُحسب: الرسوم السنوية ناقص المدفوع. إذا كتبت رقمًا آخر يُحفظ كما هو.</small>
-          {% if form.remaining_amount.errors %}<small class="form-error">{{ form.remaining_amount.errors|striptags }}</small>{% endif %}
-        </label>
+        {% if form.contact_note %}
+          <p class="form-row">{{ form.contact_note }}</p>
+        {% endif %}
+        {% if student %}
+          <p class="form-row">التخليص للسنة الحالية: {{ cleared_label }}. يُحسب من رصيد الفاتورة ولا يُعدَّل يدويًا.</p>
+        {% endif %}
       </div>
       <div class="form-actions">
         <button class="gold-btn" type="submit">حفظ</button>

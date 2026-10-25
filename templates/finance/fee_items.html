@@ -1,0 +1,46 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}بنود الرسوم{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head"><h1>بنود الرسوم</h1></header>
+    {% include "finance/setup_nav.html" %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      <label class="form-row"><span>السنة</span>
+        <select class="form-control" name="year">{% for year in years %}<option value="{{ year.pk }}">{{ year.name }}</option>{% endfor %}</select>
+      </label>
+      <label class="form-row"><span>النوع</span>
+        <select class="form-control" name="fee_type">{% for item in types %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}</select>
+      </label>
+      <label class="form-row"><span>الصف (لنوع حسب الصف)</span>
+        <select class="form-control" name="school_class"><option value="">—</option>{% for item in classes %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}</select>
+      </label>
+      <label class="form-row"><span>الاسم</span><input class="form-control" name="name" required></label>
+      <label class="form-row"><span>المبلغ</span><input class="form-control" name="amount" inputmode="decimal" required></label>
+      <label class="form-row"><span>تاريخ الاستحقاق</span><input class="form-control" type="date" name="due_date"></label>
+      <button class="gold-btn" type="submit">حفظ البند</button>
+    </form>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>السنة</th><th>النوع</th><th>الاسم</th><th>الصف</th><th>المبلغ</th><th>الاستحقاق</th></tr></thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.academic_year.name }}</td>
+              <td>{{ item.fee_type.name }}</td>
+              <td>{{ item.name }}</td>
+              <td>{% if item.school_class %}{{ item.school_class.name }}{% else %}—{% endif %}</td>
+              <td>{{ item.amount }}</td>
+              <td>{% if item.due_date %}{{ item.due_date }}{% else %}—{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="6">لا توجد بنود. السعر يُكتب هنا، لا في الكود.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

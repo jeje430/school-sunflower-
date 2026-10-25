@@ -1,0 +1,116 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}المستخدمون{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>المستخدمون</h1>
+    </header>
+
+    <form class="panel" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create">
+      <h2>موظف جديد</h2>
+      {% if form.errors %}
+        <p class="form-error" role="alert">راجع الحقول.</p>
+      {% endif %}
+      <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+      {{ form.full_name }}
+      {{ form.full_name.errors }}
+      <label for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
+      {{ form.role }}
+      {{ form.role.errors }}
+      <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+      {{ form.email }}
+      {{ form.email.errors }}
+      <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+      {{ form.phone }}
+      {{ form.phone.errors }}
+      <button class="gold-btn" type="submit">إنشاء وإظهار الرمز</button>
+    </form>
+
+    <form class="panel" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="timeout">
+      <h2>مهلة الجلسة</h2>
+      <label for="minutes">الدقائق قبل انتهاء الدخول</label>
+      <input class="form-control" id="minutes" name="minutes" type="number" min="5" max="720" value="{{ timeout_minutes }}">
+      <button class="line-btn" type="submit">حفظ المهلة</button>
+    </form>
+
+    <form class="panel" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="code_settings">
+      <h2>رمز الدخول</h2>
+      <label for="code_length">طول الرمز</label>
+      <input class="form-control" id="code_length" name="code_length" type="number" min="6" max="32" value="{{ code_length }}">
+      <label for="require_change">
+        <input id="require_change" name="require_change" type="checkbox" value="1" {% if require_change %}checked{% endif %}>
+        طلب تغيير الرمز عند أول دخول
+      </label>
+      <button class="line-btn" type="submit">حفظ إعدادات الرمز</button>
+    </form>
+
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th>الاسم</th>
+            <th>الدور</th>
+            <th>الدخول</th>
+            <th>الهاتف</th>
+            <th>آخر دخول</th>
+            <th>الحالة</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for account in accounts %}
+            <tr>
+              <td>{{ account.get_full_name|default:account.username }}</td>
+              <td>{{ account.get_role_display }}</td>
+              <td>{{ account.email|default:account.username }}</td>
+              <td>{{ account.phone|default:"—" }}</td>
+              <td>{% if account.last_login %}{{ account.last_login|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+              <td>
+                {% if account.is_active %}
+                  <span class="state-on">مفعّل</span>
+                {% else %}
+                  <span class="state-off">موقوف</span>
+                {% endif %}
+                {% if account.locked_now %}
+                  <span class="state-off">مقفل حتى انتهاء المدة</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if account.pk != user.pk %}
+                  <form method="post" action="{% url 'accounts:staff_toggle' account.pk %}">
+                    {% csrf_token %}
+                    <button class="text-action" type="submit">{% if account.is_active %}إيقاف{% else %}تفعيل{% endif %}</button>
+                  </form>
+                  <form method="post" action="{% url 'accounts:user_reset' account.pk %}">
+                    {% csrf_token %}
+                    <button class="text-action" type="submit">رمز جديد</button>
+                  </form>
+                  {% if account.locked_now %}
+                    <form method="post" action="{% url 'accounts:user_unlock' account.pk %}">
+                      {% csrf_token %}
+                      <button class="text-action" type="submit">فك القفل</button>
+                    </form>
+                  {% endif %}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7">لا يوجد موظفون.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

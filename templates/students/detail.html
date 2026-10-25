@@ -1,0 +1,77 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}بيانات الطالب{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "students/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="panel">
+    <header class="roster-head">
+      <h1>{{ student.full_name }}</h1>
+      <div class="roster-actions">
+        {% if can_edit %}
+          <a class="gold-btn" href="{% url 'students:update' student.pk %}">تعديل</a>
+        {% endif %}
+        {% if can_archive %}
+          {% if student.status == "archived" %}
+            <a class="line-btn" href="{% url 'students:restore' student.pk %}">استعادة</a>
+          {% else %}
+            <a class="line-btn" href="{% url 'students:archive' student.pk %}">أرشفة</a>
+          {% endif %}
+          <a class="line-btn" href="{% url 'students:delete' student.pk %}">حذف</a>
+        {% endif %}
+        <a class="line-btn" href="{% url 'students:list' %}">رجوع</a>
+      </div>
+    </header>
+    <dl class="detail-list">
+      <div><dt>رقم الجلوس</dt><dd>{% if student.seat_number %}{{ student.seat_number }}{% else %}—{% endif %}</dd></div>
+      <div><dt>اسم الطالب</dt><dd>{{ student.given_name }}</dd></div>
+      <div><dt>اسم الأب</dt><dd>{{ student.father_name }}</dd></div>
+      <div><dt>اسم الجد</dt><dd>{{ student.grandfather_name }}</dd></div>
+      <div><dt>اللقب</dt><dd>{{ student.family_name }}</dd></div>
+      <div><dt>اسم الأم</dt><dd>{% if student.mother_name %}{{ student.mother_name }}{% else %}—{% endif %}</dd></div>
+      <div><dt>هاتف الأب</dt><dd>{{ student.father_phone }}</dd></div>
+      <div><dt>هاتف الأم</dt><dd>{% if student.mother_phone %}{{ student.mother_phone }}{% else %}—{% endif %}</dd></div>
+      <div><dt>العنوان</dt><dd>{{ student.address }}</dd></div>
+      <div><dt>ملاحظة صحية</dt><dd>{% if student.has_health_note %}نعم{% else %}لا{% endif %}</dd></div>
+      {% if student.has_health_note and student.health_details %}
+        <div><dt>تفاصيل الملاحظة</dt><dd>{{ student.health_details }}</dd></div>
+      {% endif %}
+      <div><dt>السنة الدراسية</dt><dd>{{ year_label }}</dd></div>
+      <div><dt>الصف</dt><dd>{% if student.school_class %}{{ student.school_class.name }}{% else %}{{ student.get_grade_display }}{% endif %}</dd></div>
+      <div><dt>التخليص</dt><dd>{{ cleared_label }} للسنة الحالية. المتبقي لكل السنوات {{ balance.remaining }} د.ل، والمتأخر {{ balance.overdue_amount }} د.ل.</dd></div>
+      {% if balance.pending_cheques > 0 %}
+        <div><dt>صكوك بانتظار التحصيل</dt><dd>{{ balance.pending_cheques }} د.ل</dd></div>
+      {% endif %}
+      {% if balance.credit > 0 %}
+        <div><dt>رصيد دائن للعائلة</dt><dd>{{ balance.credit }} د.ل</dd></div>
+      {% endif %}
+      <div><dt>حالة الطالب</dt><dd>{{ student.get_status_display }}</dd></div>
+      <div><dt>الجنس</dt><dd>{{ student.get_gender_display }}</dd></div>
+      <div><dt>الرقم الوطني</dt><dd>{% if student.national_id %}{{ student.national_id }}{% else %}—{% endif %}</dd></div>
+      <div><dt>الجنسية</dt><dd>{% if student.nationality %}{{ student.nationality }}{% else %}—{% endif %}</dd></div>
+    </dl>
+    <h2>الدفعات</h2>
+    {% if can_record_payment and student.family_id %}
+      <p><a class="line-btn" href="{% url 'finance:family' student.family_id %}">صفحة العائلة</a></p>
+    {% endif %}
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th>الإيصال</th></tr></thead>
+        <tbody>
+          {% for row in payments %}
+            <tr>
+              <td>{{ row.payment_date }}</td>
+              <td>{{ row.amount }}</td>
+              <td>{{ row.get_method_display }}</td>
+              <td>{{ row.display_status }}</td>
+              <td>{% if can_record_payment %}<a href="{% url 'finance:receipt' row.pk %}">{{ row.receipt.number }}</a>{% else %}{{ row.receipt.number }}{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="5">لا دفعات.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

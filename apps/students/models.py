@@ -6,6 +6,28 @@ from django.conf import settings
 from django.db import models
 
 
+class Family(models.Model):
+    """بيانات العائلة تُكتب مرة واحدة ويشترك فيها الإخوة."""
+
+    father_name = models.CharField("اسم الأب", max_length=60)
+    grandfather_name = models.CharField("اسم الجد", max_length=60)
+    family_name = models.CharField("اللقب", max_length=60)
+    mother_name = models.CharField("اسم الأم", max_length=80, blank=True)
+    father_phone = models.CharField("هاتف الأب", max_length=30)
+    mother_phone = models.CharField("هاتف الأم", max_length=30, blank=True)
+    whatsapp_number = models.CharField("واتساب العائلة", max_length=20, blank=True, default="")
+    address = models.CharField("العنوان", max_length=200)
+    parent_email = models.EmailField("بريد ولي الأمر", blank=True)
+
+    class Meta:
+        db_table = "families"
+        verbose_name = "عائلة"
+        verbose_name_plural = "العائلات"
+
+    def __str__(self):
+        return f"{self.father_name} {self.family_name}"
+
+
 class Student(models.Model):
     """طالب واحد. الرقم يُولَّد عند الحفظ، والمتبقي يُحسب من الرسوم والمدفوع."""
 
@@ -48,12 +70,34 @@ class Student(models.Model):
     grade = models.CharField("الفصل", max_length=20, choices=Grade.choices)
     registration_year = models.PositiveIntegerField("سنة التسجيل")
     nationality = models.CharField("الجنسية", max_length=80)
-    national_id = models.CharField("الرقم الوطني / الهوية", max_length=40, unique=True)
+    # فارغ مسموح لأكثر من طالب. إذا كُتب لا يتكرر.
+    national_id = models.CharField("الرقم الوطني / الهوية", max_length=40, blank=True, default="")
+    name_key = models.CharField("مفتاح الاسم الموحّد", max_length=500, editable=False, default="")
     address = models.CharField("عنوان السكن", max_length=255)
     gender = models.CharField("الجنس", max_length=10, choices=Gender.choices)
     birth_date = models.DateField("تاريخ الميلاد")
     # رقم الجلوس اختياري. إذا كُتب لا يتكرر لطالب آخر.
+    family = models.ForeignKey(
+        Family,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="children",
+        verbose_name="العائلة",
+    )
+    school_class = models.ForeignKey(
+        "academics.SchoolClass",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="students",
+        verbose_name="الصف",
+    )
     seat_number = models.CharField("رقم الجلوس", max_length=20, blank=True)
+    has_health_note = models.BooleanField("ملاحظة صحية", default=False)
+    health_details = models.TextField("تفاصيل الملاحظة الصحية", blank=True)
+    is_settled = models.BooleanField("مخلّص", default=False)
+    fee_due_date = models.DateField("تاريخ الاستحقاق", null=True, blank=True)
     status = models.CharField(
         "حالة الطالب",
         max_length=20,
@@ -105,6 +149,12 @@ class Student(models.Model):
                 condition=~models.Q(seat_number=""),
                 name="student_unique_seat",
             ),
+            models.UniqueConstraint(fields=("name_key",), name="student_unique_name_key"),
+            models.UniqueConstraint(
+                fields=("national_id",),
+                condition=~models.Q(national_id=""),
+                name="student_unique_national_id",
+            ),
         ]
 
     def __str__(self):
@@ -127,23 +177,29 @@ class Student(models.Model):
             return "partial"
         return "unpaid"
 
-    def apply_payment(self, amount):
-        """يزيد المدفوع. المتبقي اليدوي يُنقص، وغير اليدوي يُعاد حسابه عند الحفظ."""
-        self.amount_paid = (self.amount_paid or Decimal("0")) + amount
-        if self.remaining_is_manual:
-            self.remaining_amount = (self.remaining_amount or Decimal("0")) - amount
-        self.save()
-
     @property
     def calculated_remaining(self):
         """المتبقي الحسابي: الرسوم السنوية ناقص المدفوع."""
         return (self.annual_fee or Decimal("0")) - (self.amount_paid or Decimal("0"))
 
     def save(self, *args, **kwargs):
+        from .normalize import identity_key
+
+        self.national_id = (self.national_id or "").strip()
+        self.name_key = identity_key(
+            self.given_name,
+            self.father_name,
+            self.grandfather_name,
+            self.family_name,
+            self.mother_name,
+        )
         if not self.remaining_is_manual:
             self.remaining_amount = self.calculated_remaining
         if not self.number:
             self.number = self._next_number()
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            kwargs["update_fields"] = list(set(update_fields) | {"name_key"})
         super().save(*args, **kwargs)
 
     def _next_number(self):

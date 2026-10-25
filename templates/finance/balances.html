@@ -1,0 +1,50 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}الأرصدة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head"><h1>الأرصدة</h1></header>
+    {% include "finance/setup_nav.html" %}
+    <h2>حسب الطالب</h2>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>الطالب</th><th>السنة</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th></tr></thead>
+        <tbody>
+          {% for row in students %}
+            <tr>
+              <td>{{ row.student.full_name }}</td>
+              <td>{{ row.year.name }}</td>
+              <td>{{ row.charged }}</td>
+              <td>{{ row.paid }}</td>
+              <td>{{ row.balance }}</td>
+              <td>{{ row.status }}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="6">لا أرصدة بعد.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <h2>حسب الأسرة</h2>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>الأسرة</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th><th>دائن</th><th>صكوك معلقة</th></tr></thead>
+        <tbody>
+          {% for row in families %}
+            <tr>
+              <td>{% if row.family %}<a href="{% url 'finance:family' row.family.pk %}">{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}</td>
+              <td>{{ row.charged }}</td>
+              <td>{{ row.paid }}</td>
+              <td>{{ row.balance }}</td>
+              <td>{{ row.credit }}</td>
+              <td>{{ row.pending_cheques }}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="6">لا أرصدة أسرية بعد.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

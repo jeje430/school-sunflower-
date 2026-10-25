@@ -845,19 +845,6 @@ html:has(.page-roster) {
   color: #8a6a1d;
 }
 
-.receipt-card p {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 0;
-  padding: 0.7rem 0.2rem;
-  border-bottom: 1px solid #f3ead7;
-}
-
-.receipt-card span {
-  color: #8a8175;
-}
-
 .text-action {
   border: 0;
   background: transparent;

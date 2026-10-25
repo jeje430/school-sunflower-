@@ -1,0 +1,29 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}الفواتير{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head"><h1>الفواتير</h1></header>
+    {% include "finance/setup_nav.html" %}
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>الطالب</th><th>السنة</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><a href="{% url 'finance:invoice' row.invoice.pk %}">{{ row.invoice.student.full_name }}</a></td>
+              <td>{{ row.invoice.academic_year.name }}</td>
+              <td>{{ row.charged }}</td>
+              <td>{{ row.paid }}</td>
+              <td>{{ row.balance }}</td>
+              <td>{{ row.status }}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="6">لا فواتير بعد. تُنشأ عند تسجيل الطالب إذا وُجدت بنود إلزامية.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

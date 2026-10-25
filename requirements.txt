@@ -2,3 +2,6 @@ Django==5.2.18
 psycopg[binary]==3.3.6
 python-dotenv==1.2.4
 pillow==12.3.0
+reportlab==5.1.0
+arabic-reshaper==3.0.1
+python-bidi==0.6.12

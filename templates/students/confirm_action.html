@@ -1,0 +1,17 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}{{ title }}{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "students/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="panel empty-panel">
+    <h1>{{ title }}: {{ student.full_name }}</h1>
+    <p>{{ message }}</p>
+    <form method="post" class="form-actions">
+      {% csrf_token %}
+      <button class="gold-btn" type="submit">{{ button }}</button>
+      <a class="line-btn" href="{% url 'students:list' %}">رجوع</a>
+    </form>
+  </section>
+{% endblock %}

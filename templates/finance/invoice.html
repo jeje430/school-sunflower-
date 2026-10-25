@@ -1,0 +1,77 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}فاتورة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>فاتورة {{ invoice.student.full_name }}</h1>
+      <a class="line-btn" href="{% url 'finance:invoices' %}">رجوع</a>
+    </header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <p>{{ invoice.academic_year.name }} — {{ status }} — المطلوب {{ charged }} — المدفوع {{ paid }} — المتبقي {{ balance }}</p>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>البيان</th><th>الأصل</th><th>التخفيض</th><th>النهائي</th></tr></thead>
+        <tbody>
+          {% for line in lines %}
+            <tr>
+              <td>{{ line.description }}{% if line.is_reversal %} (عكس){% endif %}</td>
+              <td>{{ line.base_amount }}</td>
+              <td>{{ line.discount_amount }}</td>
+              <td>{{ line.final_amount }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>ترتيب القسط</th><th>التاريخ</th><th>المبلغ</th></tr></thead>
+        <tbody>
+          {% for item in installments %}
+            <tr><td>{{ item.sequence }}</td><td>{% if item.due_date %}{{ item.due_date }}{% else %}—{% endif %}</td><td>{{ item.amount }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if can_edit %}
+      <h2>إعادة الاحتساب</h2>
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead><tr><th>الطالب</th><th>البند</th><th>قبل</th><th>بعد</th></tr></thead>
+          <tbody>
+            {% for row in preview %}
+              <tr>
+                <td>{{ row.student.full_name }}</td>
+                <td>{{ row.item.name }}</td>
+                <td>{{ row.before }}</td>
+                <td>{{ row.after }}</td>
+              </tr>
+            {% empty %}
+              <tr><td class="empty-row" colspan="4">لا بنود إلزامية لإعادة احتسابها.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <form method="post" class="form-grid">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="recalculate">
+        <label class="form-row"><span>سبب إعادة الاحتساب</span><input class="form-control" name="reason" required></label>
+        <label class="form-check"><input type="checkbox" name="confirm" value="1"><span>أؤكد تنفيذ إعادة الاحتساب</span></label>
+        <button class="line-btn" type="submit">تنفيذ إعادة الاحتساب</button>
+      </form>
+      <form method="post" class="form-grid">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="override">
+        <label class="form-row"><span>خطة الطالب</span>
+          <select class="form-control" name="plan">
+            {% for plan in plans %}<option value="{{ plan.pk }}" {% if invoice.plan_id == plan.pk %}selected{% endif %}>{{ plan.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="form-row"><span>سبب التغيير</span><input class="form-control" name="reason" value="{{ invoice.plan_override_reason }}"></label>
+        <button class="gold-btn" type="submit">حفظ الخطة</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

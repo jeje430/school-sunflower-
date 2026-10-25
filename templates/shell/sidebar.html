@@ -24,11 +24,21 @@
 </div>
 <nav class="side-nav" aria-label="أقسام المنظومة">
   <a class="{% if active == 'dashboard' %}is-active{% endif %}" href="{% url 'accounts:welcome' %}">الرئيسة</a>
-  <a class="{% if active == 'students' %}is-active{% endif %}" href="{% url 'students:list' %}">الطلاب</a>
-  <a class="{% if active == 'reports' %}is-active{% endif %}" href="{% url 'academics:report' %}">الصحف الشهرية</a>
-  <a class="{% if active == 'fees' or active == 'payments' or active == 'receipts' or active == 'finance_report' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:fees' %}">الرسوم</a>
-  <a class="{% if active == 'staff' %}is-active{% endif %}" href="{% url 'accounts:welcome' %}#accounts">الموظفون</a>
-  <a class="{% if active == 'settings' %}is-active{% endif %}" href="{% url 'accounts:section' 'settings' %}">الإعدادات</a>
+  {% if user.role == "admin" or user.role == "registrar" %}
+    <a class="{% if active == 'students' %}is-active{% endif %}" href="{% url 'students:list' %}">الطلاب</a>
+    <a class="{% if active == 'attendance' %}is-active{% endif %}" href="{% url 'accounts:attendance' %}">الحضور</a>
+  {% endif %}
+  {% if user.role == "admin" %}
+    <a class="{% if active == 'years' %}is-active{% endif %}" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a>
+    <a class="{% if active == 'reports' %}is-active{% endif %}" href="{% url 'academics:report' %}">الصحف الشهرية</a>
+  {% endif %}
+  {% if user.role == "admin" or user.role == "finance" %}
+    <a class="{% if active == 'fees' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:invoices' %}">الرسوم</a>
+  {% endif %}
+  {% if user.role == "admin" %}
+    <a class="{% if active == 'staff' %}is-active{% endif %}" href="{% url 'accounts:users' %}">المستخدمون</a>
+    <a class="{% if active == 'settings' %}is-active{% endif %}" href="{% url 'academics:settings' %}">الإعدادات</a>
+  {% endif %}
 </nav>
 <form class="side-logout" method="post" action="{% url 'accounts:logout' %}">
   {% csrf_token %}

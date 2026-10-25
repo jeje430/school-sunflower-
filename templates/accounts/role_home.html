@@ -1,0 +1,18 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}{{ title }}{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="panel">
+    <h1>{{ title }}</h1>
+    <p>{{ lead }}</p>
+    <p>{{ weekday }} {{ date_label }} — {{ time_label }}</p>
+    <nav class="roster-tools" aria-label="اختصارات">
+      {% for name, label in links %}
+        <a class="gold-btn" href="{% url name %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </section>
+{% endblock %}

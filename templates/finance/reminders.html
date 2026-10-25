@@ -1,0 +1,98 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}التذكير{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>تذكير الأرصدة</h1>
+      <div class="roster-actions">
+        {% if can_edit_template %}<a class="line-btn" href="{% url 'finance:reminder_template' %}">قالب الرسالة</a>{% endif %}
+      </div>
+    </header>
+    {% include "finance/setup_nav.html" %}
+    <form method="get" class="roster-tools">
+      <select class="form-control" name="scope">
+        <option value="">أي رصيد</option>
+        <option value="overdue" {% if params.scope == "overdue" %}selected{% endif %}>المتأخر فقط</option>
+      </select>
+      <select class="form-control" name="class">
+        <option value="">كل الصفوف</option>
+        {% for item in classes %}
+          <option value="{{ item.pk }}" {% if params.class == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+      <input class="form-control" name="minimum" value="{{ params.minimum }}" placeholder="الحد الأدنى">
+      <label class="form-check"><input type="checkbox" name="quiet" value="1" {% if params.quiet == "1" %}checked{% endif %}> لم يُراسَل خلال {{ quiet_days }} يومًا</label>
+      <label class="form-check"><input type="checkbox" name="include_pending" value="1" {% if params.include_pending == "1" %}checked{% endif %}> إظهار العائلات ذات الصك المعلق</label>
+      <button class="line-btn" type="submit">تصفية</button>
+      <a class="line-btn" href="?{% if params.scope %}scope={{ params.scope }}&{% endif %}{% if params.class %}class={{ params.class }}&{% endif %}{% if params.minimum %}minimum={{ params.minimum }}&{% endif %}{% if params.quiet %}quiet=1&{% endif %}{% if params.include_pending %}include_pending=1&{% endif %}export=csv">إكسل</a>
+      <a class="line-btn" href="?{% if params.scope %}scope={{ params.scope }}&{% endif %}{% if params.class %}class={{ params.class }}&{% endif %}{% if params.minimum %}minimum={{ params.minimum }}&{% endif %}{% if params.quiet %}quiet=1&{% endif %}{% if params.include_pending %}include_pending=1&{% endif %}export=pdf">PDF</a>
+    </form>
+    <form method="post" action="{% url 'finance:reminder_queue' %}">
+      {% csrf_token %}
+      <input type="hidden" name="scope" value="{{ params.scope }}">
+      <input type="hidden" name="class" value="{{ params.class }}">
+      <input type="hidden" name="minimum" value="{{ params.minimum }}">
+      <input type="hidden" name="quiet" value="{{ params.quiet }}">
+      <input type="hidden" name="include_pending" value="{{ params.include_pending }}">
+      <div class="roster-actions">
+        <button class="line-btn" type="button" id="select-filtered">تحديد النتيجة المصفاة</button>
+        <button class="gold-btn" type="submit" name="action" value="selected">طابور المحدد</button>
+        <button class="line-btn" type="submit" name="action" value="filtered">طابور النتيجة المصفاة</button>
+      </div>
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="select-all" aria-label="تحديد الكل"></th>
+              <th>العائلة</th>
+              <th>المتبقي</th>
+              <th>سنوات سابقة</th>
+              <th>السنة الحالية</th>
+              <th>المتأخر</th>
+              <th>أقدم استحقاق</th>
+              <th>الشريحة</th>
+              <th>الرقم</th>
+              <th>آخر تواصل</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td><input class="pick" type="checkbox" name="family" value="{{ row.family.pk }}"></td>
+                <td>
+                  <a href="{% url 'finance:family' row.family.pk %}">{{ row.family.father_name }} {{ row.family.family_name }}</a>
+                  {% if row.covered %}<strong>صك قيد التحصيل</strong>{% endif %}
+                </td>
+                <td>{{ row.remaining }}</td>
+                <td>{{ row.prior }}</td>
+                <td>{{ row.current }}</td>
+                <td>{{ row.overdue }}</td>
+                <td>{{ row.oldest }}</td>
+                <td>{{ row.bucket }}</td>
+                <td>{{ row.phone_label }}{% if row.phone %}: {{ row.phone }}{% endif %}{% if not row.valid %} — غير صالح{% endif %}</td>
+                <td>{% if row.last %}{{ row.last }}{% else %}—{% endif %}</td>
+                <td>
+                  {% if row.recent %}<span class="form-warning">خلال أيام الهدوء</span>{% endif %}
+                  {% if row.url %}<a class="line-btn" href="{{ row.url }}" target="_blank" rel="noopener">واتساب</a>{% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td class="empty-row" colspan="11">لا عائلات برصيد في هذه التصفية.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+  </section>
+  <script>
+    document.getElementById("select-all").addEventListener("click", function () {
+      document.querySelectorAll(".pick").forEach(function (box) { box.checked = document.getElementById("select-all").checked; });
+    });
+    document.getElementById("select-filtered").addEventListener("click", function () {
+      document.querySelectorAll(".pick").forEach(function (box) { box.checked = true; });
+    });
+  </script>
+{% endblock %}

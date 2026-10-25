@@ -14,7 +14,7 @@
     <section class="home">
       <header class="roster-head">
         <h1>لوحة المدير</h1>
-        <a class="gold-btn" href="{% url 'accounts:invite' %}">+ دعوة موظف</a>
+        <a class="gold-btn" href="{% url 'accounts:users' %}">المستخدمون</a>
       </header>
 
       <div class="home-stats">
@@ -69,6 +69,7 @@
                     {% if account.pk != user.pk %}
                       <form method="post" action="{% url 'accounts:staff_toggle' account.pk %}">
                         {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'accounts:welcome' %}">
                         <button class="text-action" type="submit">{% if account.is_active %}تعطيل{% else %}تفعيل{% endif %}</button>
                       </form>
                     {% else %}
@@ -86,7 +87,7 @@
         </div>
       </section>
 
-      <p class="home-note">تحقق بخطوتين لحساب المدير، وكل العمليات المهمة تُسجَّل في سجل العمليات. هاتان الخطوتان تُبنيان لاحقًا، والأرقام في البطاقات من السجل.</p>
+      <p class="home-note">العمليات المهمة تُسجَّل في سجل العمليات، والأرقام في البطاقات من السجل.</p>
     </section>
   {% endif %}
 {% endblock %}

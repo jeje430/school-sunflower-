@@ -1,0 +1,146 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}الإعدادات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "shell/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>الإعدادات</h1>
+    </header>
+    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+
+    <form class="record-form settings-block" method="post">
+      {% csrf_token %}
+      <h2>صف جديد</h2>
+      <div class="form-grid">
+        <label class="form-row"><span>اسم الصف</span><input class="form-control" name="name"></label>
+        <label class="form-row"><span>الترتيب</span><input class="form-control" name="sort_order" inputmode="numeric"></label>
+      </div>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit" name="action" value="add_class">إضافة الصف</button>
+      </div>
+    </form>
+
+    <form class="record-form settings-block" method="post">
+      {% csrf_token %}
+      <h2>الصفوف</h2>
+      {% for item in classes %}
+        <div class="year-section-add">
+          <input class="form-control" name="name_{{ item.pk }}" value="{{ item.name }}">
+          <input class="form-control" name="order_{{ item.pk }}" value="{{ item.sort_order }}" inputmode="numeric">
+          <label class="form-check">
+            <input type="checkbox" name="active_{{ item.pk }}" value="1" {% if item.is_active %}checked{% endif %}>
+            ظاهر
+          </label>
+        </div>
+      {% empty %}
+        <p class="home-note">لا توجد صفوف بعد.</p>
+      {% endfor %}
+      {% if classes %}
+        <div class="form-actions">
+          <button class="gold-btn" type="submit" name="action" value="save_classes">حفظ الصفوف</button>
+        </div>
+      {% endif %}
+    </form>
+
+    <form class="record-form settings-block" method="post">
+      {% csrf_token %}
+      <h2>سعر الصف في السنة</h2>
+      {% if years %}
+        <label class="form-row">
+          <span>السنة</span>
+          <select class="form-control" name="year" onchange="location.href='?year=' + this.value">
+            {% for year in years %}
+              <option value="{{ year.pk }}" {% if selected and selected.pk == year.pk %}selected{% endif %}>{{ year.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% if selected %}
+          <input type="hidden" name="year" value="{{ selected.pk }}">
+          {% for item in price_rows %}
+            <label class="form-row">
+              <span>{{ item.name }}</span>
+              <input class="form-control" name="price_{{ item.pk }}" value="{{ item.amount }}">
+            </label>
+          {% endfor %}
+          <div class="form-actions">
+            <button class="gold-btn" type="submit" name="action" value="save_prices">حفظ الأسعار</button>
+          </div>
+        {% endif %}
+      {% else %}
+        <p class="home-note">أضف سنة من صفحة السنوات الدراسية أولًا.</p>
+      {% endif %}
+    </form>
+
+    <form class="record-form settings-block" method="post">
+      {% csrf_token %}
+      <h2>حدود نموذج الإخوة</h2>
+      <div class="form-grid">
+        <label class="form-row">
+          <span>أقل عدد</span>
+          <input class="form-control" name="min_siblings_on_form" value="{{ limits.min_siblings_on_form }}" inputmode="numeric">
+        </label>
+        <label class="form-row">
+          <span>أعلى عدد</span>
+          <input class="form-control" name="max_siblings_on_form" value="{{ limits.max_siblings_on_form }}" inputmode="numeric">
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit" name="action" value="save_limits">حفظ الحدود</button>
+      </div>
+    </form>
+
+    <form class="record-form settings-block" method="post">
+      {% csrf_token %}
+      <h2>قواعد خصم الإخوة</h2>
+      {% for rule in rules %}
+        <article class="year-grade">
+          <p>{{ rule.get_rule_type_display }}</p>
+          <div class="year-section-add">
+            <label>أقل عدد <input class="form-control" name="min_{{ rule.pk }}" value="{{ rule.min_siblings }}" inputmode="numeric"></label>
+            <label>الأولوية <input class="form-control" name="priority_{{ rule.pk }}" value="{{ rule.priority }}" inputmode="numeric"></label>
+            {% if rule.rule_type != "lowest_class_price" %}
+              <label>القيمة <input class="form-control" name="value_{{ rule.pk }}" value="{{ rule.value|default:'' }}" inputmode="decimal"></label>
+            {% endif %}
+            <label>الحالة
+              <select class="form-control" name="active_{{ rule.pk }}">
+                <option value="1" {% if rule.is_active %}selected{% endif %}>مفعّلة</option>
+                <option value="0" {% if not rule.is_active %}selected{% endif %}>موقوفة</option>
+              </select>
+            </label>
+          </div>
+        </article>
+      {% empty %}
+        <p class="home-note">لا توجد قواعد بعد.</p>
+      {% endfor %}
+      {% if rules %}
+        <div class="form-actions">
+          <button class="gold-btn" type="submit" name="action" value="save_rules">حفظ القواعد</button>
+        </div>
+      {% endif %}
+    </form>
+
+    <form class="record-form settings-block" method="post">
+      {% csrf_token %}
+      <h2>قاعدة جديدة</h2>
+      <div class="form-grid">
+        <label class="form-row"><span>أقل عدد إخوة</span><input class="form-control" name="min_siblings" inputmode="numeric"></label>
+        <label class="form-row">
+          <span>النوع</span>
+          <select class="form-control" name="rule_type">
+            {% for value, label in rule_types %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="form-row"><span>القيمة (للنسبة أو المبلغ)</span><input class="form-control" name="value" inputmode="decimal"></label>
+        <label class="form-row"><span>الأولوية</span><input class="form-control" name="priority" value="0" inputmode="numeric"></label>
+      </div>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit" name="action" value="add_rule">إضافة القاعدة</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

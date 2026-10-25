@@ -1,0 +1,13 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}لوحة المعلم{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="panel empty-panel">
+    <h1>لوحة المعلم</h1>
+    <p>{{ weekday }} {{ date_label }} — {{ time_label }}</p>
+    <p>شاشات المعلم تُبنى لاحقًا. لا تظهر هنا بيانات الطلاب.</p>
+  </section>
+{% endblock %}

@@ -45,18 +45,17 @@
         <input
           id="identifier"
           name="identifier"
-          type="text"
-          inputmode="email"
+          type="email"
           autocomplete="username"
           placeholder="name@example.com"
           required
           value="{{ identifier|default:'' }}"
         >
 
-        <label for="password">كلمة المرور</label>
+        <label for="code">رمز الدخول</label>
         <input
-          id="password"
-          name="password"
+          id="code"
+          name="code"
           type="password"
           autocomplete="current-password"
           placeholder="••••••••"
@@ -65,15 +64,14 @@
       </div>
 
       <button class="login-submit" type="submit">تسجيل الدخول</button>
-      <a class="login-forgot" href="#forgot">نسيت كلمة المرور؟</a>
-      <p id="forgot" class="login-forgot-note">إعادة التعيين من إدارة المدرسة. تواصل مع المدير.</p>
+      <p class="login-forgot-note">رمز الدخول يعطيه مدير المدرسة. لا توجد إعادة تعيين ذاتية.</p>
     </form>
 
     <p class="login-note">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3.2 19 6v6.2c0 4.2-2.9 7.2-7 8.6-4.1-1.4-7-4.4-7-8.6V6l7-2.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
       </svg>
-      <span>الحسابات تُنشأ بدعوة من إدارة المدرسة فقط، ويتم التحقق من البريد الإلكتروني.</span>
+      <span>الحسابات ينشئها مدير المدرسة، ويعطي رمز الدخول مرة واحدة.</span>
     </p>
   </div>
 {% endblock %}

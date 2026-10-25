@@ -1,0 +1,47 @@
+# صلاحيات المسارات
+
+المسار غير المذكور مرفوض. الدخول المجهول يُعاد إلى صفحة الدخول إلا صفحة الدخول نفسها.
+
+| المسار | الشاشة | الأدوار |
+| --- | --- | --- |
+| `accounts:login` | تسجيل الدخول | عام |
+| `academics:report` | الصحف | admin |
+| `academics:settings` | الإعدادات | admin |
+| `academics:years` | السنوات والصفوف | admin |
+| `accounts:attendance` | الحضور | admin، registrar |
+| `accounts:logout` | خروج | admin، finance، registrar، teacher |
+| `accounts:password_change` | تغيير الرمز | admin، finance، registrar، teacher |
+| `accounts:section` | قسم قديم | admin |
+| `accounts:staff_toggle` | إيقاف أو تفعيل | admin |
+| `accounts:user_reset` | إعادة كلمة المرور | admin |
+| `accounts:user_reveal` | عرض كلمة المرور المؤقتة | admin |
+| `accounts:user_unlock` | فك القفل | admin |
+| `accounts:users` | المستخدمون | admin |
+| `accounts:welcome` | اللوحة | admin، finance، registrar، teacher |
+| `finance:balances` | الأرصدة | admin، finance |
+| `finance:cheque_action` | حالة الصك | admin |
+| `finance:family` | صفحة العائلة | admin، finance |
+| `finance:fee_items` | بنود الرسوم | admin |
+| `finance:fee_types` | أنواع الرسوم | admin |
+| `finance:fees` | الرسوم | admin، finance |
+| `finance:invoice` | فاتورة | admin، finance |
+| `finance:invoices` | الفواتير | admin، finance |
+| `finance:optional` | بند اختياري | admin، registrar |
+| `finance:payment_cancel` | إلغاء دفعة | admin |
+| `finance:payment_create` | تسجيل دفعة | admin، finance |
+| `finance:payment_preview` | معاينة التوزيع | admin، finance |
+| `finance:payments` | الدفعات | admin، finance |
+| `finance:plans` | خطط الأقساط | admin |
+| `finance:receipt` | إيصال | admin، finance |
+| `finance:reminder_queue` | طابور التذكير | admin، finance |
+| `finance:reminder_template` | قالب التذكير | admin |
+| `finance:reminders` | التذكير | admin، finance |
+| `students:archive` | أرشفة | admin |
+| `students:create` | إضافة طالب | admin، registrar |
+| `students:delete` | حذف طالب | admin |
+| `students:detail` | طالب | admin، registrar |
+| `students:list` | الطلاب | admin، registrar |
+| `students:restore` | استعادة | admin |
+| `students:sibling_prices` | أسعار الإخوة | admin، registrar |
+| `students:update` | تعديل طالب | admin، registrar |
+| `admin:` | لوحة Django | admin |

@@ -1,0 +1,339 @@
+"""حسابات الموظفين: القفل لا يُغلق المدرسة، والصلاحيات مرفوضة ما لم تُذكر."""
+
+from datetime import timedelta
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase
+from django.urls import get_resolver, reverse
+from django.utils import timezone
+
+from apps.academics.models import AuditLog
+from apps.accounts.access import MATRIX, PUBLIC, matrix_document
+from apps.accounts.models import LoginLock
+from apps.accounts.security import (
+    CODE_ALPHABET,
+    GENERIC_LOGIN_ERROR,
+    LOCK_AFTER,
+    account_is_locked,
+    account_key,
+    code_problems,
+    default_credential_exists,
+    generate_access_code,
+    register_failure,
+)
+
+User = get_user_model()
+HOST = {"HTTP_HOST": "127.0.0.1"}
+GOOD = "Correct-pass-1"
+
+
+def _email(username):
+    return f"{username}@example.com"
+
+
+def _user(username, role, password=GOOD, **extra):
+    return User.objects.create_user(
+        username,
+        f"{username}@example.com",
+        password,
+        role=role,
+        phone="0912345678",
+        **extra,
+    )
+
+
+def _routes():
+    found = []
+
+    def walk(patterns, namespace):
+        for entry in patterns:
+            if hasattr(entry, "url_patterns"):
+                new_ns = entry.namespace or namespace
+                if new_ns == "admin":
+                    found.append(("admin", None, "/admin/"))
+                    continue
+                walk(entry.url_patterns, new_ns)
+            elif entry.name:
+                found.append((namespace, entry.name, str(entry.pattern)))
+
+    walk(get_resolver().url_patterns, "")
+    return found
+
+
+def _path(namespace, name, pattern):
+    if namespace == "admin":
+        return "/admin/"
+    kwargs = {}
+    if "<int:pk>" in pattern:
+        kwargs["pk"] = 1
+    if "<slug:key>" in pattern:
+        kwargs["key"] = "students"
+    viewname = f"{namespace}:{name}" if namespace else name
+    return reverse(viewname, kwargs=kwargs)
+
+
+class StaffSecurityTests(TestCase):
+    def test_five_failures_lock_even_the_right_password_then_open_after_fifteen_minutes(self):
+        admin = _user("director", User.Role.ADMIN)
+        start = timezone.now()
+        address = {"REMOTE_ADDR": "10.8.1.1", **HOST}
+        with patch("apps.accounts.security.clock", return_value=start):
+            for _ in range(LOCK_AFTER):
+                response = self.client.post(
+                    "/",
+                    {"identifier": _email("director"), "code": "wrong-pass-1"},
+                    **address,
+                )
+                self.assertContains(response, GENERIC_LOGIN_ERROR)
+            locked = LoginLock.objects.get(kind=LoginLock.Kind.ACCOUNT, key=_email("director"))
+            self.assertIsNotNone(locked.locked_until)
+            again = self.client.post(
+                "/",
+                {"identifier": _email("director"), "code": "wrong-pass-1"},
+                **address,
+            )
+            self.assertContains(again, GENERIC_LOGIN_ERROR)
+            self.assertNotContains(again, "مقفل")
+            locked.refresh_from_db()
+            self.assertEqual(locked.failures, LOCK_AFTER)
+        with patch("apps.accounts.security.clock", return_value=start + timedelta(minutes=14)):
+            blocked = self.client.post(
+                "/",
+                {"identifier": _email("director"), "code": GOOD},
+                **address,
+            )
+            self.assertContains(blocked, GENERIC_LOGIN_ERROR)
+            self.assertFalse(admin.__class__.objects.get(pk=admin.pk).last_login)
+        with patch("apps.accounts.security.clock", return_value=start + timedelta(minutes=16)):
+            opened = self.client.post(
+                "/",
+                {"identifier": _email("director"), "code": GOOD},
+                **address,
+            )
+        self.assertEqual(opened.status_code, 302)
+        self.assertFalse(account_is_locked(admin))
+        failure = AuditLog.objects.filter(action="login_failure").first()
+        self.assertIsNotNone(failure)
+        self.assertNotIn("wrong-pass", str(failure.new_value))
+        self.assertNotIn("wrong-pass", str(failure.payload))
+
+    def test_unlock_user_and_reset_code_clear_the_lock(self):
+        admin = _user("locked-admin", User.Role.ADMIN)
+        start = timezone.now()
+        with patch("apps.accounts.security.clock", return_value=start):
+            for _ in range(LOCK_AFTER):
+                register_failure(LoginLock.Kind.ACCOUNT, account_key(admin))
+        address = {"REMOTE_ADDR": "10.8.1.2", **HOST}
+        blocked = self.client.post(
+            "/",
+            {"identifier": admin.email, "code": GOOD},
+            **address,
+        )
+        self.assertContains(blocked, GENERIC_LOGIN_ERROR)
+        call_command("unlock_user", admin.email)
+        self.assertFalse(account_is_locked(admin))
+        opened = self.client.post(
+            "/",
+            {"identifier": admin.email, "code": GOOD},
+            **address,
+        )
+        self.assertEqual(opened.status_code, 302)
+
+        self.client.logout()
+        with patch("apps.accounts.security.clock", return_value=start):
+            for _ in range(LOCK_AFTER):
+                register_failure(LoginLock.Kind.ACCOUNT, account_key(admin))
+        out = StringIO()
+        call_command("reset_code", admin.email, stdout=out)
+        code = out.getvalue().splitlines()[0].strip()
+        admin.refresh_from_db()
+        self.assertFalse(admin.must_change_password)
+        self.assertTrue(admin.check_password(code))
+        self.assertFalse(admin.check_password(GOOD))
+        self.assertFalse(account_is_locked(admin))
+        audit = AuditLog.objects.filter(action="reset_code").latest("id")
+        self.assertNotIn(code, str(audit.new_value))
+        self.assertNotIn(code, str(audit.payload))
+
+    def test_other_admin_unlocks_from_the_screen(self):
+        locked = _user("one-admin", User.Role.ADMIN, is_staff=True, is_superuser=True)
+        other = _user("other-admin", User.Role.ADMIN, is_staff=True, is_superuser=True)
+        start = timezone.now()
+        with patch("apps.accounts.security.clock", return_value=start):
+            for _ in range(LOCK_AFTER):
+                register_failure(LoginLock.Kind.ACCOUNT, account_key(locked))
+        self.client.force_login(other)
+        page = self.client.get("/users/", **HOST)
+        self.assertContains(page, "فك القفل")
+        self.assertNotContains(page, "حذف")
+        posted = self.client.post(f"/users/{locked.pk}/unlock/", **HOST)
+        self.assertEqual(posted.status_code, 302)
+        self.assertFalse(account_is_locked(locked))
+        self.assertTrue(AuditLog.objects.filter(action="unlock_user", actor=other, row_id=str(locked.pk)).exists())
+
+    def test_last_active_admin_cannot_be_disabled(self):
+        only = _user("only-admin", User.Role.ADMIN)
+        self.client.force_login(only)
+        response = self.client.post(f"/users/{only.pk}/toggle/", **HOST, follow=True)
+        only.refresh_from_db()
+        self.assertTrue(only.is_active)
+        self.assertContains(response, "لا يمكن إيقاف آخر مدير نشط")
+        other = _user("second-admin", User.Role.ADMIN)
+        self.client.post(f"/users/{other.pk}/toggle/", **HOST)
+        other.refresh_from_db()
+        self.assertFalse(other.is_active)
+        still = self.client.post(f"/users/{only.pk}/toggle/", **HOST, follow=True)
+        only.refresh_from_db()
+        self.assertTrue(only.is_active)
+        self.assertContains(still, "لا يمكن إيقاف آخر مدير نشط")
+        self.assertNotContains(self.client.get("/users/", **HOST), "حذف")
+
+    def test_access_code_rules_and_known_defaults(self):
+        self.assertTrue(code_problems("short"))
+        self.assertTrue(code_problems("admin123"))
+        self.assertTrue(code_problems("demo1234"))
+        self.assertTrue(code_problems("director@example.com", email="director@example.com"))
+        self.assertFalse(code_problems("ABCD2345", email="director@example.com"))
+        code = generate_access_code()
+        self.assertEqual(len(code), 8)
+        self.assertTrue(set(code) <= set(CODE_ALPHABET))
+        with self.assertRaises(CommandError):
+            call_command("create_admin", "--noinput")
+        with self.assertRaises(CommandError):
+            call_command("create_admin", "--noinput", "--email", "not-an-email")
+        out = StringIO()
+        call_command("create_admin", "--noinput", "--email", "bootstrap@example.com", stdout=out)
+        created = User.objects.get(email="bootstrap@example.com")
+        issued = out.getvalue().splitlines()[0].strip()
+        self.assertEqual(created.role, User.Role.ADMIN)
+        self.assertFalse(created.must_change_password)
+        self.assertTrue(created.check_password(issued))
+        weak = _user("weak-admin", User.Role.ADMIN)
+        weak.set_password("admin123")
+        weak.save(update_fields=["password"])
+        self.assertTrue(default_credential_exists())
+
+    def test_code_stays_until_admin_replaces_it(self):
+        self.client.force_login(_user("keeper", User.Role.ADMIN, is_staff=True, is_superuser=True))
+        created = self.client.post(
+            "/users/",
+            {
+                "action": "create",
+                "full_name": "سارة المال",
+                "role": User.Role.FINANCE,
+                "email": "sara.finance@example.com",
+                "phone": "0921111111",
+            },
+            **HOST,
+        )
+        self.assertEqual(created.status_code, 302)
+        reveal = self.client.get("/users/reveal/", **HOST)
+        code = reveal.context["password"]
+        self.assertEqual(len(code), 8)
+        self.assertNotContains(self.client.get("/users/reveal/", **HOST), code)
+        audit = AuditLog.objects.get(action="create_user", new_value__email="sara.finance@example.com")
+        self.assertNotIn(code, str(audit.new_value))
+        self.client.logout()
+        by_name = self.client.post("/", {"identifier": "sara.finance", "code": code}, **HOST)
+        self.assertContains(by_name, GENERIC_LOGIN_ERROR)
+        entered = self.client.post(
+            "/",
+            {"identifier": "sara.finance@example.com", "code": code},
+            **HOST,
+        )
+        self.assertRedirects(entered, "/welcome/", fetch_redirect_response=False)
+        home = self.client.get("/welcome/", **HOST)
+        self.assertContains(home, "لوحة الحسابات")
+        self.assertNotContains(home, "/students/")
+
+    def test_require_code_change_is_off_unless_the_setting_is_on(self):
+        admin = _user("keeper2", User.Role.ADMIN, is_staff=True, is_superuser=True)
+        self.client.force_login(admin)
+        self.client.post(
+            "/users/",
+            {"action": "code_settings", "code_length": "8", "require_change": "1"},
+            **HOST,
+        )
+        self.client.post(
+            "/users/",
+            {
+                "action": "create",
+                "full_name": "ليلى التسجيل",
+                "role": User.Role.REGISTRAR,
+                "email": "layla.reg@example.com",
+                "phone": "0921111112",
+            },
+            **HOST,
+        )
+        code = self.client.get("/users/reveal/", **HOST).context["password"]
+        self.client.logout()
+        entered = self.client.post(
+            "/",
+            {"identifier": "layla.reg@example.com", "code": code},
+            **HOST,
+        )
+        self.assertRedirects(entered, "/password/", fetch_redirect_response=False)
+        weak = self.client.post("/password/", {"password": "short", "again": "short"}, **HOST)
+        self.assertContains(weak, "8 أحرف")
+        saved = self.client.post(
+            "/password/",
+            {"password": "LAYLA234", "again": "LAYLA234"},
+            **HOST,
+        )
+        self.assertRedirects(saved, "/welcome/", fetch_redirect_response=False)
+
+    def test_teacher_sees_no_student_data_and_registrar_sees_attendance(self):
+        teacher = _user("teacher-1", User.Role.TEACHER)
+        self.client.force_login(teacher)
+        page = self.client.get("/welcome/", **HOST)
+        self.assertContains(page, "لوحة المعلم")
+        self.assertNotContains(page, "/students/")
+        self.assertEqual(self.client.get("/students/", **HOST).status_code, 403)
+        registrar = _user("reg-1", User.Role.REGISTRAR)
+        self.client.force_login(registrar)
+        home = self.client.get("/welcome/", **HOST)
+        self.assertContains(home, "الحضور")
+        self.assertEqual(self.client.get("/attendance/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/fees/payments/", **HOST).status_code, 403)
+
+    def test_permission_matrix_matches_every_route(self):
+        document = Path(settings.BASE_DIR, "docs", "permissions.md").read_text(encoding="utf-8")
+        self.assertEqual(document.strip(), matrix_document().strip())
+        users = {
+            User.Role.ADMIN: _user("matrix-admin", User.Role.ADMIN, is_staff=True, is_superuser=True),
+            User.Role.FINANCE: _user("matrix-finance", User.Role.FINANCE),
+            User.Role.REGISTRAR: _user("matrix-registrar", User.Role.REGISTRAR),
+            User.Role.TEACHER: _user("matrix-teacher", User.Role.TEACHER),
+            User.Role.GUARDIAN: _user("matrix-guardian", User.Role.GUARDIAN),
+        }
+        seen = set()
+        for namespace, name, pattern in _routes():
+            path = _path(namespace, name, pattern)
+            if path in seen:
+                continue
+            seen.add(path)
+            key = (namespace, name)
+            if namespace != "admin":
+                self.assertTrue(key in MATRIX or key in PUBLIC, key)
+                self.assertIn(f"`{namespace}:{name}`", document)
+            self.client.logout()
+            anonymous = self.client.get(path, **HOST)
+            if key == ("accounts", "login"):
+                self.assertEqual(anonymous.status_code, 200)
+            else:
+                self.assertEqual(anonymous.status_code, 302, path)
+                self.assertIn("next=", anonymous.url)
+            for role, account in users.items():
+                self.client.force_login(account)
+                response = self.client.get(path, **HOST)
+                allowed = key in PUBLIC or (namespace == "admin" and role == User.Role.ADMIN) or role in MATRIX.get(key, ())
+                if allowed:
+                    self.assertNotEqual(response.status_code, 403, f"{role} {path}")
+                else:
+                    self.assertEqual(response.status_code, 403, f"{role} {path}")

@@ -50,6 +50,8 @@ class User(AbstractUser):
     OTP_ROLES = (Role.FINANCE, Role.REGISTRAR, Role.TEACHER)
 
     email = models.EmailField("البريد الإلكتروني", unique=True)
+    phone = models.CharField("الهاتف", max_length=30, blank=True, default="")
+    must_change_password = models.BooleanField("يلزمه تغيير الرمز عند الدخول", default=False)
     role = models.CharField(
         "الدور",
         max_length=20,
@@ -60,7 +62,6 @@ class User(AbstractUser):
 
     objects = SchoolUserManager()
 
-    # Django يطلب البريد عند إنشاء مدير من الطرفية.
     REQUIRED_FIELDS = ["email"]
 
     class Meta:
@@ -75,8 +76,13 @@ class User(AbstractUser):
 
     @property
     def uses_password_login(self):
-        """المدير فقط يدخل باسم المستخدم وكلمة المرور."""
-        return self.role == self.Role.ADMIN
+        """كل الموظفين يدخلون بكلمة مرور. ولي الأمر له مسار لاحق."""
+        return self.role in (
+            self.Role.ADMIN,
+            self.Role.FINANCE,
+            self.Role.REGISTRAR,
+            self.Role.TEACHER,
+        )
 
     @property
     def uses_email_otp(self):
@@ -87,3 +93,24 @@ class User(AbstractUser):
     def uses_guardian_code(self):
         """ولي الأمر يدخل من رابط خاص بإيميل ورمز ثابت تعطيه الإدارة."""
         return self.role == self.Role.GUARDIAN
+
+
+class LoginLock(models.Model):
+    """عداد محاولات الدخول. ينفتح وحده بعد ربع ساعة، ويمكن للمدير أو الطرفية فكّه قبل ذلك."""
+
+    class Kind(models.TextChoices):
+        ACCOUNT = "account", "حساب"
+        IP = "ip", "عنوان"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    key = models.CharField(max_length=150)
+    failures = models.PositiveIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "قفل دخول"
+        verbose_name_plural = "أقفال الدخول"
+        constraints = [
+            models.UniqueConstraint(fields=("kind", "key"), name="login_lock_kind_key"),
+        ]

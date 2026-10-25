@@ -1,0 +1,37 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}طابور التذكير{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>طابور التذكير</h1>
+      <a class="line-btn" href="{% url 'finance:reminders' %}">رجوع</a>
+    </header>
+    {% if skipped %}
+      <h2>عائلات بلا رقم صالح</h2>
+      <ul>
+        {% for name in skipped %}
+          <li>{{ name }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if done %}
+      <p>انتهت القائمة. الإرسال يتم من واتساب على جهاز الموظف.</p>
+    {% else %}
+      <p>العائلة {{ item.position }} من {{ item.total }}: {{ item.family.father_name }} {{ item.family.family_name }}</p>
+      <p>المتبقي {{ item.remaining }} د.ل — متأخرات سنوات سابقة {{ item.prior }} د.ل</p>
+      {% if item.warn %}
+        <p class="form-warning">تم التواصل مع هذه العائلة خلال أيام الهدوء. تأكد قبل فتح واتساب.</p>
+      {% endif %}
+      <pre class="home-note">{{ item.message }}</pre>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="family" value="{{ item.family.pk }}">
+        {% if item.url %}<a class="gold-btn" href="{{ item.url }}" target="_blank" rel="noopener">فتح واتساب</a>{% endif %}
+        <button class="gold-btn" type="submit" name="action" value="sent">أُرسلت</button>
+        <button class="line-btn" type="submit" name="action" value="skip">تجاوز</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

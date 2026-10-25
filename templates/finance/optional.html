@@ -1,0 +1,59 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}بند اختياري{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "students/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head"><h1>إضافة بند اختياري</h1></header>
+    {% include "finance/setup_nav.html" %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <label class="form-row"><span>البند</span>
+        <select class="form-control" name="fee_item">
+          {% for item in items %}
+            <option value="{{ item.pk }}">{{ item.name }} — {{ item.academic_year.name }}{% if item.school_class %} — {{ item.school_class.name }}{% endif %}{% if show_money %} — {{ item.amount }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="form-row"><span>على صف كامل</span>
+        <select class="form-control" name="school_class">
+          <option value="">—</option>
+          {% for item in classes %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="form-row"><span>أو طلاب محددون</span>
+        <select class="form-control" name="students" multiple size="6">
+          {% for student in students %}<option value="{{ student.pk }}">{{ student.full_name }}</option>{% endfor %}
+        </select>
+      </label>
+      <input type="hidden" name="target" value="students">
+      <button class="gold-btn" type="submit" onclick="this.form.target.value = this.form.school_class.value ? 'class' : 'students'">إضافة</button>
+    </form>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>الطالب</th><th>البند</th>{% if show_money %}<th>المبلغ</th>{% endif %}<th></th></tr></thead>
+        <tbody>
+          {% for line in lines %}
+              <tr>
+                <td>{{ line.invoice.student.full_name }}</td>
+                <td>{{ line.description }}</td>
+                {% if show_money %}<td>{{ line.final_amount }}</td>{% endif %}
+                <td>
+                  <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="remove">
+                    <input type="hidden" name="line" value="{{ line.pk }}">
+                    <button class="line-btn" type="submit">عكس البند</button>
+                  </form>
+                </td>
+              </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="4">لا بنود اختيارية مضافة.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

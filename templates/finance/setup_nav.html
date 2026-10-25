@@ -1,0 +1,16 @@
+<nav class="roster-tools" aria-label="إعداد الرسوم">
+  {% if request.user.role == "admin" %}
+    <a class="line-btn" href="{% url 'finance:fee_types' %}">أنواع الرسوم</a>
+    <a class="line-btn" href="{% url 'finance:fee_items' %}">بنود الرسوم</a>
+    <a class="line-btn" href="{% url 'finance:plans' %}">خطط الأقساط</a>
+  {% endif %}
+  {% if request.user.role == "admin" or request.user.role == "registrar" %}
+    <a class="line-btn" href="{% url 'finance:optional' %}">بند اختياري</a>
+  {% endif %}
+  {% if request.user.role == "admin" or request.user.role == "finance" %}
+    <a class="line-btn" href="{% url 'finance:invoices' %}">الفواتير</a>
+    <a class="line-btn" href="{% url 'finance:balances' %}">الأرصدة</a>
+    <a class="line-btn" href="{% url 'finance:payments' %}">الدفعات</a>
+    <a class="line-btn" href="{% url 'finance:reminders' %}">التذكير</a>
+  {% endif %}
+</nav>

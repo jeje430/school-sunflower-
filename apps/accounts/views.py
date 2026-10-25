@@ -1,20 +1,27 @@
-"""شاشات الدخول.
+"""شاشات الدخول. كل الموظفين يدخلون بكلمة مرور، والرسالة عند الفشل واحدة."""
 
-هذه الصفحة حاليًا لدخول المدير: اسم مستخدم أو بريد، مع كلمة المرور.
-المعلم والموظف سيدخلان لاحقًا برمز الإيميل، وولي الأمر من رابطه الخاص.
-"""
-
-from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect, render
+from django.http import Http404, HttpResponseForbidden
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
-from .forms import StaffInviteForm
-from .models import User
+from apps.academics.audit import client_ip, write_audit
+
+from .models import LoginLock, User
+from .security import (
+    GENERIC_LOGIN_ERROR,
+    account_is_locked,
+    account_key,
+    clear_account_lock,
+    clear_lock,
+    find_account,
+    locked,
+    register_failure,
+    session_timeout_minutes,
+)
 
 STAFF_ROLES = (
     User.Role.ADMIN,
@@ -68,46 +75,78 @@ class SchoolLoginView(View):
 
     def post(self, request):
         identifier = request.POST.get("identifier", "").strip()
-        password = request.POST.get("password", "")
+        password = request.POST.get("code", "") or request.POST.get("password", "")
         next_url = _safe_next(request, request.POST.get("next", ""))
-        error = "بيانات الدخول غير صحيحة."
-
-        account = self._find_account(identifier)
-        # المدير فقط يكمل بكلمة المرور. باقي الأدوار لها شاشات لاحقة.
-        if account is not None and not account.uses_password_login:
-            error = "هذا الحساب لا يدخل من هنا. الموظف والمعلم يدخلان برمز البريد، وولي الأمر من رابطه الخاص."
-        elif account is not None and not account.is_active:
-            error = "هذا الحساب موقوف. راجع إدارة المدرسة."
-        else:
-            username = account.username if account is not None else identifier
-            user = authenticate(request, username=username, password=password)
-            if user is not None and user.uses_password_login and user.is_active:
-                login(request, user)
-                return redirect(next_url or "accounts:welcome")
-
-        return render(
-            request,
-            self.template_name,
-            {"error": error, "identifier": identifier, "next": next_url or ""},
+        account = find_account(identifier)
+        ip = client_ip(request) or ""
+        user = None
+        reason = "rejected"
+        ip_blocked = bool(ip) and locked(LoginLock.Kind.IP, ip)
+        account_blocked = (
+            account is not None and account.uses_password_login and account_is_locked(account)
         )
+        if ip_blocked or account_blocked:
+            reason = "locked"
+        elif account is not None and account.uses_password_login and account.is_active:
+            user = authenticate(request, username=account.username, password=password)
+            if user is None or not user.is_active or not user.uses_password_login:
+                user = None
+                register_failure(LoginLock.Kind.ACCOUNT, account_key(account))
+                if ip:
+                    register_failure(LoginLock.Kind.IP, ip)
+            else:
+                reason = ""
+        elif ip:
+            register_failure(LoginLock.Kind.IP, ip)
 
-    @staticmethod
-    def _find_account(identifier):
-        """يقبل اسم المستخدم أو البريد، بدون تمييز لحالة الأحرف في البريد."""
-        if not identifier:
-            return None
-        if "@" in identifier:
-            return User.objects.filter(email__iexact=identifier).first()
-        return User.objects.filter(username__iexact=identifier).first()
+        if user is None:
+            write_audit(
+                account,
+                "login_locked" if reason == "locked" else "login_failure",
+                "accounts_user",
+                "" if account is None else account.pk,
+                new_value={"reason": reason, "identifier": identifier},
+                request=request,
+            )
+            return render(
+                request,
+                self.template_name,
+                {"error": GENERIC_LOGIN_ERROR, "identifier": identifier, "next": next_url or ""},
+            )
+
+        clear_account_lock(user)
+        if ip:
+            clear_lock(LoginLock.Kind.IP, ip)
+        login(request, user)
+        request.session.set_expiry(session_timeout_minutes() * 60)
+        write_audit(
+            user,
+            "login_success",
+            "accounts_user",
+            user.pk,
+            new_value={"username": user.username},
+            request=request,
+        )
+        if user.must_change_password:
+            return redirect("accounts:password_change")
+        return redirect(next_url or "accounts:welcome")
 
 
 def _admin_or_login(request):
-    """لوحة المدرسة للمدير فقط."""
+    """صفحات المدير. الحساب الممنوع يأخذ 403 ويبقى داخلًا."""
     if not request.user.is_authenticated:
         return redirect("accounts:login")
-    if not request.user.uses_password_login:
-        logout(request)
+    if request.user.role != User.Role.ADMIN:
+        return HttpResponseForbidden("هذه الصفحة للمدير فقط.")
+    return None
+
+
+def forbid_unless_admin(request):
+    """صفحات الإعدادات وتعديل السعر. غير المدير يأخذ 403 حتى لو أرسل الطلب مباشرة."""
+    if not request.user.is_authenticated:
         return redirect("accounts:login")
+    if request.user.role != User.Role.ADMIN:
+        return HttpResponseForbidden("هذه الصفحة للمدير فقط.")
     return None
 
 
@@ -145,11 +184,48 @@ def _counts():
 
 @login_required
 def welcome(request):
-    """لوحة التحكم بعد دخول المدير."""
-    blocked = _admin_or_login(request)
-    if blocked:
-        return blocked
+    """لوحة حسب الدور. المعلم لا يرى أعداد الطلاب."""
     now = timezone.localtime()
+    role = request.user.role
+    if role == User.Role.TEACHER:
+        return render(
+            request,
+            "accounts/teacher_home.html",
+            {"active": "dashboard", **_clock(now)},
+        )
+    if role == User.Role.FINANCE:
+        return render(
+            request,
+            "accounts/role_home.html",
+            {
+                "active": "dashboard",
+                "title": "لوحة الحسابات",
+                "lead": "الرسوم والدفعات والتذكير.",
+                "links": [
+                    ("finance:invoices", "الرسوم"),
+                    ("finance:payments", "الدفعات"),
+                    ("finance:reminders", "التذكير"),
+                ],
+                **_clock(now),
+            },
+        )
+    if role == User.Role.REGISTRAR:
+        return render(
+            request,
+            "accounts/role_home.html",
+            {
+                "active": "dashboard",
+                "title": "لوحة التسجيل",
+                "lead": "الطلاب والحضور.",
+                "links": [
+                    ("students:list", "الطلاب"),
+                    ("accounts:attendance", "الحضور"),
+                ],
+                **_clock(now),
+            },
+        )
+    if role != User.Role.ADMIN:
+        return HttpResponseForbidden("هذه الصفحة غير متاحة لهذا الحساب.")
     context = {
         "active": "dashboard",
         "now": now,
@@ -170,7 +246,7 @@ def section(request, key):
     if key == "reports":
         return redirect("academics:report")
     if key == "finance":
-        return redirect("finance:fees")
+        return redirect("finance:invoices")
     title = SECTIONS.get(key)
     if title is None:
         raise Http404
@@ -186,42 +262,6 @@ def section(request, key):
             **_counts(),
         },
     )
-
-
-@login_required
-def staff_invite(request):
-    """المدير ينشئ حساب موظف. الدخول برمز البريد يُبنى لاحقًا."""
-    blocked = _admin_or_login(request)
-    if blocked:
-        return blocked
-    form = StaffInviteForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        account = form.save()
-        messages.success(request, f"تمت إضافة {account.get_full_name() or account.username}.")
-        return redirect("accounts:welcome")
-    return render(
-        request,
-        "accounts/invite.html",
-        {"active": "staff", "form": form},
-    )
-
-
-@login_required
-def staff_toggle(request, pk):
-    """إيقاف حساب موظف أو إعادته. المدير لا يوقف حسابه وهو داخل."""
-    blocked = _admin_or_login(request)
-    if blocked:
-        return blocked
-    account = get_object_or_404(User, pk=pk, role__in=STAFF_ROLES)
-    if request.method == "POST":
-        if account.pk == request.user.pk:
-            messages.error(request, "لا يمكن إيقاف حسابك وأنت داخل به.")
-        else:
-            account.is_active = not account.is_active
-            account.save(update_fields=["is_active"])
-            state = "تفعيل" if account.is_active else "إيقاف"
-            messages.success(request, f"تم {state} {account.get_full_name() or account.username}.")
-    return redirect("accounts:welcome")
 
 
 def logout_view(request):

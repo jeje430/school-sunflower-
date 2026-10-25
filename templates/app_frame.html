@@ -24,7 +24,7 @@
         <a class="{% if active == 'schedule' %}is-active{% endif %}" href="{% url 'accounts:section' 'schedule' %}">جدول دراسي</a>
         <a class="{% if active == 'finance' %}is-active{% endif %}" href="{% url 'accounts:section' 'finance' %}">إدارة مالية</a>
       </nav>
-      <a class="side-settings {% if active == 'settings' %}is-active{% endif %}" href="{% url 'accounts:section' 'settings' %}">الإعدادات</a>
+      <a class="side-settings {% if active == 'settings' %}is-active{% endif %}" href="{% url 'academics:settings' %}">الإعدادات</a>
       {% endblock %}
     </aside>
 
@@ -35,7 +35,13 @@
           <span class="avatar" aria-hidden="true">{{ user.username|slice:":1" }}</span>
           <div>
             <strong>{{ user.get_full_name|default:user.username }}</strong>
-            <small>مدير النظام</small>
+            <small>
+              {% if user.role == "finance" %}الحسابات
+              {% elif user.role == "registrar" %}التسجيل
+              {% elif user.role == "teacher" %}معلم
+              {% elif user.role == "admin" %}مدير النظام
+              {% else %}حساب{% endif %}
+            </small>
           </div>
         </div>
         <form class="top-search" method="get" action="{% if search_action %}{{ search_action }}{% else %}{% url 'accounts:welcome' %}{% endif %}">

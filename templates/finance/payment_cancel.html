@@ -1,0 +1,17 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}إلغاء دفعة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="panel empty-panel">
+    <h1>إلغاء دفعة {{ payment.amount }}</h1>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <p>الدفعة تبقى ظاهرة بعلامة «ملغى»، ويعود الرصيد. يمكن تسجيل دفعة جديدة إن لزم.</p>
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      <label class="form-row"><span>سبب الإلغاء</span><input class="form-control" name="reason" required></label>
+      <button class="gold-btn" type="submit">تأكيد الإلغاء</button>
+      <a class="line-btn" href="{% url 'finance:receipt' payment.pk %}">رجوع</a>
+    </form>
+  </section>
+{% endblock %}

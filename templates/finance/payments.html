@@ -1,42 +1,59 @@
 {% extends "app_frame.html" %}
-
-{% block frame_title %}المدفوعات{% endblock %}
+{% block frame_title %}الدفعات{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
-
 {% block workspace_content %}
-  <section class="home">
+  <section class="roster">
     <header class="roster-head">
-      <h1>المدفوعات</h1>
-      <a class="gold-btn" href="{% url 'finance:pay' %}">+ تسجيل دفعة</a>
+      <h1>الدفعات</h1>
+      {% if can_record %}<a class="gold-btn" href="{% url 'finance:payment_create' %}">تسجيل دفعة</a>{% endif %}
     </header>
-    <section class="home-panel">
-      <div class="table-scroll">
-        <table class="roster-table home-table">
-          <thead>
+    {% include "finance/setup_nav.html" %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    {% if alerts %}
+      <p class="form-warning">تنبيه: صكوك مرتجعة — {% for item in alerts %}<a href="{% url 'finance:family' item.family_id %}">{{ item.family.family_name }}</a> {{ item.amount }} د.ل{% if not forloop.last %}، {% endif %}{% endfor %}</p>
+    {% endif %}
+    <form method="get" class="roster-tools">
+      <input class="form-control" name="q" value="{{ query }}" placeholder="عائلة أو رقم إيصال أو مرجع">
+      <select class="form-control" name="method">
+        <option value="">كل الطرق</option>
+        {% for value, label in methods %}<option value="{{ value }}" {% if method == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select class="form-control" name="status">
+        <option value="">كل الحالات</option>
+        {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="line-btn" type="submit">بحث</button>
+    </form>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>التاريخ</th><th>العائلة</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th>الإيصال</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
             <tr>
-              <th>التاريخ</th>
-              <th>الطالب</th>
-              <th>المبلغ</th>
-              <th>الإيصال</th>
+              <td>{{ row.payment_date }}</td>
+              <td><a href="{% url 'finance:family' row.family_id %}">{{ row.family.father_name }} {{ row.family.family_name }}</a></td>
+              <td>{{ row.amount }}</td>
+              <td>{{ row.get_method_display }}</td>
+              <td>{{ row.display_status }}</td>
+              <td><a href="{% url 'finance:receipt' row.pk %}">{{ row.receipt.number }}</a></td>
             </tr>
-          </thead>
-          <tbody>
-            {% for payment in payments %}
-              <tr>
-                <td>{{ payment.paid_on|date:"Y-m-d" }}</td>
-                <td>{{ payment.student.full_name }}</td>
-                <td>{{ payment.amount|floatformat:3 }}</td>
-                <td><a href="{% url 'finance:receipt' payment.pk %}">{{ payment.receipt_number }}</a></td>
-              </tr>
-            {% empty %}
-              <tr>
-                <td class="empty-row" colspan="4">لا توجد دفعات مسجّلة بعد.</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </section>
+          {% empty %}
+            <tr><td class="empty-row" colspan="6">لا دفعات بعد.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if is_admin %}
+      <form method="post" class="form-grid">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="settings">
+        <h2>إعدادات الدفع</h2>
+        <label class="form-check"><input type="checkbox" name="cheques_when_cleared" value="1" {% if cheque_setting %}checked{% endif %}><span>احتساب الصك عند التحصيل فقط</span></label>
+        <label class="form-row"><span>أقصى رجوع بالتاريخ بالأيام</span><input class="form-control" name="backdate_days" value="{{ backdate_days }}" inputmode="numeric"></label>
+        <label class="form-row"><span>صيغة رقم الإيصال</span><input class="form-control" name="receipt_format" value="{{ receipt_format }}"></label>
+        <button class="gold-btn" type="submit">حفظ الإعدادات</button>
+      </form>
+    {% endif %}
   </section>
 {% endblock %}

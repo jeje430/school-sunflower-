@@ -13,6 +13,7 @@
       <h1>الطلاب</h1>
       <div class="roster-actions">
         <a class="gold-btn" href="{% url 'students:create' %}">+ إضافة طالب</a>
+        <a class="line-btn" href="{% url 'finance:optional' %}">بند اختياري</a>
         <a class="line-btn" href="?export=1{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if clearance %}&amp;clearance={{ clearance }}{% endif %}">تصدير Excel</a>
       </div>
     </header>
@@ -29,7 +30,7 @@
         <select name="year" onchange="this.form.submit()">
           <option value="">الكل</option>
           {% for item in years %}
-            <option value="{{ item }}" {% if year == item|stringformat:"s" %}selected{% endif %}>{{ item }}</option>
+            <option value="{{ item.pk }}" {% if year == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
           {% endfor %}
         </select>
       </label>
@@ -37,15 +38,15 @@
         <span>الصف</span>
         <select name="grade" onchange="this.form.submit()">
           <option value="">الكل</option>
-          {% for value, label in grades %}
-            <option value="{{ value }}" {% if grade == value %}selected{% endif %}>{{ label }}</option>
+          {% for item in grades %}
+            <option value="{{ item.pk }}" {% if grade == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
           {% endfor %}
         </select>
       </label>
       <label class="roster-filter">
         <span>حالة الطالب</span>
         <select name="status" onchange="this.form.submit()">
-          <option value="">الكل</option>
+          <option value="all" {% if status == "all" %}selected{% endif %}>الكل</option>
           {% for value, label in statuses %}
             <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
@@ -55,8 +56,8 @@
         <span>التخليص</span>
         <select name="clearance" onchange="this.form.submit()">
           <option value="">الكل</option>
-          <option value="settled" {% if clearance == "settled" %}selected{% endif %}>خالص</option>
-          <option value="due" {% if clearance == "due" %}selected{% endif %}>غير خالص</option>
+          <option value="settled" {% if clearance == "settled" %}selected{% endif %}>مخلّص</option>
+          <option value="due" {% if clearance == "due" %}selected{% endif %}>غير مخلّص</option>
         </select>
       </label>
     </form>
@@ -65,7 +66,6 @@
       <table class="roster-table">
         <thead>
           <tr>
-            <th>#</th>
             <th>رقم الجلوس</th>
             <th>اسم الطالب</th>
             <th>اسم الأب</th>
@@ -75,14 +75,19 @@
             <th>هاتف الأب</th>
             <th>هاتف الأم</th>
             <th>العنوان</th>
+            <th>ملاحظة صحية</th>
+            <th>السنة الدراسية</th>
+            <th>الصف</th>
+            <th>التخليص</th>
+            <th>حالة الطالب</th>
+            <th>إجراءات</th>
           </tr>
         </thead>
         <tbody>
           {% for student in page %}
             <tr>
-              <td>{{ forloop.counter0|add:page.start_index }}</td>
               <td>{% if student.seat_number %}{{ student.seat_number }}{% else %}—{% endif %}</td>
-              <td><a href="{% url 'students:update' student.pk %}">{{ student.given_name }}</a></td>
+              <td><a href="{% url 'students:detail' student.pk %}">{{ student.given_name }}</a></td>
               <td>{{ student.father_name }}</td>
               <td>{{ student.grandfather_name }}</td>
               <td>{{ student.family_name }}</td>
@@ -90,10 +95,35 @@
               <td>{{ student.father_phone }}</td>
               <td>{% if student.mother_phone %}{{ student.mother_phone }}{% else %}—{% endif %}</td>
               <td>{{ student.address }}</td>
+              <td>{% if student.has_health_note %}نعم{% else %}—{% endif %}</td>
+              <td>{{ student.year_label }}</td>
+              <td>{% if student.school_class %}{{ student.school_class.name }}{% else %}{{ student.get_grade_display }}{% endif %}</td>
+              <td>{{ student.cleared_label }}</td>
+              <td>{{ student.get_status_display }}</td>
+              <td>
+                <div class="row-actions">
+                  <a href="{% url 'students:detail' student.pk %}">عرض</a>
+                  <a href="{% url 'students:update' student.pk %}">تعديل</a>
+                  {% if can_archive %}
+                    {% if student.status == "archived" %}
+                      <a href="{% url 'students:restore' student.pk %}">استعادة</a>
+                    {% else %}
+                      <a href="{% url 'students:archive' student.pk %}">أرشفة</a>
+                    {% endif %}
+                    <a href="{% url 'students:delete' student.pk %}">حذف</a>
+                  {% endif %}
+                </div>
+              </td>
             </tr>
           {% empty %}
             <tr>
-              <td class="empty-row" colspan="10">لا يوجد طلاب مطابقون. أضف طالبًا من الزر أعلاه.</td>
+              <td class="empty-row" colspan="15">
+                {% if not any_students %}
+                  لا يوجد طلاب في المدرسة بعد. أضف أول طالب من زر «إضافة طالب».
+                {% else %}
+                  لا يوجد طلاب مطابقون للبحث أو التصفية.
+                {% endif %}
+              </td>
             </tr>
           {% endfor %}
         </tbody>

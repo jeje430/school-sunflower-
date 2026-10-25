@@ -7,11 +7,17 @@
 {% block workspace_content %}
   <section class="panel empty-panel">
     <h1>حذف {{ student.full_name }}</h1>
+    {% if has_invoice %}
+      <p>لهذا الطالب فاتورة. الحذف ممنوع، والسجل المالي يبقى. يمكن للمدير أرشفة الطالب.</p>
+      <p><a class="line-btn" href="{% url 'students:archive' student.pk %}">أرشفة</a>
+      <a class="line-btn" href="{% url 'students:list' %}">رجوع</a></p>
+    {% else %}
     <p>الرقم {{ student.number }}. الحذف نهائي من سجل الطلاب.</p>
     <form method="post" class="form-actions">
       {% csrf_token %}
       <button class="gold-btn" type="submit">تأكيد الحذف</button>
       <a class="line-btn" href="{% url 'students:list' %}">رجوع</a>
     </form>
+    {% endif %}
   </section>
 {% endblock %}
