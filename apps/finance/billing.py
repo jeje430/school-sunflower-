@@ -124,7 +124,9 @@ def mandatory_items(year, school_class):
 
 
 def _priced(item, student, group, year):
-    """مبلغ السطر. تخفيض الإخوة يُطبَّق فقط على الأنواع المعلَّمة بذلك."""
+    """مبلغ السطر. تخفيض الإخوة على المقيدين النشطين في السنة فقط."""
+    from apps.students.enrollment import billing_class
+
     fee_type = item.fee_type
     if fee_type.legacy_tuition:
         from apps.academics.models import StudentFee
@@ -137,15 +139,18 @@ def _priced(item, student, group, year):
     siblings = []
     class_fees = {}
     for child in group:
-        class_id = child.school_class_id or 0
+        klass = billing_class(child, year)
+        class_id = klass.pk if klass is not None else 0
         siblings.append({"key": child.pk, "class_id": class_id})
         if fee_type.pricing_mode == FeeType.Mode.FLAT:
             class_fees[class_id] = item.amount
         else:
+            if not class_id:
+                return None
             match = FeeItem.objects.filter(
                 academic_year=year,
                 fee_type=fee_type,
-                school_class_id=child.school_class_id,
+                school_class_id=class_id,
                 is_active=True,
             ).first()
             if match is None:
@@ -206,12 +211,14 @@ def _installments_for_line(invoice, line, fee_type, due_date, plan):
 
 def generate_invoices(students, year, plan, reason, request):
     """فاتورة لكل طالب من البنود الإلزامية. ترجع رسالة عربية إذا تعذّر التاريخ."""
-    group = list(students)
+    from apps.students.enrollment import active_for_discount, billing_class
+
+    group = active_for_discount(list(students), year)
     pending = []
     for student in group:
         if Invoice.objects.filter(student=student, academic_year=year).exists():
             continue
-        items = mandatory_items(year, student.school_class)
+        items = mandatory_items(year, billing_class(student, year))
         if not items:
             continue
         lines = []

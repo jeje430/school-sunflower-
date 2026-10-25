@@ -71,6 +71,8 @@ class AcademicYear(models.Model):
 
     name = models.CharField("اسم السنة", max_length=40, unique=True)
     start_year = models.PositiveIntegerField("سنة البداية")
+    start_date = models.DateField("بداية السنة", null=True, blank=True)
+    end_date = models.DateField("نهاية السنة", null=True, blank=True)
 
     class Meta:
         db_table = "academic_years"
@@ -80,6 +82,31 @@ class AcademicYear(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ClassStep(models.Model):
+    """ترتيب الصفوف للترفيع. الأسماء من جدول الصفوف، والأخير يُعلَّم للتخريج."""
+
+    school_class = models.OneToOneField(
+        "SchoolClass",
+        verbose_name="الصف",
+        on_delete=models.CASCADE,
+        related_name="step",
+    )
+    position = models.PositiveIntegerField("الترتيب")
+    is_final = models.BooleanField("صف التخرج", default=False)
+
+    class Meta:
+        db_table = "class_steps"
+        verbose_name = "ترتيب صف"
+        verbose_name_plural = "ترتيب الصفوف"
+        ordering = ("position", "id")
+        constraints = [
+            models.UniqueConstraint(fields=("position",), name="class_step_unique_position"),
+        ]
+
+    def __str__(self):
+        return self.school_class.name
 
 
 class GradeFee(models.Model):

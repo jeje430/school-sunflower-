@@ -1,0 +1,78 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}قرارات الترفيع{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>قرارات الترفيع</h1>
+      <a href="{% url 'students:year_rollover' %}">إغلاق السنة</a>
+    </header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <p>السياسة: {% if policy == "block" %}منع إعادة القيد عند وجود متبقٍ من السنوات السابقة{% else %}تنبيه فقط{% endif %}</p>
+    <form method="post" class="roster-tools">
+      {% csrf_token %}
+      <select name="bulk_class">
+        <option value="">كل الصفوف</option>
+        {% for item in classes %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}
+      </select>
+      <select name="bulk_decision">
+        {% for value, label in decisions %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <button class="gold-btn" type="submit">تطبيق على الصف</button>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead>
+            <tr><th>الطالب</th><th>الصف الحالي</th><th>القرار</th><th>الصف الجديد</th><th>الشعبة</th><th>متبقي السنوات السابقة</th><th>سبب التجاوز</th></tr>
+          </thead>
+          <tbody>
+            {% for item in rows %}
+              <tr>
+                <td>{{ item.row.student.full_name }}</td>
+                <td>{% if item.row.student.school_class %}{{ item.row.student.school_class.name }}{% else %}—{% endif %}</td>
+                <td>
+                  <select name="decision-{{ item.row.pk }}">
+                    <option value="">—</option>
+                    {% for value, label in decisions %}
+                      <option value="{{ value }}" {% if item.row.decision == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <select name="class-{{ item.row.pk }}">
+                    <option value="">—</option>
+                    {% for klass in classes %}
+                      <option value="{{ klass.pk }}" {% if item.row.target_class_id == klass.pk %}selected{% endif %}>{{ klass.name }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <select name="section-{{ item.row.pk }}">
+                    <option value="">—</option>
+                    {% for section in sections %}
+                      <option value="{{ section.pk }}" {% if item.row.target_section_id == section.pk %}selected{% endif %}>{{ section.school_class.name }} — {{ section.name }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  {% for balance in item.balances %}
+                    <div>{{ balance.year.name }}: {{ balance.remaining }}</div>
+                  {% empty %}
+                    لا متبقٍ من السنوات السابقة
+                  {% endfor %}
+                </td>
+                <td><input name="reason-{{ item.row.pk }}" value="{{ item.row.override_reason }}"></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button class="gold-btn" type="submit">حفظ القرارات</button>
+    </form>
+  </section>
+{% endblock %}

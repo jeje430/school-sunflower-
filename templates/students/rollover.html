@@ -1,0 +1,64 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}إغلاق السنة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>إغلاق السنة وفتح سنة جديدة</h1>
+      <a href="{% url 'students:year_rollover_promote' %}">قرارات الترفيع</a>
+      <a href="{% url 'students:year_rollover_preview' %}">المعاينة</a>
+    </header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <p>أيام الدراسة الأسبوعية تبقى كما هي{% if school_days %}: {{ school_days }}{% endif %}.</p>
+    <p>لا توجد فصول أو أشهر تقييم لنسخها.</p>
+    {% if is_admin %}
+      <form method="post" action="{% url 'students:year_rollover_sequence' %}" class="home-panel">
+        {% csrf_token %}
+        <h2>ترتيب الصفوف</h2>
+        {% for item in classes %}
+          <label>{{ item.name }}
+            <input name="position-{{ item.pk }}" inputmode="numeric" value="{% for step in steps %}{% if step.school_class_id == item.pk %}{{ step.position }}{% endif %}{% endfor %}">
+          </label>
+          <label><input type="checkbox" name="final-{{ item.pk }}" value="1" {% for step in steps %}{% if step.school_class_id == item.pk and step.is_final %}checked{% endif %}{% endfor %}> تخرج</label>
+        {% endfor %}
+        <button class="gold-btn" type="submit">حفظ الترتيب</button>
+      </form>
+      <form method="post" action="{% url 'students:year_rollover_sequence' %}" class="home-panel">
+        {% csrf_token %}
+        <h2>سياسة المتأخرات عند إعادة القيد</h2>
+        <label><input type="radio" name="policy" value="warn" {% if policy == "warn" %}checked{% endif %}> تنبيه فقط</label>
+        <label><input type="radio" name="policy" value="block" {% if policy == "block" %}checked{% endif %}> منع حتى سبب تجاوز</label>
+        <button class="gold-btn" type="submit">حفظ السياسة</button>
+      </form>
+      {% if not draft %}
+        <form method="post" action="{% url 'students:year_rollover_open' %}" class="home-panel">
+          {% csrf_token %}
+          <h2>سنة جديدة</h2>
+          <label>الاسم <input name="name" required></label>
+          <label>من <input type="date" name="start" required></label>
+          <label>إلى <input type="date" name="end" required></label>
+          <button class="gold-btn" type="submit">إنشاء المسودة</button>
+        </form>
+      {% else %}
+        <p>مسودة {{ draft.target_year.name }} من {{ draft.source_year.name }}. ليست السنة الحالية بعد.</p>
+        <form method="post" action="{% url 'students:year_rollover_copy' %}">
+          {% csrf_token %}
+          <button class="gold-btn" type="submit">نسخ الرسوم والشعب والخطة والعطل</button>
+        </form>
+      {% endif %}
+      {% if confirmed %}
+        <form method="post" action="{% url 'students:year_rollover_undo' %}">
+          {% csrf_token %}
+          <button class="text-action" type="submit">تراجع عن الإغلاق</button>
+        </form>
+      {% endif %}
+    {% elif draft %}
+      <p>المسودة {{ draft.target_year.name }}. عدّل قرارات الترفيع قبل تأكيد المدير.</p>
+    {% else %}
+      <p>المدير لم يفتح السنة بعد.</p>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}تصحيح قيد{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <h1>تصحيح قيد {{ enrollment.student.full_name }}</h1>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    {% if warning %}
+      <p class="form-warning">{{ warning }}</p>
+      {% if invoice %}<p><a href="{% url 'finance:invoice' invoice.pk %}">إعادة احتساب الفاتورة</a></p>{% endif %}
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <label>الصف
+        <select name="school_class">
+          {% for item in classes %}
+            <option value="{{ item.pk }}" {% if enrollment.school_class_id == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>الشعبة
+        <select name="section">
+          <option value="">—</option>
+          {% for item in sections %}
+            <option value="{{ item.pk }}" {% if enrollment.section_id == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>السبب <input name="reason" required></label>
+      <button class="gold-btn" type="submit">حفظ التصحيح</button>
+    </form>
+  </section>
+{% endblock %}

@@ -1,11 +1,21 @@
 from django.urls import path
 
-from . import views
+from . import rollover_views, views
 
 app_name = "students"
 
 urlpatterns = [
     path("", views.student_list, name="list"),
+    path("rollover/", rollover_views.year_rollover, name="year_rollover"),
+    path("rollover/open/", rollover_views.year_rollover_open, name="year_rollover_open"),
+    path("rollover/copy/", rollover_views.year_rollover_copy, name="year_rollover_copy"),
+    path("rollover/sequence/", rollover_views.year_rollover_sequence, name="year_rollover_sequence"),
+    path("rollover/promote/", rollover_views.year_rollover_promote, name="year_rollover_promote"),
+    path("rollover/preview/", rollover_views.year_rollover_preview, name="year_rollover_preview"),
+    path("rollover/confirm/", rollover_views.year_rollover_confirm, name="year_rollover_confirm"),
+    path("rollover/undo/", rollover_views.year_rollover_undo, name="year_rollover_undo"),
+    path("rollover/invoices/", rollover_views.year_rollover_invoices, name="year_rollover_invoices"),
+    path("rollover/correct/<int:pk>/", rollover_views.year_rollover_correct, name="year_rollover_correct"),
     path("new/", views.student_create, name="create"),
     path("sibling-prices/", views.sibling_prices, name="sibling_prices"),
     path("<int:pk>/photo/", views.student_photo, name="photo"),

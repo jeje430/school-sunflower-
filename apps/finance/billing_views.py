@@ -418,6 +418,10 @@ def invoice_detail(request, pk):
             messages.success(request, "حُفظت الخطة للطالب. الأقساط السابقة بقيت، والبنود الجديدة تتبع الخطة.")
             return redirect("finance:invoice", pk=invoice.pk)
     charged, paid, balance = money_summary(invoice)
+    from apps.students.enrollment import open_enrollment
+
+    year_enrollment = open_enrollment(invoice.student, invoice.academic_year)
+    year_class = year_enrollment.school_class if year_enrollment is not None else invoice.student.school_class
     return render(
         request,
         "finance/invoice.html",
@@ -434,6 +438,7 @@ def invoice_detail(request, pk):
             "can_edit": request.user.role == User.Role.ADMIN,
             "preview": preview_recalculation(invoice) if request.user.role == User.Role.ADMIN else [],
             "error": error,
+            "year_class": year_class,
         },
     )
 

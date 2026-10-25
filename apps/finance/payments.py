@@ -164,13 +164,18 @@ def record_payment(user, family, year, amount, method, payment_date, data, reque
     except DayClosed as exc:
         raise PaymentError(str(exc)) from exc
     amount = _money(amount)
+    # رقم الإيصال من عداد السنة التي تُسجَّل فيها الدفعة، وهي السنة الحالية.
+    # دفع فاتورة سنة سابقة لا يأخذ رقمها ولا يعيد استخدام رقم ولا يترك فراغًا في عداد السنة الحالية.
+    from apps.finance.billing import current_academic_year
+
+    recording_year = current_academic_year() or year
     extras = _method_fields(method, data)
     student_id = data.get("student_id") or None
     installment_id = data.get("installment_id") or None
     slices, credit = plan_slices(family, amount, student_id, installment_id)
     payment = Payment(
         family=family,
-        academic_year=year,
+        academic_year=recording_year,
         amount=amount,
         method=method,
         payment_date=payment_date,
@@ -187,12 +192,12 @@ def record_payment(user, family, year, amount, method, payment_date, data, reque
             installment=piece["installment"],
             amount=piece["amount"],
         )
-    sequence = next_receipt_sequence(year)
-    number = format_receipt_number(year, sequence)
+    sequence = next_receipt_sequence(recording_year)
+    number = format_receipt_number(recording_year, sequence)
     balance = family_balance(family)
     receipt = Receipt.objects.create(
         payment=payment,
-        academic_year=year,
+        academic_year=recording_year,
         number=number,
         sequence=sequence,
         balance_after=balance.remaining,

@@ -58,6 +58,7 @@ class Student(models.Model):
     class Status(models.TextChoices):
         ACTIVE = "active", "نشط"
         ARCHIVED = "archived", "مؤرشف"
+        GRADUATED = "graduated", "متخرج"
 
     # رقم يظهر في الجدول، مثل 2026001، ويُنشأ من سنة التسجيل.
     number = models.CharField("الرقم", max_length=20, unique=True, editable=False)
@@ -216,7 +217,16 @@ class Student(models.Model):
         update_fields = kwargs.get("update_fields")
         if update_fields is not None:
             kwargs["update_fields"] = list(set(update_fields) | {"name_key"})
-        super().save(*args, **kwargs)
+        skip_enrollment = getattr(self, "_skip_enrollment_sync", False)
+        self._skip_enrollment_sync = False
+        from django.db import transaction
+
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if not skip_enrollment:
+                from .enrollment import sync_enrollment_from_student
+
+                sync_enrollment_from_student(self)
 
     def _next_number(self):
         """يبني الرقم من سنة التسجيل وآخر تسلسل لنفس السنة."""
@@ -315,3 +325,138 @@ class AbsenceNotice(models.Model):
 
     def __str__(self):
         return f"{self.student} {self.day}"
+
+
+class Enrollment(models.Model):
+    """قيد الطالب في سنة. الصف القديم يبقى على قيد تلك السنة."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "نشط"
+        GRADUATED = "graduated", "متخرج"
+        LEFT = "left", "لا يعود"
+        REVERTED = "reverted", "تراجع"
+
+    student = models.ForeignKey(Student, verbose_name="الطالب", on_delete=models.CASCADE, related_name="enrollments")
+    academic_year = models.ForeignKey(
+        "academics.AcademicYear",
+        verbose_name="السنة",
+        on_delete=models.PROTECT,
+        related_name="enrollments",
+    )
+    school_class = models.ForeignKey(
+        "academics.SchoolClass",
+        verbose_name="الصف",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="enrollments",
+    )
+    section = models.ForeignKey(
+        "academics.ClassSection",
+        verbose_name="الشعبة",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="enrollments",
+    )
+    status = models.CharField("الحالة", max_length=20, choices=Status.choices, default=Status.ACTIVE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "enrollments"
+        verbose_name = "قيد"
+        verbose_name_plural = "القيود"
+        ordering = ("academic_year", "id")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("student", "academic_year"),
+                condition=~models.Q(status="reverted"),
+                name="one_open_enrollment_per_year",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.student} {self.academic_year}"
+
+
+class YearRollover(models.Model):
+    """مسودة إغلاق سنة. لا تصبح السنة الجديدة حالية إلا بعد التأكيد."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "مسودة"
+        CONFIRMED = "confirmed", "مؤكد"
+        UNDONE = "undone", "تراجع"
+
+    source_year = models.ForeignKey(
+        "academics.AcademicYear",
+        verbose_name="السنة المغلقة",
+        on_delete=models.PROTECT,
+        related_name="rollovers_from",
+    )
+    target_year = models.ForeignKey(
+        "academics.AcademicYear",
+        verbose_name="السنة الجديدة",
+        on_delete=models.PROTECT,
+        related_name="rollovers_to",
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    fees_copied = models.BooleanField(default=False)
+    holidays_copied = models.BooleanField(default=False)
+    copied_plan = models.ForeignKey(
+        "finance.InstallmentPlan",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="rollovers",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        on_delete=models.PROTECT,
+        related_name="rollovers",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "year_rollovers"
+        ordering = ("-id",)
+
+    def __str__(self):
+        return f"{self.source_year} → {self.target_year}"
+
+
+class PromotionDecision(models.Model):
+    """قرار ترفيع قبل التأكيد. يمكن تعديله حتى إغلاق السنة."""
+
+    class Decision(models.TextChoices):
+        PROMOTE = "promote", "ترفيع"
+        REPEAT = "repeat", "إعادة"
+        GRADUATE = "graduate", "تخريج"
+        NOT_RETURNING = "not_returning", "لا يعود"
+
+    rollover = models.ForeignKey(YearRollover, on_delete=models.PROTECT, related_name="decisions")
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="promotion_decisions")
+    decision = models.CharField(max_length=20, choices=Decision.choices, blank=True)
+    target_class = models.ForeignKey(
+        "academics.SchoolClass",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="promotion_targets",
+    )
+    target_section = models.ForeignKey(
+        "academics.ClassSection",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="promotion_targets",
+    )
+    override_reason = models.CharField("سبب التجاوز", max_length=300, blank=True)
+
+    class Meta:
+        db_table = "promotion_decisions"
+        constraints = [
+            models.UniqueConstraint(fields=("rollover", "student"), name="one_decision_per_rollover_student"),
+        ]

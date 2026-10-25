@@ -294,6 +294,9 @@ def student_detail(request, pk):
             "balance": balance,
             "payments": payments,
             "can_record_payment": request.user.role in (User.Role.ADMIN, User.Role.FINANCE),
+            "enrollments": student.enrollments.select_related("academic_year", "school_class", "section").order_by(
+                "academic_year__start_year", "id"
+            ),
         },
     )
 

@@ -321,8 +321,10 @@ class ReceiptConcurrencyTests(TransactionTestCase):
 
         _role("admin")
         seed = importlib.import_module("apps.academics.migrations.0004_seed_classes_rules_and_rls").seed
+        seed_steps = importlib.import_module("apps.academics.migrations.0008_year_rollover").seed_steps
         copy_tuition = importlib.import_module("apps.finance.migrations.0003_fee_foundation").copy_tuition
         seed(apps, None)
+        seed_steps(apps, None)
         copy_tuition(apps, None)
 
     def test_two_cashiers_do_not_receive_the_same_number(self):

@@ -43,6 +43,19 @@
       {% endif %}
       <div><dt>السنة الدراسية</dt><dd>{{ year_label }}</dd></div>
       <div><dt>الصف</dt><dd>{% if student.school_class %}{{ student.school_class.name }}{% else %}{{ student.get_grade_display }}{% endif %}</dd></div>
+    </dl>
+    <h2>سجل القيد</h2>
+    <ul class="parent-list">
+      {% for row in enrollments %}
+        <li>
+          <span>{{ row.academic_year.name }}</span>
+          <strong>{% if row.school_class %}{{ row.school_class.name }}{% else %}—{% endif %}{% if row.section %} — {{ row.section.name }}{% endif %} — {{ row.get_status_display }}</strong>
+        </li>
+      {% empty %}
+        <li>لا قيود بعد.</li>
+      {% endfor %}
+    </ul>
+    <dl>
       <div><dt>التخليص</dt><dd>{{ cleared_label }} للسنة الحالية. المتبقي لكل السنوات {{ balance.remaining }} د.ل، والمتأخر {{ balance.overdue_amount }} د.ل.</dd></div>
       {% if balance.pending_cheques > 0 %}
         <div><dt>صكوك بانتظار التحصيل</dt><dd>{{ balance.pending_cheques }} د.ل</dd></div>

@@ -10,7 +10,7 @@
       <a class="line-btn" href="{% url 'finance:invoices' %}">رجوع</a>
     </header>
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    <p>{{ invoice.academic_year.name }} — {{ status }} — المطلوب {{ charged }} — المدفوع {{ paid }} — المتبقي {{ balance }}</p>
+    <p>{{ invoice.academic_year.name }} — {% if year_class %}{{ year_class.name }} — {% endif %}{{ status }} — المطلوب {{ charged }} — المدفوع {{ paid }} — المتبقي {{ balance }}</p>
     <div class="table-scroll">
       <table class="roster-table">
         <thead><tr><th>البيان</th><th>الأصل</th><th>التخفيض</th><th>النهائي</th></tr></thead>

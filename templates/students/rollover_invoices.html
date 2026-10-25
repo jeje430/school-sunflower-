@@ -1,0 +1,31 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}فواتير السنة الجديدة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <h1>إنشاء فواتير {{ rollover.target_year.name }}</h1>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <p>البنود الإلزامية فقط. متأخرات السنة السابقة تبقى في رصيد العائلة ولا تُنسخ.</p>
+    <ul class="parent-list">
+      {% for row in preview %}
+        <li>
+          <span>{{ row.student.full_name }}</span>
+          <strong>{% if row.has_invoice %}لها فاتورة{% else %}{{ row.items|length }} بند{% endif %}</strong>
+        </li>
+      {% endfor %}
+    </ul>
+    <form method="post">
+      {% csrf_token %}
+      <button class="gold-btn" type="submit">إنشاء الفواتير</button>
+    </form>
+    <h2>تصحيح قيد</h2>
+    <ul class="parent-list">
+      {% for row in enrollments %}
+        <li><a href="{% url 'students:year_rollover_correct' row.pk %}">{{ row.student.full_name }} — {% if row.school_class %}{{ row.school_class.name }}{% else %}—{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

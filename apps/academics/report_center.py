@@ -309,9 +309,9 @@ def attendance_report(request):
         students = students.filter(school_class_id=int(class_id))
     for student in students.order_by("school_class__name", "section__name", "given_name", "id"):
         summary = attendance_summary(student, chosen)
-        section = student.section.name if student.section_id else (
-            student.school_class.name if student.school_class_id else "—"
-        )
+        from apps.students.enrollment import section_label
+
+        section = section_label(student, chosen)
         table.append(
             [
                 student.full_name,

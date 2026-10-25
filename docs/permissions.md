@@ -87,5 +87,15 @@
 | `students:restore` | استعادة | admin |
 | `students:sibling_prices` | أسعار الإخوة | admin، registrar |
 | `students:update` | تعديل طالب | admin، registrar |
+| `students:year_rollover` | إغلاق السنة | admin، registrar |
+| `students:year_rollover_confirm` | تأكيد الإغلاق | admin |
+| `students:year_rollover_copy` | نسخ إعدادات السنة | admin |
+| `students:year_rollover_correct` | تصحيح قيد | admin |
+| `students:year_rollover_invoices` | فواتير السنة الجديدة | admin |
+| `students:year_rollover_open` | فتح سنة جديدة | admin |
+| `students:year_rollover_preview` | معاينة الإغلاق | admin، registrar |
+| `students:year_rollover_promote` | قرارات الترفيع | admin، registrar |
+| `students:year_rollover_sequence` | ترتيب الصفوف | admin |
+| `students:year_rollover_undo` | تراجع الإغلاق | admin |
 | `admin:` | لوحة Django | admin |
 

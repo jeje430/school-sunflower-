@@ -1,0 +1,27 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}معاينة الإغلاق{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <h1>معاينة الإغلاق</h1>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <ul class="parent-list">
+      <li><span>ترفيع</span><strong>{{ counts.promote }}</strong></li>
+      <li><span>إعادة</span><strong>{{ counts.repeat }}</strong></li>
+      <li><span>تخريج</span><strong>{{ counts.graduate }}</strong></li>
+      <li><span>لا يعود</span><strong>{{ counts.not_returning }}</strong></li>
+    </ul>
+    {% if draft and is_admin %}
+      <form method="post" action="{% url 'students:year_rollover_confirm' %}">
+        {% csrf_token %}
+        <label>اكتب: {{ phrase }}
+          <input name="phrase" autocomplete="off">
+        </label>
+        <button class="gold-btn" type="submit">تأكيد الإغلاق</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}
