@@ -324,8 +324,8 @@ class StaffSecurityTests(TestCase):
                 self.assertIn(f"`{namespace}:{name}`", document)
             self.client.logout()
             anonymous = self.client.get(path, **HOST)
-            if key == ("accounts", "login"):
-                self.assertEqual(anonymous.status_code, 200)
+            if key in PUBLIC:
+                self.assertEqual(anonymous.status_code, 200, path)
             else:
                 self.assertEqual(anonymous.status_code, 302, path)
                 self.assertIn("next=", anonymous.url)

@@ -1,0 +1,6 @@
+<nav class="parent-nav" aria-label="بوابة ولي الأمر">
+  <a href="{% url 'parents:home' %}">الأبناء</a>
+  <a href="{% url 'parents:fees' %}">الرسوم</a>
+  <a href="{% url 'parents:reports' %}">الكشوف</a>
+  <form method="post" action="{% url 'parents:logout' %}">{% csrf_token %}<button type="submit">خروج</button></form>
+</nav>

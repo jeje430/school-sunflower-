@@ -1,0 +1,16 @@
+from django.urls import path
+
+from . import parent_views
+
+app_name = "parents"
+
+urlpatterns = [
+    path("login/", parent_views.ParentLoginView.as_view(), name="login"),
+    path("", parent_views.parent_home, name="home"),
+    path("fees/", parent_views.parent_fees, name="fees"),
+    path("receipts/<int:pk>/", parent_views.parent_receipt, name="receipt"),
+    path("reports/", parent_views.parent_reports, name="reports"),
+    path("reports/<int:pk>/", parent_views.parent_report, name="report"),
+    path("password/", parent_views.parent_password, name="password_change"),
+    path("logout/", parent_views.parent_logout, name="logout"),
+]

@@ -92,5 +92,27 @@
         </tbody>
       </table>
     </div>
+    {% if can_add_guardian %}
+      <h2>أولياء الأمور</h2>
+      <p>واتساب العائلة للتذكير فقط، وليس للدخول. حساب ولي الأمر منفصل عن أي حساب موظف حتى لو تطابق البريد.</p>
+      <ul>
+        {% for guardian in guardians %}
+          <li>{{ guardian.full_name }} — {{ guardian.get_relation_display }} — {{ guardian.user.email }}{% if not guardian.user.is_active %} — موقوف{% endif %}</li>
+        {% empty %}
+          <li>لا يوجد ولي أمر لهذه العائلة.</li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="{% url 'accounts:guardians' %}">
+        {% csrf_token %}
+        {{ guardian_form.family_id }}
+        <label for="id_full_name">الاسم</label>
+        {{ guardian_form.full_name }}
+        <label for="id_relation">القرابة</label>
+        {{ guardian_form.relation }}
+        <label for="id_email">البريد</label>
+        {{ guardian_form.email }}
+        <button class="gold-btn" type="submit">إنشاء حساب ولي الأمر</button>
+      </form>
+    {% endif %}
   </section>
 {% endblock %}

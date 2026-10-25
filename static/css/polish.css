@@ -469,3 +469,52 @@ html:has(.page-login),
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.page-parent {
+  background: #fbf7ef;
+  color: #2b261f;
+}
+
+.parent-shell {
+  width: min(40rem, 100%);
+  margin-inline: auto;
+  padding: 1rem 1rem 2.5rem;
+  box-sizing: border-box;
+}
+
+.parent-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.parent-nav a,
+.parent-nav button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0.4rem 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.parent-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.25rem;
+}
+
+.parent-list li {
+  background: #fff;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  margin: 0.45rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  justify-content: space-between;
+}
+

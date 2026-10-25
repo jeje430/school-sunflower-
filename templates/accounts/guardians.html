@@ -1,0 +1,32 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}أولياء الأمور{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head"><h1>أولياء الأمور</h1></header>
+    <p>كل ولي أمر يرى أبناء عائلته فقط. البريد قد يتطابق مع حساب موظف، والرمز والجلسة يبقيان منفصلين.</p>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>الاسم</th><th>القرابة</th><th>العائلة</th><th>البريد</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.full_name }}</td>
+              <td>{{ row.get_relation_display }}</td>
+              <td>{{ row.family.family_name }}</td>
+              <td>{{ row.user.email }}</td>
+              <td>{% if row.user.is_active %}نشط{% else %}موقوف{% endif %}{% if row.locked_now %} — مقفل{% endif %}</td>
+              <td>
+                <form method="post" action="{% url 'accounts:guardian_reset' row.pk %}">{% csrf_token %}<button class="line-btn" type="submit">رمز جديد</button></form>
+                <form method="post" action="{% url 'accounts:guardian_toggle' row.pk %}">{% csrf_token %}<button class="line-btn" type="submit">{% if row.user.is_active %}إيقاف{% else %}تفعيل{% endif %}</button></form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="6">لا يوجد أولياء أمور. يُضاف الحساب من صفحة العائلة.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

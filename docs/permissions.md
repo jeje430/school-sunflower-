@@ -5,6 +5,7 @@
 | المسار | الشاشة | الأدوار |
 | --- | --- | --- |
 | `accounts:login` | تسجيل الدخول | عام |
+| `parents:login` | دخول ولي الأمر | عام |
 | `academics:profile` | بيانات المدرسة | admin |
 | `academics:report` | الصحف | admin |
 | `academics:settings` | الإعدادات | admin |
@@ -14,6 +15,10 @@
 | `accounts:activity_user` | نشاط موظف | admin |
 | `accounts:attendance` | الحضور | admin، registrar |
 | `accounts:end_session` | إنهاء الجلسة | admin |
+| `accounts:guardian_reset` | إصدار رمز ولي الأمر | admin |
+| `accounts:guardian_reveal` | عرض رمز ولي الأمر | admin |
+| `accounts:guardian_toggle` | إيقاف أو تفعيل ولي الأمر | admin |
+| `accounts:guardians` | أولياء الأمور | admin |
 | `accounts:logout` | خروج | admin، finance، registrar، teacher |
 | `accounts:password_change` | تغيير الرمز | admin، finance، registrar، teacher |
 | `accounts:section` | قسم قديم | admin |
@@ -41,6 +46,13 @@
 | `finance:reminder_queue` | طابور التذكير | admin، finance |
 | `finance:reminder_template` | قالب التذكير | admin |
 | `finance:reminders` | التذكير | admin، finance |
+| `parents:fees` | رسوم العائلة | guardian |
+| `parents:home` | بوابة ولي الأمر | guardian |
+| `parents:logout` | خروج ولي الأمر | guardian |
+| `parents:password_change` | تغيير رمز ولي الأمر | guardian |
+| `parents:receipt` | إيصال ولي الأمر | guardian |
+| `parents:report` | كشف ولي الأمر | guardian |
+| `parents:reports` | كشوف ولي الأمر | guardian |
 | `students:archive` | أرشفة | admin |
 | `students:create` | إضافة طالب | admin، registrar |
 | `students:delete` | حذف طالب | admin |

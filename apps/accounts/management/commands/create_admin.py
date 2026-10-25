@@ -30,7 +30,7 @@ class Command(BaseCommand):
             validate_email(email)
         except ValidationError:
             raise CommandError("البريد الإلكتروني غير صالح.")
-        if User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=email).exists():
+        if User.objects.filter(email__iexact=email).exclude(role=User.Role.GUARDIAN).exists() or User.objects.filter(username__iexact=email).exists():
             raise CommandError("هذا البريد مستخدم.")
         code = generate_access_code()
         account = User.objects.create_superuser(

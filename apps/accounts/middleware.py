@@ -1,16 +1,106 @@
 """يثبت دور المستخدم على اتصال قاعدة البيانات، ويمنع أي مسار بلا صلاحية صريحة."""
 
+import time
+
+from django.conf import settings
+from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.views import redirect_to_login
+from django.contrib.sessions.middleware import SessionMiddleware
 from django.db import connection
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve, reverse
-
 from django.utils import timezone
+from django.utils.cache import patch_vary_headers
+from django.utils.http import http_date
 
 from .access import MATRIX, PASSWORD_CHANGE, PUBLIC
 from .models import User
 from .security import session_timeout_minutes
+
+PARENT_SESSION_COOKIE = "parent_sessionid"
+
+
+class SplitSessionMiddleware(SessionMiddleware):
+    """جلسة الموظفين في sessionid، وجلسة أولياء الأمور في parent_sessionid.
+
+    الصفحة تقرأ جلستها أولًا. إن كانت فارغة وفي المتصفح جلسة الطرف الآخر فقط،
+    تُستخدم تلك الجلسة للرفض (403) دون نسخها إلى كعكة الطرف الآخر.
+    صفحات الدخول والخروج وتغيير الرمز لا تقرأ جلسة الطرف الآخر.
+    """
+
+    def process_request(self, request):
+        path = request.path_info or "/"
+        own = self._cookie_name(path)
+        request.session_cookie_name = own
+        request.session_is_fallback = False
+        primary = self.SessionStore(request.COOKIES.get(own))
+        if self._allow_fallback(path) and not primary.get(SESSION_KEY):
+            other = (
+                settings.SESSION_COOKIE_NAME
+                if own == PARENT_SESSION_COOKIE
+                else PARENT_SESSION_COOKIE
+            )
+            secondary = self.SessionStore(request.COOKIES.get(other))
+            if secondary.get(SESSION_KEY):
+                request.session = secondary
+                request.session_is_fallback = True
+                return
+        request.session = primary
+
+    def process_response(self, request, response):
+        if getattr(request, "session_is_fallback", False):
+            patch_vary_headers(response, ("Cookie",))
+            return response
+        cookie_name = getattr(request, "session_cookie_name", settings.SESSION_COOKIE_NAME)
+        try:
+            accessed = request.session.accessed
+            modified = request.session.modified
+            empty = request.session.is_empty()
+        except AttributeError:
+            return response
+        if cookie_name in request.COOKIES and empty:
+            response.delete_cookie(
+                cookie_name,
+                path=settings.SESSION_COOKIE_PATH,
+                domain=settings.SESSION_COOKIE_DOMAIN,
+                samesite=settings.SESSION_COOKIE_SAMESITE,
+            )
+            patch_vary_headers(response, ("Cookie",))
+        else:
+            if accessed:
+                patch_vary_headers(response, ("Cookie",))
+            if (modified or settings.SESSION_SAVE_EVERY_REQUEST) and not empty:
+                if request.session.get_expire_at_browser_close():
+                    max_age = None
+                    expires = None
+                else:
+                    max_age = request.session.get_expiry_age()
+                    expires = http_date(time.time() + max_age)
+                if response.status_code < 500:
+                    request.session.save()
+                    response.set_cookie(
+                        cookie_name,
+                        request.session.session_key,
+                        max_age=max_age,
+                        expires=expires,
+                        domain=settings.SESSION_COOKIE_DOMAIN,
+                        path=settings.SESSION_COOKIE_PATH,
+                        secure=settings.SESSION_COOKIE_SECURE or None,
+                        httponly=settings.SESSION_COOKIE_HTTPONLY or None,
+                        samesite=settings.SESSION_COOKIE_SAMESITE,
+                    )
+        return response
+
+    @staticmethod
+    def _cookie_name(path):
+        if path.startswith("/parents/"):
+            return PARENT_SESSION_COOKIE
+        return settings.SESSION_COOKIE_NAME
+
+    @staticmethod
+    def _allow_fallback(path):
+        return path not in {"/", "/parents/login/"}
 
 
 class DatabaseRoleMiddleware:
@@ -54,14 +144,26 @@ class AccessMiddleware:
         if key in PUBLIC:
             return self.get_response(request)
         user = request.user
-        if not user.is_authenticated:
-            return redirect_to_login(request.get_full_path(), login_url=reverse("accounts:login"))
-        if user.must_change_password and key not in PASSWORD_CHANGE:
-            return redirect("accounts:password_change")
+        parent_site = match.namespace == "parents"
+        if parent_site:
+            if not user.is_authenticated:
+                return redirect_to_login(request.get_full_path(), login_url=reverse("parents:login"))
+            if user.role != User.Role.GUARDIAN:
+                return HttpResponseForbidden("هذه الصفحة غير متاحة لهذا الحساب.")
+            if user.must_change_password and key not in {("parents", "password_change"), ("parents", "logout")}:
+                return redirect("parents:password_change")
+        else:
+            if not user.is_authenticated:
+                return redirect_to_login(request.get_full_path(), login_url=reverse("accounts:login"))
+            if user.role == User.Role.GUARDIAN:
+                return HttpResponseForbidden("هذه الصفحة غير متاحة لهذا الحساب.")
+            if user.must_change_password and key not in PASSWORD_CHANGE:
+                return redirect("accounts:password_change")
         allowed = MATRIX.get(key)
         if allowed is None or user.role not in allowed:
             return HttpResponseForbidden("هذه الصفحة غير متاحة لهذا الحساب.")
-        request.session.set_expiry(session_timeout_minutes() * 60)
+        if not getattr(request, "session_is_fallback", False):
+            request.session.set_expiry(session_timeout_minutes() * 60)
         return self.get_response(request)
 
     def _admin_site(self, request):

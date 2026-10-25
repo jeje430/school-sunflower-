@@ -82,7 +82,16 @@ def generate_access_code():
 
 
 def find_account(identifier):
-    """الدخول بالبريد فقط. اسم المستخدم ليس معرّفًا."""
+    """دخول الموظفين بالبريد. حساب ولي الأمر بالبريد نفسه لا يُفتح من هنا."""
+    return _find_email(identifier, guardian=False)
+
+
+def find_guardian(identifier):
+    """دخول ولي الأمر بالبريد. حساب الموظف بالبريد نفسه لا يُفتح من هنا."""
+    return _find_email(identifier, guardian=True)
+
+
+def _find_email(identifier, *, guardian):
     text = (identifier or "").strip()
     if "@" not in text:
         return None
@@ -90,11 +99,19 @@ def find_account(identifier):
         validate_email(text)
     except ValidationError:
         return None
-    return User.objects.filter(email__iexact=text).first()
+    rows = User.objects.filter(email__iexact=text)
+    if guardian:
+        rows = rows.filter(role=User.Role.GUARDIAN)
+    else:
+        rows = rows.exclude(role=User.Role.GUARDIAN)
+    return rows.first()
 
 
 def account_key(user):
-    return (user.email or "").casefold()
+    email = (user.email or "").casefold()
+    if getattr(user, "role", "") == User.Role.GUARDIAN:
+        return f"guardian:{email}"
+    return email
 
 
 def _row(kind, key):
@@ -139,8 +156,7 @@ def clear_lock(kind, key):
 
 
 def clear_account_lock(user):
-    if user.email:
-        clear_lock(LoginLock.Kind.ACCOUNT, user.email.casefold())
+    clear_lock(LoginLock.Kind.ACCOUNT, account_key(user))
     clear_lock(LoginLock.Kind.ACCOUNT, user.username)
 
 
@@ -172,6 +188,30 @@ class SchoolPasswordValidator:
 
     def get_help_text(self):
         return "رمز بالطول المحدد، ليس شائعًا، ولا يطابق البريد."
+
+
+def accounts_for_email(email, role=""):
+    """حسابات البريد. staff يعني كل الموظفين، واسم الدور يحدد نوعًا واحدًا."""
+    rows = User.objects.filter(email__iexact=(email or "").strip())
+    if role == "staff":
+        rows = rows.exclude(role=User.Role.GUARDIAN)
+    elif role:
+        rows = rows.filter(role=role)
+    return list(rows.order_by("id")[:3])
+
+
+def one_account(email, role=""):
+    matches = accounts_for_email(email, role)
+    if not matches:
+        raise AccountLookupError("missing")
+    if len(matches) > 1:
+        raise AccountLookupError("ambiguous")
+    return matches[0]
+
+
+class AccountLookupError(Exception):
+    def __init__(self, code):
+        self.code = code
 
 
 def default_credential_exists():

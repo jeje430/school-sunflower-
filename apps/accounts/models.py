@@ -8,6 +8,8 @@
 
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
+from django.db.models import Q
+from django.db.models.functions import Lower
 
 
 class SchoolUserManager(UserManager):
@@ -49,7 +51,7 @@ class User(AbstractUser):
     # الأدوار التي تدخل برمز البريد. المدير وولي الأمر خارج هذه القائمة عمدًا.
     OTP_ROLES = (Role.FINANCE, Role.REGISTRAR, Role.TEACHER)
 
-    email = models.EmailField("البريد الإلكتروني", unique=True)
+    email = models.EmailField("البريد الإلكتروني")
     phone = models.CharField("الهاتف", max_length=30, blank=True, default="")
     must_change_password = models.BooleanField("يلزمه تغيير الرمز عند الدخول", default=False)
     last_seen = models.DateTimeField("آخر نشاط", null=True, blank=True)
@@ -70,6 +72,18 @@ class User(AbstractUser):
         verbose_name_plural = "المستخدمون"
         indexes = [
             models.Index(fields=["role"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("email"),
+                condition=~Q(role="guardian"),
+                name="staff_email_ci_unique",
+            ),
+            models.UniqueConstraint(
+                Lower("email"),
+                condition=Q(role="guardian"),
+                name="guardian_email_ci_unique",
+            ),
         ]
 
     def __str__(self):
@@ -96,6 +110,33 @@ class User(AbstractUser):
         return self.role == self.Role.GUARDIAN
 
 
+class GuardianProfile(models.Model):
+    """ولي أمر لعائلة واحدة. الحساب منفصل عن أي حساب موظف بالبريد نفسه."""
+
+    class Relation(models.TextChoices):
+        FATHER = "father", "أب"
+        MOTHER = "mother", "أم"
+        OTHER = "other", "غير ذلك"
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="guardian_profile")
+    family = models.ForeignKey(
+        "students.Family",
+        verbose_name="العائلة",
+        on_delete=models.PROTECT,
+        related_name="guardians",
+    )
+    full_name = models.CharField("الاسم", max_length=150)
+    relation = models.CharField("القرابة", max_length=20, choices=Relation.choices)
+
+    class Meta:
+        db_table = "guardian_profiles"
+        verbose_name = "ولي أمر"
+        verbose_name_plural = "أولياء الأمور"
+
+    def __str__(self):
+        return self.full_name
+
+
 class LoginLock(models.Model):
     """عداد محاولات الدخول. ينفتح وحده بعد ربع ساعة، ويمكن للمدير أو الطرفية فكّه قبل ذلك."""
 
@@ -104,7 +145,7 @@ class LoginLock(models.Model):
         IP = "ip", "عنوان"
 
     kind = models.CharField(max_length=20, choices=Kind.choices)
-    key = models.CharField(max_length=150)
+    key = models.CharField(max_length=320)
     failures = models.PositiveIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

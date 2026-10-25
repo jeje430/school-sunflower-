@@ -160,7 +160,9 @@ class SchoolProfileTests(TestCase):
 
     def test_digits_and_midnight_overdue_follow_the_school_zone(self):
         _role("admin")
-        profile = SchoolProfile.objects.get()
+        profile = SchoolProfile.objects.first()
+        if profile is None:
+            profile = SchoolProfile.objects.create()
         profile.digits = SchoolProfile.Digits.ARABIC
         profile.date_format = SchoolProfile.DateFormat.MDY
         profile.save(update_fields=["digits", "date_format"])

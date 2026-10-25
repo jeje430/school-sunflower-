@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{{ school_name }} — دخول ولي الأمر{% endblock %}
+{% block body_class %}page-login{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}login-main{% endblock %}
+
+{% block content %}
+  <div class="login-wrap">
+    <div class="login-brand">
+      {% if school_logo_url %}<img class="login-logo" src="{{ school_logo_url }}" alt="">{% endif %}
+      <h1>{{ school_name }}</h1>
+      <p class="login-en">{{ school_name_en }}</p>
+      <p class="login-sub">بوابة ولي الأمر</p>
+    </div>
+    <form class="login-card" method="post" action="{% url 'parents:login' %}">
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+      <div class="login-fields">
+        <label for="identifier">البريد الإلكتروني</label>
+        <input id="identifier" name="identifier" type="email" autocomplete="username" required value="{{ identifier|default:'' }}">
+        <label for="code">رمز الدخول</label>
+        <input id="code" name="code" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="login-submit" type="submit">تسجيل الدخول</button>
+      <p class="login-forgot-note">رمز ولي الأمر يعطيه مدير المدرسة. حساب الموظف لا يفتح هذه البوابة.</p>
+    </form>
+  </div>
+{% endblock %}

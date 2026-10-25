@@ -2,8 +2,8 @@
 
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.accounts.models import LoginLock, User
-from apps.accounts.security import clear_account_lock, clear_lock
+from apps.accounts.models import LoginLock
+from apps.accounts.security import AccountLookupError, clear_account_lock, clear_lock, one_account
 from apps.academics.audit import write_audit
 
 
@@ -13,6 +13,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("email", nargs="?", default="")
         parser.add_argument("--ip", default="")
+        parser.add_argument("--role", default="")
 
     def handle(self, *args, **options):
         email = options["email"].strip()
@@ -20,9 +21,7 @@ class Command(BaseCommand):
         if not email and not ip:
             raise CommandError("اذكر البريد أو --ip.")
         if email:
-            account = User.objects.filter(email__iexact=email).first()
-            if account is None:
-                raise CommandError("لا يوجد حساب بهذا البريد.")
+            account = _account(email, options["role"])
             clear_account_lock(account)
             write_audit(
                 None,
@@ -42,3 +41,12 @@ class Command(BaseCommand):
                 new_value={"ip": ip, "source": "console"},
             )
             self.stdout.write(self.style.SUCCESS(f"فُك قفل العنوان {ip}."))
+
+
+def _account(email, role):
+    try:
+        return one_account(email, role)
+    except AccountLookupError as exc:
+        if exc.code == "ambiguous":
+            raise CommandError("هذا البريد لحساب موظف وولي أمر. أضف --role staff أو --role guardian.")
+        raise CommandError("لا يوجد حساب بهذا البريد.")

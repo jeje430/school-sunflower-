@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load school_format %}
+{% block title %}الرسوم — {{ school_name }}{% endblock %}
+{% block body_class %}page-parent{% endblock %}
+{% block content %}
+  <div class="parent-shell">
+    {% include "parents/nav.html" %}
+    <h1>رسوم العائلة</h1>
+    {% if overdue %}<p class="form-warning">يوجد قسط متأخر.</p>{% endif %}
+    {% if due_soon %}<p class="form-warning">قسط يستحق قريبًا.</p>{% endif %}
+    <p>المتبقي: {{ balance.remaining|school_digits }} د.ل</p>
+    <p>متأخرات سنوات سابقة: {{ balance.prior_remaining|school_digits }} د.ل</p>
+    {% if balance.next_installment %}
+      <p>القسط التالي: {{ balance.next_installment.amount|school_digits }} د.ل — {{ balance.next_installment.due_date|school_date }}</p>
+    {% else %}
+      <p>لا يوجد قسط قادم.</p>
+    {% endif %}
+    {% if pending %}<p>قيد التحصيل: {{ balance.pending_cheques|school_digits }} د.ل</p>{% endif %}
+    <h2>الأبناء</h2>
+    <ul class="parent-list">
+      {% for row in children %}
+        <li><strong>{{ row.student.full_name }}</strong> <span>المتبقي {{ row.balance.remaining|school_digits }} د.ل</span></li>
+      {% endfor %}
+    </ul>
+    <h2>سجل الدفعات</h2>
+    <ul class="parent-list">
+      {% for row in payments %}
+        <li>
+          {{ row.payment_date|school_date }} — {{ row.amount|school_digits }} د.ل — {{ row.get_method_display }} — {{ row.display_status }}
+          {% if row.method == "cheque" and row.cheque_status == "received" and row.status == "valid" %} — قيد التحصيل{% endif %}
+          {% if row.receipt %} — {{ row.receipt.receiver_name }} — <a href="{% url 'parents:receipt' row.pk %}">الإيصال {{ row.receipt.number }}</a>{% endif %}
+        </li>
+      {% empty %}
+        <li>لا دفعات.</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endblock %}

@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET
 
 from apps.academics.audit import write_audit
 from apps.academics.models import SchoolSetting
+from apps.accounts.forms import GuardianCreateForm
 from apps.accounts.models import User
 from apps.students.models import Family, Student
 from apps.students.phones import contact_choice
@@ -314,6 +315,7 @@ def family_page(request, pk):
     family = get_object_or_404(Family, pk=pk)
     balance = family_balance(family)
     payments = visible_payments(request.user).filter(family=family)
+    can_add_guardian = request.user.role == User.Role.ADMIN
     return render(
         request,
         "finance/family.html",
@@ -330,5 +332,8 @@ def family_page(request, pk):
             "cheque_hold": covered_by_pending(balance),
             "recent_contact": recently_contacted(family),
             "reminders": ReminderLog.objects.filter(family=family),
+            "can_add_guardian": can_add_guardian,
+            "guardians": family.guardians.select_related("user") if can_add_guardian else [],
+            "guardian_form": GuardianCreateForm(initial={"family_id": family.pk}) if can_add_guardian else None,
         },
     )

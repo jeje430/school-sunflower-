@@ -19,6 +19,7 @@ ACTION_LABELS = {
     "login_failure": "فشل الدخول",
     "login_locked": "أُقفل الدخول",
     "create_user": "أنشأ مستخدمًا",
+    "create_guardian": "أنشأ ولي أمر",
     "disable_user": "أوقف حسابًا",
     "enable_user": "فعّل حسابًا",
     "reset_code": "أصدر رمز دخول",

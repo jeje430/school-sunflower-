@@ -101,7 +101,13 @@ def user_reveal(request):
     return render(
         request,
         "accounts/password_reveal.html",
-        {"active": "staff", "password": password, "username": username},
+        {
+            "active": "staff",
+            "password": password,
+            "username": username,
+            "back_url": "accounts:users",
+            "back_label": "رجوع إلى المستخدمين",
+        },
     )
 
 

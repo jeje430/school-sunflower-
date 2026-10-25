@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}الأبناء — {{ school_name }}{% endblock %}
+{% block body_class %}page-parent{% endblock %}
+{% block content %}
+  <div class="parent-shell">
+    {% include "parents/nav.html" %}
+    <h1>أبناء {{ profile.full_name }}</h1>
+    {% if children %}
+      <ul class="parent-list">
+        {% for child in children %}
+          <li>
+            <strong>{{ child.full_name }}</strong>
+            <span>{% if child.school_class %}{{ child.school_class.name }}{% else %}بدون صف{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>لا يوجد أبناء نشطون على هذا الحساب.</p>
+    {% endif %}
+  </div>
+{% endblock %}

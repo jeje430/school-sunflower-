@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}كشف — {{ school_name }}{% endblock %}
+{% block body_class %}page-parent{% endblock %}
+{% block content %}
+  <div class="parent-shell">
+    {% include "parents/nav.html" %}
+    <h1>{{ report.student.full_name }}</h1>
+    <p>{% if report.student.school_class %}{{ report.student.school_class.name }} — {% endif %}{{ report.month }}/{{ report.year }}</p>
+    {% if lines %}
+      <ul class="parent-list">
+        {% for line in lines %}
+          <li>{{ line.subject }} — {{ line.score }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>لا يوجد كشف منشور بعد.</p>
+    {% endif %}
+  </div>
+{% endblock %}

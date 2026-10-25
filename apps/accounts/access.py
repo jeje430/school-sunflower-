@@ -6,6 +6,7 @@ ADMIN = User.Role.ADMIN
 FINANCE = User.Role.FINANCE
 REGISTRAR = User.Role.REGISTRAR
 TEACHER = User.Role.TEACHER
+GUARDIAN = User.Role.GUARDIAN
 STAFF = frozenset({ADMIN, FINANCE, REGISTRAR, TEACHER})
 
 # (namespace, url_name) -> roles that may open the path.
@@ -24,6 +25,10 @@ MATRIX = {
     ("accounts", "activity_user"): frozenset({ADMIN}),
     ("accounts", "end_session"): frozenset({ADMIN}),
     ("accounts", "activity_disable"): frozenset({ADMIN}),
+    ("accounts", "guardians"): frozenset({ADMIN}),
+    ("accounts", "guardian_reveal"): frozenset({ADMIN}),
+    ("accounts", "guardian_reset"): frozenset({ADMIN}),
+    ("accounts", "guardian_toggle"): frozenset({ADMIN}),
     ("students", "list"): frozenset({ADMIN, REGISTRAR}),
     ("students", "create"): frozenset({ADMIN, REGISTRAR}),
     ("students", "sibling_prices"): frozenset({ADMIN, REGISTRAR}),
@@ -54,9 +59,16 @@ MATRIX = {
     ("finance", "reminders"): frozenset({ADMIN, FINANCE}),
     ("finance", "reminder_queue"): frozenset({ADMIN, FINANCE}),
     ("finance", "reminder_template"): frozenset({ADMIN}),
+    ("parents", "home"): frozenset({GUARDIAN}),
+    ("parents", "fees"): frozenset({GUARDIAN}),
+    ("parents", "receipt"): frozenset({GUARDIAN}),
+    ("parents", "reports"): frozenset({GUARDIAN}),
+    ("parents", "report"): frozenset({GUARDIAN}),
+    ("parents", "password_change"): frozenset({GUARDIAN}),
+    ("parents", "logout"): frozenset({GUARDIAN}),
 }
 
-PUBLIC = frozenset({("accounts", "login")})
+PUBLIC = frozenset({("accounts", "login"), ("parents", "login")})
 PASSWORD_CHANGE = frozenset({("accounts", "password_change"), ("accounts", "logout")})
 
 
@@ -69,6 +81,7 @@ def matrix_document():
         "| المسار | الشاشة | الأدوار |",
         "| --- | --- | --- |",
         "| `accounts:login` | تسجيل الدخول | عام |",
+        "| `parents:login` | دخول ولي الأمر | عام |",
     ]
     labels = {
         "welcome": "اللوحة",
@@ -115,10 +128,24 @@ def matrix_document():
         "reminders": "التذكير",
         "reminder_queue": "طابور التذكير",
         "reminder_template": "قالب التذكير",
+        "guardians": "أولياء الأمور",
+        "guardian_reveal": "عرض رمز ولي الأمر",
+        "guardian_reset": "إصدار رمز ولي الأمر",
+        "guardian_toggle": "إيقاف أو تفعيل ولي الأمر",
+    }
+    parent_labels = {
+        "home": "بوابة ولي الأمر",
+        "fees": "رسوم العائلة",
+        "receipt": "إيصال ولي الأمر",
+        "reports": "كشوف ولي الأمر",
+        "report": "كشف ولي الأمر",
+        "password_change": "تغيير رمز ولي الأمر",
+        "logout": "خروج ولي الأمر",
     }
     for (namespace, name), roles in sorted(MATRIX.items()):
         shown = "، ".join(sorted(roles))
-        lines.append(f"| `{namespace}:{name}` | {labels.get(name, name)} | {shown} |")
+        label = parent_labels[name] if namespace == "parents" else labels.get(name, name)
+        lines.append(f"| `{namespace}:{name}` | {label} | {shown} |")
     lines.append("| `admin:` | لوحة Django | admin |")
     lines.append("")
     return "\n".join(lines)
