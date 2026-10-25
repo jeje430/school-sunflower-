@@ -40,6 +40,7 @@ ROLE_LABELS = {
     User.Role.FINANCE: "موظف مالي",
     User.Role.REGISTRAR: "موظف تسجيل",
     User.Role.TEACHER: "معلم",
+    User.Role.EXAMS: "منسق الامتحانات",
 }
 
 

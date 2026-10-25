@@ -23,6 +23,7 @@ STAFF_ROLES = (
     User.Role.FINANCE,
     User.Role.REGISTRAR,
     User.Role.TEACHER,
+    User.Role.EXAMS,
 )
 TIMEOUT_KEY = "session_timeout_minutes"
 

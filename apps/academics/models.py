@@ -1,6 +1,8 @@
 """صحيفة الطالب الشهرية، وتعريف السنة والصفوف والشعب. المواد يكتبها المدير."""
 
+from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 
 class MonthlyReport(models.Model):
@@ -366,3 +368,283 @@ class AttendanceTemplate(models.Model):
 
     def __str__(self):
         return "قالب الغياب"
+
+
+class Program(models.Model):
+    """منهج يعرّفه المدير، مثل الوزارة أو الدولي."""
+
+    class Direction(models.TextChoices):
+        RTL = "rtl", "من اليمين"
+        LTR = "ltr", "من اليسار"
+
+    title = models.CharField("الاسم", max_length=120)
+    direction = models.CharField("اتجاه النص", max_length=3, choices=Direction.choices, default=Direction.RTL)
+    show_total = models.BooleanField("إظهار المجموع", default=False)
+    position = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        db_table = "programs"
+        ordering = ("position", "id")
+
+    def __str__(self):
+        return self.title
+
+
+class Subject(models.Model):
+    """مادة بأي لغة. النوع رقمي أو تقدير وصفي."""
+
+    class GradingType(models.TextChoices):
+        NUMERIC = "numeric", "رقمية"
+        RATING = "rating", "تقدير وصفي"
+
+    name = models.CharField("الاسم", max_length=160)
+    is_active = models.BooleanField("مفعّلة", default=True)
+    grading_type = models.CharField("نوع التقدير", max_length=20, choices=GradingType.choices)
+
+    class Meta:
+        db_table = "subjects"
+        ordering = ("name", "id")
+
+    def __str__(self):
+        return self.name
+
+
+class RatingScale(models.Model):
+    """سلم تقدير يسمّيه المدير."""
+
+    name = models.CharField("الاسم", max_length=120)
+
+    class Meta:
+        db_table = "rating_scales"
+        ordering = ("name", "id")
+
+    def __str__(self):
+        return self.name
+
+
+class RatingLabel(models.Model):
+    """تسمية داخل السلم، وقيمتها الرقمية اختيارية."""
+
+    scale = models.ForeignKey(RatingScale, on_delete=models.CASCADE, related_name="labels")
+    text = models.CharField("التسمية", max_length=80)
+    position = models.PositiveIntegerField("الترتيب", default=0)
+    value = models.DecimalField("القيمة", max_digits=8, decimal_places=3, null=True, blank=True)
+
+    class Meta:
+        db_table = "rating_labels"
+        ordering = ("position", "id")
+        constraints = [
+            models.UniqueConstraint(fields=("scale", "position"), name="one_label_position_per_scale"),
+        ]
+
+
+class ClassProgram(models.Model):
+    """البرامج التي يتبعها الصف في سنة. قد يتبع أكثر من برنامج."""
+
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="class_programs")
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="class_programs")
+    program = models.ForeignKey(Program, on_delete=models.PROTECT, related_name="class_links")
+
+    class Meta:
+        db_table = "class_programs"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("academic_year", "school_class", "program"),
+                name="one_program_per_class_year",
+            ),
+        ]
+
+
+class ClassSubject(models.Model):
+    """مادة الصف في برنامج وسنة. الدرجة النهائية حد المادة الرقمية."""
+
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="class_subjects")
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="class_subjects")
+    program = models.ForeignKey(Program, on_delete=models.PROTECT, related_name="class_subjects")
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="class_subjects")
+    final_grade = models.DecimalField("الدرجة النهائية", max_digits=8, decimal_places=3, null=True, blank=True)
+    position = models.PositiveIntegerField("الترتيب", default=0)
+    rating_scale = models.ForeignKey(
+        RatingScale,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="class_subjects",
+    )
+
+    class Meta:
+        db_table = "class_subjects"
+        ordering = ("position", "id")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("academic_year", "school_class", "program", "subject"),
+                name="one_subject_per_class_program_year",
+            ),
+        ]
+
+
+class EvaluationItem(models.Model):
+    """بند تقويم شهري. أيام الغياب بند ثابت مفتاحه absence وعنوانه قابل للتعديل."""
+
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="evaluation_items")
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="evaluation_items")
+    name = models.CharField("الاسم", max_length=120)
+    rating_scale = models.ForeignKey(
+        RatingScale,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="evaluation_items",
+    )
+    position = models.PositiveIntegerField("الترتيب", default=0)
+    source = models.CharField("المصدر", max_length=20, blank=True)
+    show_on_report = models.BooleanField("يظهر في الصحيفة", default=True)
+
+    class Meta:
+        db_table = "evaluation_items"
+        ordering = ("position", "id")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("academic_year", "school_class", "source"),
+                condition=Q(source="absence"),
+                name="one_absence_item_per_class_year",
+            ),
+        ]
+
+
+class GradingTerm(models.Model):
+    """فصل دراسي داخل سنة. العدد من إعداد المدير."""
+
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="grading_terms")
+    name = models.CharField("الاسم", max_length=80)
+    position = models.PositiveIntegerField("الترتيب", default=0)
+
+    class Meta:
+        db_table = "grading_terms"
+        ordering = ("position", "id")
+        constraints = [
+            models.UniqueConstraint(fields=("academic_year", "name"), name="one_term_name_per_year"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class GradingMonth(models.Model):
+    """شهر تقدير تابع لفصل واحد. المغلق لا يُعدَّل قبل إعادة فتحه."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", "مفتوح"
+        CLOSED = "closed", "مغلق"
+
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="grading_months")
+    term = models.ForeignKey(GradingTerm, on_delete=models.PROTECT, related_name="months")
+    name = models.CharField("الاسم", max_length=80)
+    start_date = models.DateField("من")
+    end_date = models.DateField("إلى")
+    status = models.CharField("الحالة", max_length=10, choices=Status.choices, default=Status.OPEN)
+
+    class Meta:
+        db_table = "grading_months"
+        ordering = ("start_date", "id")
+        constraints = [
+            models.UniqueConstraint(fields=("academic_year", "name"), name="one_month_name_per_year"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Mark(models.Model):
+    """درجة طالب في مادة وشهر. لا شاشة إدخال في هذه المهمة.
+
+    entered درجة مُدخلة وتدخل في المجموع لاحقًا.
+    absent غائب.
+    exempt معفى ولا يُحسب في المجموع.
+    الصحف المنشورة لا تُعاد كتابتها من هذا الجدول.
+    """
+
+    class State(models.TextChoices):
+        ENTERED = "entered", "مُدخلة"
+        ABSENT = "absent", "غائب"
+        EXEMPT = "exempt", "معفى"
+
+    student = models.ForeignKey("students.Student", on_delete=models.PROTECT, related_name="marks")
+    class_subject = models.ForeignKey(ClassSubject, on_delete=models.PROTECT, related_name="marks")
+    month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="marks")
+    state = models.CharField("الحالة", max_length=20, choices=State.choices)
+    value = models.DecimalField("الدرجة", max_digits=8, decimal_places=3, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "marks"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("student", "class_subject", "month"),
+                name="one_mark_per_student_subject_month",
+            ),
+        ]
+
+
+class TeacherAssignment(models.Model):
+    """توزيع معلم على شعبة ومادة وبرنامج. المسودة لا تصبح سارية قبل التأكيد."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "مسودة"
+        ACTIVE = "active", "سارية"
+
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="teacher_assignments")
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="teacher_assignments")
+    section = models.ForeignKey(ClassSection, on_delete=models.PROTECT, related_name="teacher_assignments")
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="teacher_assignments")
+    program = models.ForeignKey(Program, on_delete=models.PROTECT, related_name="teacher_assignments")
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="teaching_assignments",
+    )
+    status = models.CharField("الحالة", max_length=20, choices=Status.choices, default=Status.ACTIVE)
+
+    class Meta:
+        db_table = "teacher_assignments"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("academic_year", "section", "subject", "program", "teacher", "status"),
+                name="one_assignment_state_per_teacher",
+            ),
+        ]
+
+
+class AssignmentCopyFlag(models.Model):
+    """سطر لم يُنسخ من السنة السابقة لأن المعلم متوقف أو المادة أو الشعبة غير موجودة."""
+
+    class Reason(models.TextChoices):
+        DISABLED = "disabled", "المعلم متوقف"
+        MISSING_SUBJECT = "missing_subject", "المادة ليست في الهيكل الجديد"
+        MISSING_SECTION = "missing_section", "الشعبة ليست في السنة الجديدة"
+
+    target_year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE, related_name="assignment_flags")
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="assignment_flags")
+    section_name = models.CharField("الشعبة", max_length=40)
+    subject_name = models.CharField("المادة", max_length=160)
+    program_title = models.CharField("البرنامج", max_length=120)
+    teacher_name = models.CharField("المعلم", max_length=150)
+    reason = models.CharField("السبب", max_length=30, choices=Reason.choices)
+
+    class Meta:
+        db_table = "assignment_copy_flags"
+
+
+class HomeroomTeacher(models.Model):
+    """معلم الفصل الذي سيُدخل بنود التقويم. فارغ يعني المدير أو منسق الامتحانات."""
+
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="homeroom_teachers")
+    section = models.OneToOneField(ClassSection, on_delete=models.PROTECT, related_name="homeroom")
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="homeroom_sections",
+    )
+
+    class Meta:
+        db_table = "homeroom_teachers"

@@ -1,0 +1,48 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}بنود التقويم{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>بنود التقويم</h1></header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <form method="get">
+      <label>السنة <select name="year">{% for item in years %}<option value="{{ item.pk }}" {% if year and item.pk == year.pk %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+      <label>الصف <select name="class">{% for item in classes %}<option value="{{ item.pk }}" {% if school_class and item.pk == school_class.pk %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+      <button type="submit">عرض</button>
+    </form>
+    <p>أيام الغياب بند ثابت. يمكن تغيير عنوانه أو إخفاؤه، ولا يُحذف. قيمته لاحقًا من ملخص الحضور.</p>
+    <table class="roster-table">
+      <thead><tr><th>البند</th><th>المصدر</th><th>يظهر</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="year" value="{{ year.pk }}">
+                <input type="hidden" name="class" value="{{ school_class.pk }}">
+                <input type="hidden" name="item" value="{{ row.pk }}">
+                <input name="name" value="{{ row.name }}" dir="auto">
+                <label><input type="checkbox" name="show_on_report" value="1" {% if row.show_on_report %}checked{% endif %}> يظهر</label>
+                <button type="submit">حفظ</button>
+              </form>
+            </td>
+            <td>{% if row.source == "absence" %}غياب{% else %}يدوي{% endif %}</td>
+            <td>{% if row.show_on_report %}نعم{% else %}لا{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if year and school_class %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="year" value="{{ year.pk }}">
+        <input type="hidden" name="class" value="{{ school_class.pk }}">
+        <label>بند جديد <input name="name"></label>
+        <label>السلم <select name="scale"><option value="">—</option>{% for item in scales %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}</select></label>
+        <button type="submit">إضافة</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

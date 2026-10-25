@@ -1,0 +1,24 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}صفوفي{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>صفوفي</h1></header>
+    <table class="roster-table">
+      <thead><tr><th>السنة</th><th>الشعبة</th><th>المادة</th><th>البرنامج</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.academic_year.name }}</td>
+            <td><a href="{% url 'grading:grading_my_section' row.section_id %}">{{ row.section.school_class.name }} / {{ row.section.name }}</a></td>
+            <td dir="auto">{{ row.subject.name }}</td>
+            <td dir="auto">{{ row.program.title }}</td>
+          </tr>
+        {% empty %}
+          <tr><td class="empty-row" colspan="4">لا توزيعات سارية.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

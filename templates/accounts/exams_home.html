@@ -1,0 +1,14 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}منسق الامتحانات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="panel empty-panel">
+    <h1>منسق الامتحانات</h1>
+    <p>{{ weekday }} {{ date_label }} — {{ time_label }}</p>
+    <p><a class="gold-btn" href="{% url 'grading:grading_home' %}">هيكل التقدير والشهور</a></p>
+    <p><a href="{% url 'academics:report_coverage' %}">تغطية المعلمين</a></p>
+  </section>
+{% endblock %}

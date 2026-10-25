@@ -142,6 +142,11 @@
         </form>
         <ul class="parent-list">
           <li><span>حسابات مقفلة</span><strong>{{ locked_count }}</strong> <a href="{% url 'accounts:users' %}">المستخدمون</a></li>
+          <li>
+            <span>تغطية المعلمين</span>
+            <strong>{{ coverage_gap_count }}</strong>
+            <a href="{% url 'academics:report_coverage' %}">النواقص</a>
+          </li>
           <li><span>صكوك مرتجعة</span><strong>{{ bounced_count }}</strong> <a href="{% url 'academics:report_payments' %}">السجل</a></li>
           <li>
             <span>أيام غير مقفلة</span>

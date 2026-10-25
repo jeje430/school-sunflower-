@@ -14,6 +14,7 @@ STAFF_ROLE_CHOICES = (
     (User.Role.FINANCE, "مالية"),
     (User.Role.REGISTRAR, "تسجيل"),
     (User.Role.TEACHER, "معلم"),
+    (User.Role.EXAMS, "منسق الامتحانات"),
 )
 
 

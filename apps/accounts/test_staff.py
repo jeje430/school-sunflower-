@@ -310,6 +310,7 @@ class StaffSecurityTests(TestCase):
             User.Role.FINANCE: _user("matrix-finance", User.Role.FINANCE),
             User.Role.REGISTRAR: _user("matrix-registrar", User.Role.REGISTRAR),
             User.Role.TEACHER: _user("matrix-teacher", User.Role.TEACHER),
+            User.Role.EXAMS: _user("matrix-exams", User.Role.EXAMS),
             User.Role.GUARDIAN: _user("matrix-guardian", User.Role.GUARDIAN),
         }
         seen = set()

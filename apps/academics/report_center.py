@@ -113,6 +113,7 @@ def home(request):
         links.append(("academics:report_withdrawals", "الانسحاب والنقل"))
     if role == User.Role.ADMIN:
         links.append(("accounts:activity", "نشاط الموظفين"))
+        links.append(("academics:report_coverage", "تغطية المعلمين"))
     return render(
         request,
         "reports/center.html",
@@ -455,3 +456,17 @@ def _pdf(title, headers, table):
     response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{title}.pdf"'
     return response
+
+
+def coverage_report(request):
+    from apps.academics.grading import coverage_rows
+    from apps.finance.billing import current_academic_year
+
+    year = current_academic_year()
+    headers = ["الصف", "الشعبة", "البرنامج", "المادة", "النقص"]
+    table = coverage_rows(year)
+    title = "تغطية المعلمين"
+    blocked = _export(request, title, headers, table)
+    if blocked is not None:
+        return blocked
+    return _page(request, "reports/table.html", title, headers, table, {})

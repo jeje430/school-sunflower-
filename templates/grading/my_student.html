@@ -1,0 +1,12 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}طالب{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <h1>{{ student.full_name }}</h1>
+    <p>رقم الجلوس: {{ student.seat_number }}</p>
+    <p>الصف: {{ student.school_class.name }}</p>
+    <p>الشعبة: {{ section.name }}</p>
+  </section>
+{% endblock %}

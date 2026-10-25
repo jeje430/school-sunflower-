@@ -1,0 +1,30 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}التقدير{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>هيكل التقدير</h1></header>
+    {% if term_count is None %}
+      <p class="form-warning">حدّد عدد الفصول قبل إنشاء الفصول والشهور.</p>
+    {% else %}
+      <p>عدد الفصول المحفوظ: {{ term_count }}</p>
+    {% endif %}
+    <p>نواقص التغطية في السنة الحالية: <strong>{{ gaps }}</strong>
+      <a href="{% url 'academics:report_coverage' %}">التقرير</a>
+    </p>
+    <ul class="parent-list">
+      {% if user.role == "admin" %}
+        <li><a href="{% url 'grading:grading_programs' %}">البرامج</a></li>
+        <li><a href="{% url 'grading:grading_subjects' %}">المواد</a></li>
+        <li><a href="{% url 'grading:grading_scales' %}">سلالم التقدير</a></li>
+        <li><a href="{% url 'grading:grading_evaluations' %}">بنود التقويم</a></li>
+        <li><a href="{% url 'grading:grading_assignments' %}">توزيع المعلمين</a></li>
+      {% endif %}
+      <li><a href="{% url 'grading:grading_structure' %}">هيكل الصف</a></li>
+      <li><a href="{% url 'grading:grading_terms' %}">الفصول والشهور</a></li>
+    </ul>
+  </section>
+{% endblock %}

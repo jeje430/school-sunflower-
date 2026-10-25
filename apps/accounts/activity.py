@@ -12,6 +12,7 @@ ROLE_LABELS = {
     "finance": "موظف مالي",
     "registrar": "موظف تسجيل",
     "teacher": "معلم",
+    "exams_coordinator": "منسق الامتحانات",
 }
 
 ACTION_LABELS = {
@@ -98,6 +99,21 @@ ACTION_LABELS = {
     "cancel_refund": "ألغى سند الصرف",
     "save_withdrawal_policy": "حفظ سياسة الانسحاب",
     "save_checklist": "حفظ قائمة التخليص",
+    "save_program": "حفظ برنامج",
+    "save_subject": "حفظ مادة",
+    "save_scale": "حفظ سلم تقدير",
+    "save_class_subject": "حفظ مادة الصف",
+    "copy_grading_structure": "نسخ هيكل التقدير",
+    "save_evaluation_item": "حفظ بند تقويم",
+    "save_grading_terms": "حفظ الفصول والشهور",
+    "close_grading_month": "أغلق شهر تقدير",
+    "reopen_grading_month": "أعاد فتح شهر تقدير",
+    "save_assignment": "حفظ توزيع معلم",
+    "copy_assignment_draft": "نسخ توزيعات كمسودة",
+    "confirm_assignment": "أكّد توزيعًا",
+    "confirm_assignments": "أكّد كل التوزيعات",
+    "reassign_teachers": "نقل توزيعات معلم",
+    "save_homeroom": "حفظ معلم الفصل",
 }
 
 LOGIN_ACTIONS = ("login_success", "login_failure", "login_locked")

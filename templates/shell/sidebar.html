@@ -16,6 +16,12 @@
     <a class="{% if active == 'center' %}is-active{% endif %}" href="{% url 'academics:reports_center' %}">التقارير</a>
     <a class="{% if active == 'withdrawal' %}is-active{% endif %}" href="{% url 'withdrawals:withdrawal_list' %}">الانسحاب</a>
   {% endif %}
+  {% if user.role == "admin" or user.role == "exams_coordinator" %}
+    <a class="{% if active == 'grading' %}is-active{% endif %}" href="{% url 'grading:grading_home' %}">التقدير</a>
+  {% endif %}
+  {% if user.role == "teacher" %}
+    <a class="{% if active == 'classes' %}is-active{% endif %}" href="{% url 'grading:grading_my_classes' %}">صفوفي</a>
+  {% endif %}
   {% if user.role == "admin" %}
     <a class="{% if active == 'years' %}is-active{% endif %}" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a>
     <a class="{% if active == 'reports' %}is-active{% endif %}" href="{% url 'academics:report' %}">الصحف الشهرية</a>

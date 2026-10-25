@@ -29,6 +29,7 @@ STAFF_ROLES = (
     User.Role.FINANCE,
     User.Role.REGISTRAR,
     User.Role.TEACHER,
+    User.Role.EXAMS,
 )
 
 # صفحات القائمة. العدد يُحسب من الجداول الموجودة، وما نضع أرقامًا ثابتة.
@@ -206,6 +207,12 @@ def welcome(request):
                 **finance_context(),
                 **_clock(now),
             },
+        )
+    if role == User.Role.EXAMS:
+        return render(
+            request,
+            "accounts/exams_home.html",
+            {"active": "dashboard", **_clock(now)},
         )
     if role == User.Role.REGISTRAR:
         return render(

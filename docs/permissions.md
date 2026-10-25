@@ -11,6 +11,7 @@
 | `academics:report_aging` | أعمار المتأخرات | admin، finance |
 | `academics:report_attendance` | تقرير الحضور | admin، registrar |
 | `academics:report_collections` | تقرير التحصيل | admin، finance |
+| `academics:report_coverage` | تغطية المعلمين | admin، exams_coordinator |
 | `academics:report_expenses` | تقرير المصروفات | admin، finance |
 | `academics:report_payments` | سجل الدفعات | admin، finance |
 | `academics:report_students` | تقرير الطلاب | admin، registrar |
@@ -30,15 +31,15 @@
 | `accounts:guardian_reveal` | عرض رمز ولي الأمر | admin |
 | `accounts:guardian_toggle` | إيقاف أو تفعيل ولي الأمر | admin |
 | `accounts:guardians` | أولياء الأمور | admin |
-| `accounts:logout` | خروج | admin، finance، registrar، teacher |
-| `accounts:password_change` | تغيير الرمز | admin، finance، registrar، teacher |
+| `accounts:logout` | خروج | admin، exams_coordinator، finance، registrar، teacher |
+| `accounts:password_change` | تغيير الرمز | admin، exams_coordinator، finance، registrar، teacher |
 | `accounts:section` | قسم قديم | admin |
 | `accounts:staff_toggle` | إيقاف أو تفعيل | admin |
 | `accounts:user_reset` | إصدار رمز جديد | admin |
 | `accounts:user_reveal` | عرض الرمز | admin |
 | `accounts:user_unlock` | فك القفل | admin |
 | `accounts:users` | المستخدمون | admin |
-| `accounts:welcome` | اللوحة | admin، finance، registrar، teacher |
+| `accounts:welcome` | اللوحة | admin، exams_coordinator، finance، registrar، teacher |
 | `finance:balances` | الأرصدة | admin، finance |
 | `finance:cheque_action` | حالة الصك | admin |
 | `finance:expense_approve` | اعتماد مصروف | admin |
@@ -70,6 +71,28 @@
 | `finance:treasury_pdf` | PDF الصندوق | admin، finance |
 | `finance:treasury_reopen` | إعادة فتح يوم | admin |
 | `finance:treasury_transfer` | تحويل خزينة | admin، finance |
+| `grading:grading_assignment_confirm` | تأكيد توزيع | admin |
+| `grading:grading_assignment_confirm_all` | تأكيد كل التوزيعات | admin |
+| `grading:grading_assignment_copy` | نسخ التوزيعات | admin |
+| `grading:grading_assignment_save` | حفظ توزيع | admin |
+| `grading:grading_assignments` | توزيع المعلمين | admin |
+| `grading:grading_evaluations` | بنود التقويم | admin |
+| `grading:grading_home` | التقدير | admin، exams_coordinator |
+| `grading:grading_homeroom` | معلم الفصل | admin |
+| `grading:grading_month_close` | إغلاق شهر | admin، exams_coordinator |
+| `grading:grading_month_reopen` | إعادة فتح شهر | admin، exams_coordinator |
+| `grading:grading_my_classes` | صفوفي | teacher |
+| `grading:grading_my_section` | شعبة المعلم | teacher |
+| `grading:grading_my_student` | طالب الشعبة | teacher |
+| `grading:grading_programs` | البرامج | admin |
+| `grading:grading_reassign` | نقل توزيعات معلم | admin |
+| `grading:grading_scales` | سلالم التقدير | admin |
+| `grading:grading_structure` | هيكل الصف | admin، exams_coordinator |
+| `grading:grading_structure_copy` | نسخ الهيكل | admin |
+| `grading:grading_structure_save` | حفظ مادة الصف | admin |
+| `grading:grading_subjects` | المواد | admin |
+| `grading:grading_terms` | الفصول والشهور | admin، exams_coordinator |
+| `grading:grading_terms_save` | حفظ شهر | admin |
 | `parents:attendance` | حضور الأبناء | guardian |
 | `parents:attendance_student` | حضور ابن | guardian |
 | `parents:fees` | رسوم العائلة | guardian |

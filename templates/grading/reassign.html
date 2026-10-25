@@ -1,0 +1,32 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}نقل التوزيعات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>نقل كل توزيعات معلم</h1></header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <form method="get">
+      <label>السنة <select name="year">{% for item in years %}<option value="{{ item.pk }}" {% if year and item.pk == year.pk %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+      <label>من <select name="source">{% for item in teachers %}<option value="{{ item.pk }}" {% if source and item.pk == source.pk %}selected{% endif %}>{{ item.get_full_name|default:item.username }}{% if not item.is_active %} — متوقف{% endif %}</option>{% endfor %}</select></label>
+      <label>إلى <select name="target">{% for item in teachers %}{% if item.is_active %}<option value="{{ item.pk }}" {% if target and item.pk == target.pk %}selected{% endif %}>{{ item.get_full_name|default:item.username }}</option>{% endif %}{% endfor %}</select></label>
+      <button type="submit">معاينة</button>
+    </form>
+    <ul>
+      {% for row in preview %}
+        <li>{{ row.section.name }} — {{ row.subject.name }}</li>
+      {% empty %}
+        <li>اختر المعلم لعرض توزيعاته.</li>
+      {% endfor %}
+    </ul>
+    {% if preview and target %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="year" value="{{ year.pk }}">
+        <input type="hidden" name="source" value="{{ source.pk }}">
+        <input type="hidden" name="target" value="{{ target.pk }}">
+        <button class="gold-btn" type="submit">تأكيد النقل</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

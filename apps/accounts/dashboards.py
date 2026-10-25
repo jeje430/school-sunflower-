@@ -323,7 +323,15 @@ def admin_context():
         "month_bars": _chart_months(today),
         "class_bars": _class_chart(month_summary),
         "open_withdrawals": _open_withdrawals(),
+        "coverage_gap_count": _coverage_gap_count(),
     }
+
+
+def _coverage_gap_count():
+    from apps.academics.grading import coverage_count
+    from apps.finance.billing import current_academic_year
+
+    return coverage_count(current_academic_year())
 
 
 def finance_context():

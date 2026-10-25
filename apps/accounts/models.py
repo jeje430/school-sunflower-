@@ -46,10 +46,11 @@ class User(AbstractUser):
         FINANCE = "finance", "موظف مالي"
         REGISTRAR = "registrar", "موظف تسجيل"
         TEACHER = "teacher", "معلم"
+        EXAMS = "exams_coordinator", "منسق/ة الامتحانات"
         GUARDIAN = "guardian", "ولي أمر"
 
     # الأدوار التي تدخل برمز البريد. المدير وولي الأمر خارج هذه القائمة عمدًا.
-    OTP_ROLES = (Role.FINANCE, Role.REGISTRAR, Role.TEACHER)
+    OTP_ROLES = (Role.FINANCE, Role.REGISTRAR, Role.TEACHER, Role.EXAMS)
 
     email = models.EmailField("البريد الإلكتروني")
     phone = models.CharField("الهاتف", max_length=30, blank=True, default="")
@@ -97,6 +98,7 @@ class User(AbstractUser):
             self.Role.FINANCE,
             self.Role.REGISTRAR,
             self.Role.TEACHER,
+            self.Role.EXAMS,
         )
 
     @property
