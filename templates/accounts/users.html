@@ -41,19 +41,6 @@
       <button class="line-btn" type="submit">حفظ المهلة</button>
     </form>
 
-    <form class="panel" method="post">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="code_settings">
-      <h2>رمز الدخول</h2>
-      <label for="code_length">طول الرمز</label>
-      <input class="form-control" id="code_length" name="code_length" type="number" min="6" max="32" value="{{ code_length }}">
-      <label for="require_change">
-        <input id="require_change" name="require_change" type="checkbox" value="1" {% if require_change %}checked{% endif %}>
-        طلب تغيير الرمز عند أول دخول
-      </label>
-      <button class="line-btn" type="submit">حفظ إعدادات الرمز</button>
-    </form>
-
     <div class="table-scroll">
       <table class="roster-table">
         <thead>

@@ -11,11 +11,8 @@ from apps.academics.models import SchoolSetting
 from .forms import StaffCreateForm
 from .models import User
 from .security import (
-    CODE_LENGTH_KEY,
-    REQUIRE_CHANGE_KEY,
     account_is_locked,
     clear_account_lock,
-    code_length,
     generate_access_code,
     require_code_change,
     session_timeout_minutes,
@@ -63,24 +60,6 @@ def users_page(request):
         else:
             messages.error(request, "مهلة الجلسة بين 5 و 720 دقيقة.")
         return redirect("accounts:users")
-    if request.method == "POST" and request.POST.get("action") == "code_settings":
-        raw = (request.POST.get("code_length") or "").strip()
-        if raw.isdigit() and 6 <= int(raw) <= 32:
-            SchoolSetting.objects.update_or_create(key=CODE_LENGTH_KEY, defaults={"value": str(int(raw))})
-            require = "1" if request.POST.get("require_change") == "1" else "0"
-            SchoolSetting.objects.update_or_create(key=REQUIRE_CHANGE_KEY, defaults={"value": require})
-            write_audit(
-                request.user,
-                "code_settings",
-                "school_settings",
-                CODE_LENGTH_KEY,
-                new_value={"length": int(raw), "require_change": require == "1"},
-                request=request,
-            )
-            messages.success(request, "حُفظت إعدادات الرمز.")
-        else:
-            messages.error(request, "طول الرمز بين 6 و 32.")
-        return redirect("accounts:users")
     if creating and form.is_valid():
         account, password = form.save()
         write_audit(
@@ -110,8 +89,6 @@ def users_page(request):
             "form": form,
             "accounts": accounts,
             "timeout_minutes": session_timeout_minutes(),
-            "code_length": code_length(),
-            "require_change": require_code_change(),
         },
     )
 

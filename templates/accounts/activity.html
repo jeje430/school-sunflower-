@@ -1,0 +1,127 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}نشاط الموظفين{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>نشاط الموظفين</h1>
+    </header>
+
+    <form class="panel" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="security">
+      <h2>الأمان</h2>
+      <label for="online_minutes">دقائق «متصل الآن»</label>
+      <input class="form-control" id="online_minutes" name="online_minutes" type="number" min="1" max="120" value="{{ online_minutes }}">
+      <label for="code_length">طول رمز الدخول</label>
+      <input class="form-control" id="code_length" name="code_length" type="number" min="6" max="32" value="{{ code_length }}">
+      <label for="history_days">أيام الاحتفاظ بسجل الدخول</label>
+      <input class="form-control" id="history_days" name="history_days" type="number" min="7" max="3650" value="{{ history_days }}">
+      <label for="require_change">
+        <input id="require_change" name="require_change" type="checkbox" value="1" {% if require_change %}checked{% endif %}>
+        طلب تغيير الرمز عند أول دخول
+      </label>
+      <button class="line-btn" type="submit">حفظ الأمان</button>
+    </form>
+
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th>الاسم</th>
+            <th>الدور</th>
+            <th>الحالة</th>
+            <th>الاتصال</th>
+            <th>آخر دخول</th>
+            <th>آخر نشاط</th>
+            <th>فشل خلال 24 ساعة</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for account in staff %}
+            <tr>
+              <td><a href="{% url 'accounts:activity_user' account.pk %}">{{ account.get_full_name|default:account.email }}</a></td>
+              <td>{{ account.role_label }}</td>
+              <td>{% if account.is_active %}مفعّل{% else %}موقوف{% endif %}</td>
+              <td>{% if account.online_now %}متصل الآن{% else %}غير متصل{% endif %}</td>
+              <td>{% if account.last_login %}{{ account.last_login|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+              <td>{% if account.last_seen %}{{ account.last_seen|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+              <td>{{ account.failed_24h }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <form class="roster-tools" method="get">
+      <label for="user">المستخدم</label>
+      <select class="form-control" id="user" name="user">
+        <option value="">الكل</option>
+        {% for account in users %}
+          <option value="{{ account.pk }}" {% if params.user == account.pk|stringformat:"s" %}selected{% endif %}>{{ account.email }}</option>
+        {% endfor %}
+      </select>
+      <label for="role">الدور</label>
+      <select class="form-control" id="role" name="role">
+        <option value="">الكل</option>
+        {% for key, label in roles.items %}
+          <option value="{{ key }}" {% if params.role == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <label for="action">الإجراء</label>
+      <select class="form-control" id="action" name="action">
+        <option value="">الكل</option>
+        {% for key, label in actions.items %}
+          <option value="{{ key }}" {% if params.action == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <label for="date_from">من</label>
+      <input class="form-control" id="date_from" name="date_from" type="date" value="{{ params.date_from }}">
+      <label for="date_to">إلى</label>
+      <input class="form-control" id="date_to" name="date_to" type="date" value="{{ params.date_to }}">
+      <button class="gold-btn" type="submit">تصفية</button>
+      <a class="line-btn" href="?user={{ params.user }}&role={{ params.role }}&action={{ params.action }}&date_from={{ params.date_from }}&date_to={{ params.date_to }}&export=csv">تصدير</a>
+    </form>
+
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th>الوقت</th>
+            <th>المستخدم</th>
+            <th>الدور</th>
+            <th>الإجراء</th>
+            <th>الشيء</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in feed %}
+            <tr>
+              <td>{{ item.when|date:"Y-m-d H:i" }}</td>
+              <td>{{ item.user }}</td>
+              <td>{{ item.role }}</td>
+              <td>{{ item.action }}</td>
+              <td>{{ item.obj }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5">لا توجد عمليات.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+      <p>
+        {% if page > 1 %}
+          <a href="?user={{ params.user }}&role={{ params.role }}&action={{ params.action }}&date_from={{ params.date_from }}&date_to={{ params.date_to }}&page={{ page|add:"-1" }}">السابق</a>
+        {% endif %}
+        {{ page }} / {{ pages }}
+        {% if page < pages %}
+          <a href="?user={{ params.user }}&role={{ params.role }}&action={{ params.action }}&date_from={{ params.date_from }}&date_to={{ params.date_to }}&page={{ page|add:"1" }}">التالي</a>
+        {% endif %}
+      </p>
+    {% endif %}
+  </section>
+{% endblock %}

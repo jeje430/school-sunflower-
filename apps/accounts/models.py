@@ -52,6 +52,7 @@ class User(AbstractUser):
     email = models.EmailField("البريد الإلكتروني", unique=True)
     phone = models.CharField("الهاتف", max_length=30, blank=True, default="")
     must_change_password = models.BooleanField("يلزمه تغيير الرمز عند الدخول", default=False)
+    last_seen = models.DateTimeField("آخر نشاط", null=True, blank=True)
     role = models.CharField(
         "الدور",
         max_length=20,

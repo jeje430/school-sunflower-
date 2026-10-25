@@ -256,8 +256,8 @@ class StaffSecurityTests(TestCase):
         admin = _user("keeper2", User.Role.ADMIN, is_staff=True, is_superuser=True)
         self.client.force_login(admin)
         self.client.post(
-            "/users/",
-            {"action": "code_settings", "code_length": "8", "require_change": "1"},
+            "/activity/",
+            {"action": "security", "online_minutes": "5", "code_length": "8", "history_days": "90", "require_change": "1"},
             **HOST,
         )
         self.client.post(

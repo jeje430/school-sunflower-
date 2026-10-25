@@ -1,0 +1,75 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}نشاط موظف{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>{{ account.get_full_name|default:account.email }}</h1>
+      <p>{{ role_label }}</p>
+    </header>
+    {% if account.pk != user.pk %}
+      <form method="post" action="{% url 'accounts:end_session' account.pk %}">
+        {% csrf_token %}
+        <button class="line-btn" type="submit">إنهاء الجلسة</button>
+      </form>
+      <form method="post" action="{% url 'accounts:activity_disable' account.pk %}">
+        {% csrf_token %}
+        <button class="text-action" type="submit">{% if account.is_active %}إيقاف{% else %}تفعيل{% endif %}</button>
+      </form>
+    {% endif %}
+
+    <h2>سجل الدخول</h2>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th>النتيجة</th>
+            <th>الوقت</th>
+            <th>العنوان</th>
+            <th>الجهاز</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in history %}
+            <tr>
+              <td>{% if item.ok %}نجاح{% else %}فشل{% endif %}</td>
+              <td>{{ item.when|date:"Y-m-d H:i" }}</td>
+              <td>{{ item.ip|default:"—" }}</td>
+              <td>{{ item.device|default:"—" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">لا يوجد سجل دخول.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>آخر العمليات</h2>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th>الوقت</th>
+            <th>الإجراء</th>
+            <th>الشيء</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in feed %}
+            <tr>
+              <td>{{ item.when|date:"Y-m-d H:i" }}</td>
+              <td>{{ item.action }}</td>
+              <td>{{ item.obj }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3">لا توجد عمليات.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p><a href="{% url 'accounts:activity' %}">رجوع إلى النشاط</a></p>
+  </section>
+{% endblock %}

@@ -6,6 +6,8 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve, reverse
 
+from django.utils import timezone
+
 from .access import MATRIX, PASSWORD_CHANGE, PUBLIC
 from .models import User
 from .security import session_timeout_minutes
@@ -71,4 +73,30 @@ class AccessMiddleware:
         if user.must_change_password:
             return redirect("accounts:password_change")
         request.session.set_expiry(session_timeout_minutes() * 60)
+        return self.get_response(request)
+
+
+class LastSeenMiddleware:
+    """يحدّث آخر نشاط مرة في الدقيقة على الأكثر. وقت آخر كتابة يبقى في الجلسة."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, "user", None)
+        if user is not None and getattr(user, "is_authenticated", False):
+            now = timezone.now()
+            mark = request.session.get("last_seen_mark")
+            due = True
+            if mark:
+                try:
+                    previous = timezone.datetime.fromisoformat(mark)
+                    if timezone.is_naive(previous):
+                        previous = timezone.make_aware(previous, timezone.get_current_timezone())
+                    due = (now - previous).total_seconds() >= 60
+                except (TypeError, ValueError):
+                    due = True
+            if due:
+                User.objects.filter(pk=user.pk).update(last_seen=now)
+                request.session["last_seen_mark"] = now.isoformat()
         return self.get_response(request)

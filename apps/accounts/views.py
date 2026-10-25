@@ -10,6 +10,7 @@ from django.views import View
 
 from apps.academics.audit import client_ip, write_audit
 
+from .activity import device_summary
 from .models import LoginLock, User
 from .security import (
     GENERIC_LOGIN_ERROR,
@@ -105,7 +106,7 @@ class SchoolLoginView(View):
                 "login_locked" if reason == "locked" else "login_failure",
                 "accounts_user",
                 "" if account is None else account.pk,
-                new_value={"reason": reason, "identifier": identifier},
+                new_value={"reason": reason, "identifier": identifier, "device": device_summary(request)},
                 request=request,
             )
             return render(
@@ -124,7 +125,7 @@ class SchoolLoginView(View):
             "login_success",
             "accounts_user",
             user.pk,
-            new_value={"username": user.username},
+            new_value={"email": user.email, "device": device_summary(request)},
             request=request,
         )
         if user.must_change_password:

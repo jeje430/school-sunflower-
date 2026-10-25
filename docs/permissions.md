@@ -8,13 +8,17 @@
 | `academics:report` | الصحف | admin |
 | `academics:settings` | الإعدادات | admin |
 | `academics:years` | السنوات والصفوف | admin |
+| `accounts:activity` | نشاط الموظفين | admin |
+| `accounts:activity_disable` | إيقاف من شاشة النشاط | admin |
+| `accounts:activity_user` | نشاط موظف | admin |
 | `accounts:attendance` | الحضور | admin، registrar |
+| `accounts:end_session` | إنهاء الجلسة | admin |
 | `accounts:logout` | خروج | admin، finance، registrar، teacher |
 | `accounts:password_change` | تغيير الرمز | admin، finance، registrar، teacher |
 | `accounts:section` | قسم قديم | admin |
 | `accounts:staff_toggle` | إيقاف أو تفعيل | admin |
-| `accounts:user_reset` | إعادة كلمة المرور | admin |
-| `accounts:user_reveal` | عرض كلمة المرور المؤقتة | admin |
+| `accounts:user_reset` | إصدار رمز جديد | admin |
+| `accounts:user_reveal` | عرض الرمز | admin |
 | `accounts:user_unlock` | فك القفل | admin |
 | `accounts:users` | المستخدمون | admin |
 | `accounts:welcome` | اللوحة | admin، finance، registrar، teacher |
