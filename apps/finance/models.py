@@ -321,6 +321,8 @@ class Payment(models.Model):
     cheque_number = models.CharField("رقم الصك", max_length=80, blank=True)
     cheque_bank = models.CharField("مصرف الصك", max_length=120, blank=True)
     cheque_date = models.DateField("تاريخ الصك", null=True, blank=True)
+    cleared_at = models.DateTimeField("وقت التحصيل", null=True, blank=True)
+    bounced_at = models.DateTimeField("وقت الارتجاع", null=True, blank=True)
     cheque_status = models.CharField(
         "حالة الصك",
         max_length=20,
@@ -561,3 +563,286 @@ class InstallmentReminder(models.Model):
         constraints = [
             models.UniqueConstraint(fields=("installment", "kind"), name="installment_reminder_once"),
         ]
+
+
+class ExpenseCategory(models.Model):
+    """تصنيف مصروف يعدّله المدير. المستخدم في مصروف يُعطَّل ولا يُحذف."""
+
+    name = models.CharField("الاسم", max_length=120)
+    is_active = models.BooleanField("مفعّل", default=True)
+
+    class Meta:
+        db_table = "expense_categories"
+        verbose_name = "تصنيف مصروف"
+        verbose_name_plural = "تصنيفات المصروفات"
+        ordering = ("name", "id")
+
+    def __str__(self):
+        return self.name
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("التصنيف لا يُحذف. عطّله إن لم تعد تحتاجه.")
+
+
+class Expense(models.Model):
+    """مصروف ثابت. الخطأ يُلغى بسبب، ولا يُعدَّل المبلغ ولا يُحذف الصف."""
+
+    class Method(models.TextChoices):
+        CASH = "cash", "نقدًا"
+        TRANSFER = "bank_transfer", "تحويل مصرفي"
+        CHEQUE = "cheque", "صك"
+
+    class Status(models.TextChoices):
+        VALID = "valid", "صالح"
+        PENDING = "pending_approval", "بانتظار الموافقة"
+        CANCELLED = "cancelled", "ملغى"
+
+    expense_date = models.DateField("التاريخ")
+    amount = models.DecimalField("المبلغ", max_digits=12, decimal_places=3)
+    category = models.ForeignKey(
+        ExpenseCategory,
+        verbose_name="التصنيف",
+        on_delete=models.PROTECT,
+        related_name="expenses",
+    )
+    payee = models.CharField("الجهة", max_length=200)
+    description = models.TextField("البيان")
+    method = models.CharField("الطريقة", max_length=20, choices=Method.choices)
+    reference_number = models.CharField("رقم المرجع", max_length=80, blank=True)
+    attachment = models.CharField("المرفق", max_length=80, blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="سجّله",
+        on_delete=models.PROTECT,
+        related_name="expenses_recorded",
+    )
+    status = models.CharField(
+        "الحالة",
+        max_length=20,
+        choices=Status.choices,
+        default=Status.VALID,
+    )
+    cancellation_reason = models.CharField("سبب الإلغاء", max_length=300, blank=True)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="ألغاه",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="expenses_cancelled",
+    )
+    cancelled_at = models.DateTimeField("وقت الإلغاء", null=True, blank=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="اعتمده",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="expenses_approved",
+    )
+    approved_at = models.DateTimeField("وقت الاعتماد", null=True, blank=True)
+    backdate_reason = models.CharField("سبب التاريخ القديم", max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "expenses"
+        verbose_name = "مصروف"
+        verbose_name_plural = "المصروفات"
+        ordering = ("-expense_date", "-id")
+
+    def __str__(self):
+        return f"{self.amount} {self.payee}"
+
+    def save(self, *args, transition=None, **kwargs):
+        if self.pk:
+            previous = Expense.objects.get(pk=self.pk)
+            if transition == "cancel":
+                self._reject_locked(previous)
+                if previous.status == self.Status.CANCELLED or self.status != self.Status.CANCELLED:
+                    raise ValidationError("الإلغاء مرة واحدة من حالة غير ملغاة.")
+            elif transition == "approve":
+                self._reject_locked(previous)
+                if previous.status != self.Status.PENDING or self.status != self.Status.VALID:
+                    raise ValidationError("الاعتماد من حالة بانتظار الموافقة فقط.")
+            else:
+                raise ValidationError("المصروف لا يُعدَّل. التصحيح إلغاء بسبب.")
+        super().save(*args, **kwargs)
+
+    def _reject_locked(self, previous):
+        locked = (
+            "expense_date",
+            "amount",
+            "category_id",
+            "payee",
+            "description",
+            "method",
+            "reference_number",
+            "attachment",
+            "recorded_by_id",
+            "backdate_reason",
+        )
+        for name in locked:
+            if getattr(self, name) != getattr(previous, name):
+                raise ValidationError("بيانات المصروف الأصلية ثابتة.")
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("المصروف لا يُحذف.")
+
+    @property
+    def display_status(self):
+        return self.get_status_display()
+
+
+class OpeningBalance(models.Model):
+    """رصيد افتتاحي واحد لكل حساب. التصحيح تسوية جديدة لا تعديل هذا الصف."""
+
+    class Account(models.TextChoices):
+        CASH = "cash", "الصندوق"
+        BANK = "bank", "المصرف"
+
+    account = models.CharField("الحساب", max_length=20, choices=Account.choices, unique=True)
+    amount = models.DecimalField("المبلغ", max_digits=12, decimal_places=3)
+    as_of = models.DateField("بداية اليوم")
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="سجّله",
+        on_delete=models.PROTECT,
+        related_name="opening_balances",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "treasury_openings"
+        verbose_name = "رصيد افتتاحي"
+        verbose_name_plural = "الأرصدة الافتتاحية"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("الرصيد الافتتاحي لا يُعدَّل. التصحيح تسوية جديدة.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("الرصيد الافتتاحي لا يُحذف.")
+
+
+class TreasuryAdjustment(models.Model):
+    """تسوية ثابتة بسبب. تُحسب في الملخص ولا تغيّر الرصيد الافتتاحي."""
+
+    account = models.CharField("الحساب", max_length=20, choices=OpeningBalance.Account.choices)
+    amount = models.DecimalField("المبلغ", max_digits=12, decimal_places=3)
+    adjustment_date = models.DateField("التاريخ")
+    reason = models.CharField("السبب", max_length=300)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="سجّلها",
+        on_delete=models.PROTECT,
+        related_name="treasury_adjustments",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "treasury_adjustments"
+        verbose_name = "تسوية صندوق"
+        verbose_name_plural = "تسويات الصندوق"
+        ordering = ("-adjustment_date", "-id")
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("التسوية لا تُعدَّل.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("التسوية لا تُحذف.")
+
+
+class TreasuryTransfer(models.Model):
+    """نقل بين الصندوق والمصرف. لا يُلغى؛ التصحيح نقل عكسي في يوم مفتوح."""
+
+    class Direction(models.TextChoices):
+        CASH_TO_BANK = "cash_to_bank", "من الصندوق إلى المصرف"
+        BANK_TO_CASH = "bank_to_cash", "من المصرف إلى الصندوق"
+
+    transfer_date = models.DateField("التاريخ")
+    amount = models.DecimalField("المبلغ", max_digits=12, decimal_places=3)
+    direction = models.CharField("الاتجاه", max_length=20, choices=Direction.choices)
+    note = models.CharField("ملاحظة", max_length=300, blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="سجّله",
+        on_delete=models.PROTECT,
+        related_name="treasury_transfers",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "treasury_transfers"
+        verbose_name = "تحويل خزينة"
+        verbose_name_plural = "تحويلات الخزينة"
+        ordering = ("-transfer_date", "-id")
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("التحويل لا يُعدَّل.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("التحويل لا يُحذف.")
+
+
+class DayClosing(models.Model):
+    """إقفال يوم. الصف ثابت، وإعادة الفتح سجل جديد."""
+
+    day = models.DateField("اليوم")
+    expected_cash = models.DecimalField("المتوقع", max_digits=12, decimal_places=3)
+    counted_cash = models.DecimalField("المعدود", max_digits=12, decimal_places=3)
+    difference = models.DecimalField("الفرق", max_digits=12, decimal_places=3)
+    note = models.CharField("ملاحظة", max_length=300, blank=True)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="أقفل",
+        on_delete=models.PROTECT,
+        related_name="day_closings",
+    )
+    closed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "day_closings"
+        verbose_name = "إقفال يوم"
+        verbose_name_plural = "إقفالات الأيام"
+        ordering = ("-day", "-id")
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("الإقفال لا يُعدَّل.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("الإقفال لا يُحذف.")
+
+
+class DayReopen(models.Model):
+    """إعادة فتح يوم مقفل. لا تمسح الإقفال السابق."""
+
+    day = models.DateField("اليوم")
+    reason = models.CharField("السبب", max_length=300)
+    reopened_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="أعاد الفتح",
+        on_delete=models.PROTECT,
+        related_name="day_reopens",
+    )
+    reopened_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "day_reopens"
+        verbose_name = "إعادة فتح يوم"
+        verbose_name_plural = "إعادات فتح الأيام"
+        ordering = ("-reopened_at", "-id")
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("إعادة الفتح لا تُعدَّل.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("إعادة الفتح لا تُحذف.")

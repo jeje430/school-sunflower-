@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import billing_views, payment_views, reminder_views
+from . import billing_views, expense_views, payment_views, reminder_views, treasury_views
 
 app_name = "finance"
 
@@ -23,4 +23,17 @@ urlpatterns = [
     path("reminders/", reminder_views.reminders_page, name="reminders"),
     path("reminders/queue/", reminder_views.reminder_queue, name="reminder_queue"),
     path("reminders/template/", reminder_views.reminder_template, name="reminder_template"),
+    path("expenses/", expense_views.expenses_page, name="expenses"),
+    path("expenses/categories/", expense_views.categories_page, name="expense_categories"),
+    path("expenses/<int:pk>/approve/", expense_views.expense_approve, name="expense_approve"),
+    path("expenses/<int:pk>/cancel/", expense_views.expense_cancel, name="expense_cancel"),
+    path("expenses/<int:pk>/file/", expense_views.expense_file, name="expense_file"),
+    path("treasury/", treasury_views.treasury_page, name="treasury"),
+    path("treasury/transfer/", treasury_views.treasury_transfer, name="treasury_transfer"),
+    path("treasury/opening/", treasury_views.treasury_opening, name="treasury_opening"),
+    path("treasury/adjustment/", treasury_views.treasury_adjustment, name="treasury_adjustment"),
+    path("treasury/close/", treasury_views.treasury_close, name="treasury_close"),
+    path("treasury/reopen/", treasury_views.treasury_reopen, name="treasury_reopen"),
+    path("treasury/export.csv", treasury_views.treasury_csv, name="treasury_csv"),
+    path("treasury/export.pdf", treasury_views.treasury_pdf, name="treasury_pdf"),
 ]

@@ -128,9 +128,10 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 # مجلد يجمع فيه collectstatic ملفات الواجهة عند النشر.
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# صور الطلاب ستُحفظ هنا لاحقًا. المجلد فارغ الآن.
+# الشعار العام فقط. المرفقات وصور الطلاب والختم خارج هذا المجلد.
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

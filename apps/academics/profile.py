@@ -135,7 +135,12 @@ def logo_file(profile=None):
 
 
 def stamp_file(profile=None):
+    from apps.core.storage import private_path
+
     profile = profile or get_profile()
+    private = private_path("stamps", profile.stamp)
+    if private is not None and private.is_file():
+        return private
     return image_file(profile.stamp)
 
 
@@ -156,7 +161,16 @@ def delete_stored(filename):
         path.unlink(missing_ok=True)
 
 
-def store_image(uploaded):
+def delete_stamp(filename):
+    from apps.core.storage import private_path
+
+    path = private_path("stamps", filename)
+    if path is not None and path.is_file():
+        path.unlink()
+    delete_stored(filename)
+
+
+def store_image(uploaded, *, private=False):
     """يقبل PNG أو JPG، يعيد ترميز الصورة، ويحفظها باسم عشوائي خارج مسارات التنفيذ."""
     content_type = (getattr(uploaded, "content_type", "") or "").split(";")[0].strip().lower()
     name = (getattr(uploaded, "name", "") or "").lower()
@@ -197,11 +211,15 @@ def store_image(uploaded):
         image.convert("RGB").save(output, format="JPEG", quality=85)
         extension = "jpg"
     filename = f"{secrets.token_hex(16)}.{extension}"
-    folder = Path(settings.MEDIA_ROOT) / "school"
-    folder.mkdir(parents=True, exist_ok=True)
-    target = _stored_path(filename)
+    if private:
+        from apps.core.storage import private_path
+
+        target = private_path("stamps", filename)
+    else:
+        target = _stored_path(filename)
     if target is None:
         raise ProfileError("مسار الحفظ غير مسموح.")
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(output.getvalue())
     return filename
 

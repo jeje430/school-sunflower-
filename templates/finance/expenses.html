@@ -1,0 +1,71 @@
+{% extends "app_frame.html" %}
+{% load school_format %}
+{% block frame_title %}المصروفات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>المصروفات</h1>
+      {% if can_approve %}<a class="line-btn" href="{% url 'finance:expense_categories' %}">التصنيفات</a>{% endif %}
+    </header>
+    {% include "finance/threshold_banner.html" %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="stack-form">
+      {% csrf_token %}
+      <label>التاريخ <input class="form-control" type="date" name="expense_date" required></label>
+      <label>المبلغ <input class="form-control" name="amount" inputmode="decimal" required></label>
+      <label>التصنيف
+        <select class="form-control" name="category" required>
+          <option value="">اختر</option>
+          {% for category in categories %}
+            <option value="{{ category.pk }}">{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>الجهة <input class="form-control" name="payee" required></label>
+      <label>البيان <input class="form-control" name="description" required></label>
+      <label>الطريقة
+        <select class="form-control" name="method">
+          {% for value, label in methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>رقم المرجع <input class="form-control" name="reference_number"></label>
+      <label>سبب تاريخ قديم <input class="form-control" name="backdate_reason"></label>
+      <label>مرفق <input class="form-control" type="file" name="attachment" accept="image/png,image/jpeg,application/pdf"></label>
+      <button class="gold-btn" type="submit">تسجيل المصروف</button>
+    </form>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>التاريخ</th><th>التصنيف</th><th>الجهة</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.expense_date|school_date }}</td>
+              <td>{{ row.category.name }}</td>
+              <td>{{ row.payee }}</td>
+              <td>{{ row.amount }}</td>
+              <td>{{ row.get_method_display }}</td>
+              <td>{{ row.display_status }}</td>
+              <td>
+                {% if row.attachment %}<a href="{% url 'finance:expense_file' row.pk %}">المرفق</a>{% endif %}
+                {% if can_approve and row.status == "pending_approval" %}
+                  <form method="post" action="{% url 'finance:expense_approve' row.pk %}">{% csrf_token %}<button class="line-btn" type="submit">اعتماد</button></form>
+                {% endif %}
+                {% if can_approve and row.status != "cancelled" %}
+                  <form method="post" action="{% url 'finance:expense_cancel' row.pk %}">{% csrf_token %}
+                    <input class="form-control" name="reason" placeholder="سبب الإلغاء">
+                    <button class="line-btn" type="submit">إلغاء</button>
+                  </form>
+                {% endif %}
+                {% if row.status == "cancelled" %}<span>ملغى</span>{% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7">لا توجد مصروفات.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

@@ -5,6 +5,8 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import models
 
+from apps.core.storage import private_storage
+
 
 class Family(models.Model):
     """بيانات العائلة تُكتب مرة واحدة ويشترك فيها الإخوة."""
@@ -112,7 +114,12 @@ class Student(models.Model):
         choices=Status.choices,
         default=Status.ACTIVE,
     )
-    photo = models.ImageField("صورة الطالب", upload_to="students/photos/", blank=True)
+    photo = models.ImageField(
+        "صورة الطالب",
+        upload_to="students/photos/",
+        storage=private_storage,
+        blank=True,
+    )
     # المرشد معلم مسجّل. يبقى فارغًا إذا لم يُعيَّن أحد.
     advisor = models.ForeignKey(
         settings.AUTH_USER_MODEL,

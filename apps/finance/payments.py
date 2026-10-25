@@ -157,6 +157,12 @@ def record_payment(user, family, year, amount, method, payment_date, data, reque
     problem = date_problem(user, payment_date, data.get("backdate_reason"))
     if problem:
         raise PaymentError(problem)
+    from apps.finance.treasury import DayClosed, assert_day_open
+
+    try:
+        assert_day_open(payment_date)
+    except DayClosed as exc:
+        raise PaymentError(str(exc)) from exc
     amount = _money(amount)
     extras = _method_fields(method, data)
     student_id = data.get("student_id") or None
@@ -238,6 +244,16 @@ def cancel_payment(user, payment, reason, request):
         raise PaymentError("الإلغاء يحتاج سببًا.")
     if payment.status != Payment.Status.VALID:
         raise PaymentError("هذه الدفعة ملغاة مسبقًا.")
+    from apps.finance.treasury import DayClosed, assert_day_open
+
+    try:
+        assert_day_open(payment.payment_date)
+        if payment.cleared_at:
+            from apps.finance.treasury import school_day
+
+            assert_day_open(school_day(payment.cleared_at))
+    except DayClosed as exc:
+        raise PaymentError(str(exc)) from exc
     before = {"status": payment.status, "balance": str(family_balance(payment.family).remaining)}
     _reverse_allocations(payment)
     payment.status = Payment.Status.CANCELLED
@@ -276,12 +292,24 @@ def set_cheque_status(user, payment, new_status, request):
         raise PaymentError("الصك في هذه الحالة بالفعل.")
     if payment.cheque_status == Payment.ChequeStatus.BOUNCED:
         raise PaymentError("الصك المرتجع لا يعود محصّلًا. سجّل دفعة جديدة.")
+    from apps.academics.profile import school_today
+    from apps.finance.treasury import DayClosed, assert_day_open, school_day
+
+    try:
+        assert_day_open(school_today())
+        if payment.cleared_at:
+            assert_day_open(school_day(payment.cleared_at))
+    except DayClosed as exc:
+        raise PaymentError(str(exc)) from exc
     before = {
         "cheque_status": payment.cheque_status,
         "balance": str(family_balance(payment.family).remaining),
     }
     if new_status == Payment.ChequeStatus.BOUNCED:
         _reverse_allocations(payment)
+        payment.bounced_at = timezone.now()
+    if new_status == Payment.ChequeStatus.CLEARED:
+        payment.cleared_at = timezone.now()
     payment.cheque_status = new_status
     payment.save(transition="cheque")
     after_balance = family_balance(payment.family)

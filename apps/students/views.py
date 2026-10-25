@@ -8,7 +8,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
-from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.models import User
@@ -448,3 +448,18 @@ def _export(request):
             student.get_status_display(),
         ])
     return response
+
+
+def student_photo(request, pk):
+    """صورة الطالب من المجلد الخاص. الرابط العام /media/ لا يصل إليها."""
+    student = get_object_or_404(Student, pk=pk)
+    if not student.photo:
+        raise Http404("لا توجد صورة.")
+    try:
+        handle = student.photo.open("rb")
+    except FileNotFoundError as exc:
+        raise Http404("الصورة غير موجودة.") from exc
+    content_type = "image/jpeg"
+    if student.photo.name.lower().endswith(".png"):
+        content_type = "image/png"
+    return FileResponse(handle, content_type=content_type)

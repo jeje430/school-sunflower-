@@ -1,0 +1,51 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}تصنيفات المصروف{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>تصنيفات المصروف</h1>
+      <a class="line-btn" href="{% url 'finance:expenses' %}">المصروفات</a>
+    </header>
+    {% include "finance/threshold_banner.html" %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="threshold">
+      <label>حد الموافقة {% if threshold %}(الحالي {{ threshold }}){% endif %}
+        <input class="form-control" name="threshold" inputmode="decimal" placeholder="اتركه فارغًا ليُحسب كل مصروف فورًا">
+      </label>
+      <button class="gold-btn" type="submit">حفظ الحد</button>
+    </form>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="category">
+      <label>تصنيف جديد <input class="form-control" name="name" required></label>
+      <label><input type="checkbox" name="is_active" value="1" checked> مفعّل</label>
+      <button class="line-btn" type="submit">إضافة</button>
+    </form>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>الاسم</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>{% if row.is_active %}مفعّل{% else %}موقوف{% endif %}</td>
+              <td>
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="category_id" value="{{ row.pk }}">
+                  <input class="form-control" name="name" value="{{ row.name }}">
+                  <label><input type="checkbox" name="is_active" value="1" {% if row.is_active %}checked{% endif %}> مفعّل</label>
+                  <button class="line-btn" type="submit">حفظ</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

@@ -33,6 +33,11 @@
 | `accounts:welcome` | اللوحة | admin، finance، registrar، teacher |
 | `finance:balances` | الأرصدة | admin، finance |
 | `finance:cheque_action` | حالة الصك | admin |
+| `finance:expense_approve` | اعتماد مصروف | admin |
+| `finance:expense_cancel` | إلغاء مصروف | admin |
+| `finance:expense_categories` | تصنيفات المصروف | admin |
+| `finance:expense_file` | مرفق مصروف | admin، finance |
+| `finance:expenses` | المصروفات | admin، finance |
 | `finance:family` | صفحة العائلة | admin، finance |
 | `finance:fee_items` | بنود الرسوم | admin |
 | `finance:fee_types` | أنواع الرسوم | admin |
@@ -49,6 +54,14 @@
 | `finance:reminder_queue` | طابور التذكير | admin، finance |
 | `finance:reminder_template` | قالب التذكير | admin |
 | `finance:reminders` | التذكير | admin، finance |
+| `finance:treasury` | الصندوق | admin، finance |
+| `finance:treasury_adjustment` | تسوية صندوق | admin |
+| `finance:treasury_close` | إقفال الصندوق | admin، finance |
+| `finance:treasury_csv` | تقرير الصندوق | admin، finance |
+| `finance:treasury_opening` | رصيد افتتاحي | admin |
+| `finance:treasury_pdf` | PDF الصندوق | admin، finance |
+| `finance:treasury_reopen` | إعادة فتح يوم | admin |
+| `finance:treasury_transfer` | تحويل خزينة | admin، finance |
 | `parents:attendance` | حضور الأبناء | guardian |
 | `parents:attendance_student` | حضور ابن | guardian |
 | `parents:fees` | رسوم العائلة | guardian |
@@ -63,6 +76,7 @@
 | `students:delete` | حذف طالب | admin |
 | `students:detail` | طالب | admin، registrar |
 | `students:list` | الطلاب | admin، registrar |
+| `students:photo` | صورة الطالب | admin، registrar |
 | `students:restore` | استعادة | admin |
 | `students:sibling_prices` | أسعار الإخوة | admin، registrar |
 | `students:update` | تعديل طالب | admin، registrar |

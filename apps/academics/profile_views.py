@@ -17,6 +17,7 @@ from .profile import (
     clean_zone,
     delete_stored,
     get_profile,
+    delete_stamp,
     store_image,
 )
 
@@ -77,7 +78,7 @@ def school_profile(request):
             logo = request.FILES.get("logo")
             stamp = request.FILES.get("stamp")
             logo_name = store_image(logo) if logo else row.logo
-            stamp_name = store_image(stamp) if stamp else row.stamp
+            stamp_name = store_image(stamp, private=True) if stamp else row.stamp
         except ProfileError as exc:
             error = exc.message
         else:
@@ -101,7 +102,7 @@ def school_profile(request):
             if logo and old_logo and old_logo != row.logo:
                 delete_stored(old_logo)
             if stamp and old_stamp and old_stamp != row.stamp:
-                delete_stored(old_stamp)
+                delete_stamp(old_stamp)
             _save_year(year_raw)
             write_audit(
                 request.user,

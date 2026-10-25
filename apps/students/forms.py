@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 
 from apps.accounts.models import User
 from apps.academics.models import SchoolClass
@@ -78,6 +79,21 @@ class StudentForm(forms.ModelForm):
             self.fields["use_seat_number"].initial = True
         for name, field in self.fields.items():
             field.widget.attrs.setdefault("class", "form-control")
+
+    def clean_photo(self):
+        uploaded = self.cleaned_data.get("photo")
+        if not isinstance(uploaded, UploadedFile):
+            return uploaded
+        name = (uploaded.name or "").lower()
+        raw = uploaded.read()
+        uploaded.seek(0)
+        if name.endswith(".svg") or b"<svg" in raw[:500].lower():
+            raise forms.ValidationError("صيغة SVG غير مقبولة.")
+        if not (raw.startswith(b"\x89PNG\r\n\x1a\n") or raw.startswith(b"\xff\xd8\xff")):
+            raise forms.ValidationError("يُقبل PNG و JPG فقط.")
+        if len(raw) > 2 * 1024 * 1024:
+            raise forms.ValidationError("حجم الصورة يتجاوز 2 ميغابايت.")
+        return uploaded
 
     def clean(self):
         cleaned = super().clean()

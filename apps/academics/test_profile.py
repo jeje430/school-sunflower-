@@ -105,6 +105,10 @@ class SchoolProfileTests(TestCase):
         stored = Path(settings.MEDIA_ROOT) / "school" / profile.logo
         self.assertTrue(stored.is_file())
         self.assertIn(Image.open(stored).format, {"PNG", "JPEG"})
+        stamp = Path(settings.PRIVATE_MEDIA_ROOT) / "stamps" / profile.stamp
+        self.assertTrue(stamp.is_file())
+        self.assertFalse((Path(settings.MEDIA_ROOT) / "school" / profile.stamp).exists())
+        self.assertEqual(self.client.get(f"/media/school/{profile.stamp}", **HOST).status_code, 404)
         audit = AuditLog.objects.filter(action="edit_school_profile").order_by("-id").first()
         self.assertEqual(audit.old_value["address"], "")
         self.assertEqual(audit.new_value["address"], "طرابلس")

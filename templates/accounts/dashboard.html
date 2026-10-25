@@ -14,6 +14,7 @@
     <section class="home">
       <header class="roster-head">
         <h1>لوحة المدير</h1>
+        {% if threshold_unset %}<p class="form-warning">لم يتم تحديد حد الموافقة</p>{% endif %}
         <a class="gold-btn" href="{% url 'accounts:users' %}">المستخدمون</a>
       </header>
 

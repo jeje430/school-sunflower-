@@ -205,6 +205,8 @@ def welcome(request):
                 "links": [
                     ("finance:invoices", "الرسوم"),
                     ("finance:payments", "الدفعات"),
+                    ("finance:expenses", "المصروفات"),
+                    ("finance:treasury", "الصندوق"),
                     ("finance:reminders", "التذكير"),
                 ],
                 **_clock(now),
@@ -227,9 +229,12 @@ def welcome(request):
         )
     if role != User.Role.ADMIN:
         return HttpResponseForbidden("هذه الصفحة غير متاحة لهذا الحساب.")
+    from apps.finance.treasury import threshold_unset
+
     context = {
         "active": "dashboard",
         "now": now,
+        "threshold_unset": threshold_unset(),
         **_clock(now),
         **_counts(),
     }

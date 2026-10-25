@@ -35,6 +35,9 @@
       <div><dt>هاتف الأم</dt><dd>{% if student.mother_phone %}{{ student.mother_phone }}{% else %}—{% endif %}</dd></div>
       <div><dt>العنوان</dt><dd>{{ student.address }}</dd></div>
       <div><dt>ملاحظة صحية</dt><dd>{% if student.has_health_note %}نعم{% else %}لا{% endif %}</dd></div>
+      {% if student.photo %}
+        <div><dt>الصورة</dt><dd><img src="{% url 'students:photo' student.pk %}" alt=""></dd></div>
+      {% endif %}
       {% if student.has_health_note and student.health_details %}
         <div><dt>تفاصيل الملاحظة</dt><dd>{{ student.health_details }}</dd></div>
       {% endif %}
