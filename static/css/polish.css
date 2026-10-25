@@ -542,3 +542,12 @@ html:has(.page-login),
   background: #fff;
 }
 
+.dash-chart {
+  width: 100%;
+  max-width: 36rem;
+  background: #fff;
+  border-radius: 12px;
+  padding: 0.6rem;
+  margin: 0.6rem 0 1rem;
+}
+

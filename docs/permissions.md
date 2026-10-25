@@ -8,6 +8,13 @@
 | `parents:login` | دخول ولي الأمر | عام |
 | `academics:profile` | بيانات المدرسة | admin |
 | `academics:report` | الصحف | admin |
+| `academics:report_aging` | أعمار المتأخرات | admin، finance |
+| `academics:report_attendance` | تقرير الحضور | admin، registrar |
+| `academics:report_collections` | تقرير التحصيل | admin، finance |
+| `academics:report_expenses` | تقرير المصروفات | admin، finance |
+| `academics:report_payments` | سجل الدفعات | admin، finance |
+| `academics:report_students` | تقرير الطلاب | admin، registrar |
+| `academics:reports_center` | التقارير | admin، finance، registrar |
 | `academics:settings` | الإعدادات | admin |
 | `academics:years` | السنوات والصفوف | admin |
 | `accounts:activity` | نشاط الموظفين | admin |
@@ -81,3 +88,4 @@
 | `students:sibling_prices` | أسعار الإخوة | admin، registrar |
 | `students:update` | تعديل طالب | admin، registrar |
 | `admin:` | لوحة Django | admin |
+

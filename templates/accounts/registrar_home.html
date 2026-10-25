@@ -1,0 +1,57 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}لوحة التسجيل{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>لوحة التسجيل</h1>
+      <p>{{ weekday }} {{ date_label }} — {{ time_label }}</p>
+    </header>
+    <section class="home-panel">
+      <h2>الحضور اليوم</h2>
+      {% if attendance.school_day %}
+        <p>غياب اليوم: {{ attendance.absent_count }}{% if attendance.rate is not None %} بنسبة {{ attendance.rate }}٪{% else %} —{% endif %}</p>
+        <ul class="parent-list">
+          {% for row in attendance.sections %}
+            <li>
+              <span>{{ row.class_name }} — {{ row.section_name }}</span>
+              <strong>{% if row.complete %}مكتمل{% else %}لم يكتمل{% endif %}</strong>
+            </li>
+          {% empty %}
+            <li>لا توجد شُعب فيها طلاب.</li>
+          {% endfor %}
+        </ul>
+        <h2>غياب اليوم</h2>
+        <ul class="parent-list">
+          {% for row in attendance.absences %}
+            <li>
+              <span>{{ row.name }} — {{ row.section }}</span>
+              <strong>{% if row.notified %}تم الإبلاغ{% else %}لم يُبلَّغ{% endif %}</strong>
+            </li>
+          {% empty %}
+            <li>لا غياب مسجّل اليوم.</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>اليوم ليس يوم دراسة، ولا يُسجَّل الحضور.</p>
+      {% endif %}
+    </section>
+    <section class="home-panel">
+      <h2>آخر التسجيلات</h2>
+      <ul class="parent-list">
+        {% for student in recent %}
+          <li><span>{{ student.full_name }}</span><strong>{% if student.school_class %}{{ student.school_class.name }}{% else %}—{% endif %}</strong></li>
+        {% empty %}
+          <li>لا تسجيلات بعد.</li>
+        {% endfor %}
+      </ul>
+    </section>
+    <nav class="roster-tools" aria-label="اختصارات التسجيل">
+      <a class="gold-btn" href="{% url 'students:list' %}">الطلاب</a>
+      <a class="gold-btn" href="{% url 'accounts:attendance' %}">الحضور</a>
+    </nav>
+  </section>
+{% endblock %}

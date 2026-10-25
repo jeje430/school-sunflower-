@@ -194,49 +194,47 @@ def welcome(request):
             "accounts/teacher_home.html",
             {"active": "dashboard", **_clock(now)},
         )
+    from apps.accounts.dashboards import admin_context, finance_context, registrar_context, save_attention_amount
+    from apps.finance.treasury import TreasuryError, threshold_unset
+
     if role == User.Role.FINANCE:
         return render(
             request,
-            "accounts/role_home.html",
+            "accounts/finance_home.html",
             {
                 "active": "dashboard",
-                "title": "لوحة الحسابات",
-                "lead": "الرسوم والدفعات والتذكير.",
-                "links": [
-                    ("finance:invoices", "الرسوم"),
-                    ("finance:payments", "الدفعات"),
-                    ("finance:expenses", "المصروفات"),
-                    ("finance:treasury", "الصندوق"),
-                    ("finance:reminders", "التذكير"),
-                ],
+                **finance_context(),
                 **_clock(now),
             },
         )
     if role == User.Role.REGISTRAR:
         return render(
             request,
-            "accounts/role_home.html",
+            "accounts/registrar_home.html",
             {
                 "active": "dashboard",
-                "title": "لوحة التسجيل",
-                "lead": "الطلاب والحضور.",
-                "links": [
-                    ("students:list", "الطلاب"),
-                    ("accounts:attendance", "الحضور"),
-                ],
+                **registrar_context(),
                 **_clock(now),
             },
         )
     if role != User.Role.ADMIN:
         return HttpResponseForbidden("هذه الصفحة غير متاحة لهذا الحساب.")
-    from apps.finance.treasury import threshold_unset
-
+    attention_error = ""
+    if request.method == "POST" and request.POST.get("action") == "attention":
+        try:
+            save_attention_amount(request.user, request.POST.get("amount"), request)
+        except TreasuryError as exc:
+            attention_error = exc.message
+        else:
+            return redirect("accounts:welcome")
     context = {
         "active": "dashboard",
         "now": now,
         "threshold_unset": threshold_unset(),
+        "attention_error": attention_error,
         **_clock(now),
         **_counts(),
+        **admin_context(),
     }
     return render(request, "accounts/dashboard.html", context)
 

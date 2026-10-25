@@ -1,0 +1,38 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}التحصيل{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>التحصيل</h1>
+      <a href="{% url 'academics:reports_center' %}">التقارير</a>
+    </header>
+    {% if export_message %}<p class="form-warning">{{ export_message }}</p>{% endif %}
+    <form method="get" class="roster-tools">
+      <label>من <input type="date" name="start" value="{{ start|date:'Y-m-d' }}"></label>
+      <label>إلى <input type="date" name="end" value="{{ end|date:'Y-m-d' }}"></label>
+      <button class="gold-btn" type="submit">تصفية</button>
+    </form>
+    <p>المحصّل: {{ summary.income_total }} د.ل</p>
+    <h2>حسب الصف</h2>
+    <ul class="parent-list">
+      {% for row in summary.income_by_class %}
+        <li><span>{{ row.name }}</span><strong>{{ row.total }} د.ل</strong></li>
+      {% empty %}
+        <li>لا تحصيل في الفترة.</li>
+      {% endfor %}
+    </ul>
+    <h2>حسب نوع الرسم</h2>
+    <ul class="parent-list">
+      {% for row in summary.income_by_fee_type %}
+        <li><span>{{ row.name }}</span><strong>{{ row.total }} د.ل</strong></li>
+      {% empty %}
+        <li>لا تحصيل في الفترة.</li>
+      {% endfor %}
+    </ul>
+    {% include "reports/_table.html" %}
+  </section>
+{% endblock %}

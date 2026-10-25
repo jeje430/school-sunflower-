@@ -280,6 +280,99 @@ def _one_day():
     return timedelta(days=1)
 
 
+UNALLOCATED = "غير موزّع"
+
+
+def _income_payments(start, end):
+    """نفس الدفعات التي تدخل دخل الصندوق: نقد وتحويل بتاريخهما، وصك يوم تحصيله."""
+    from apps.finance.models import Payment
+
+    rows = Payment.objects.filter(status=Payment.Status.VALID).prefetch_related(
+        "allocations__installment__invoice__student__school_class",
+        "allocations__installment__line__fee_item__fee_type",
+    )
+    dated = list(
+        rows.filter(
+            method__in=(Payment.Method.CASH, Payment.Method.TRANSFER),
+            payment_date__gte=start,
+            payment_date__lte=end,
+        )
+    )
+    for payment in rows.filter(method=Payment.Method.CHEQUE, cheque_status=Payment.ChequeStatus.CLEARED):
+        when = school_day(payment.cleared_at) if payment.cleared_at else payment.payment_date
+        if start <= when <= end:
+            dated.append(payment)
+    return dated
+
+
+def _pack_groups(bucket, loose):
+    rows = [{"name": name, "total": total} for name, total in sorted(bucket.items())]
+    if loose != ZERO:
+        rows.append({"name": UNALLOCATED, "total": loose})
+    return rows
+
+
+def _income_groups(start, end):
+    """تقسيم الدخل على الصف ونوع الرسم. غير الموزَّع، مثل رصيد العائلة الزائد، صف مستقل."""
+    by_class = {}
+    by_fee = {}
+    loose_class = ZERO
+    loose_fee = ZERO
+    for payment in _income_payments(start, end):
+        on_class = ZERO
+        on_fee = ZERO
+        for row in payment.allocations.all():
+            amount = _money(row.amount)
+            if row.is_reversal or amount == ZERO:
+                continue
+            if amount < ZERO:
+                continue
+            student = row.installment.invoice.student
+            class_name = student.school_class.name if student.school_class_id else ""
+            fee_name = ""
+            line = row.installment.line
+            if line is not None and line.fee_item_id and line.fee_item.fee_type_id:
+                fee_name = line.fee_item.fee_type.name
+            if class_name:
+                by_class[class_name] = _money(by_class.get(class_name, ZERO) + amount)
+                on_class = _money(on_class + amount)
+            if fee_name:
+                by_fee[fee_name] = _money(by_fee.get(fee_name, ZERO) + amount)
+                on_fee = _money(on_fee + amount)
+        loose_class = _money(loose_class + _money(payment.amount) - on_class)
+        loose_fee = _money(loose_fee + _money(payment.amount) - on_fee)
+    return _pack_groups(by_class, loose_class), _pack_groups(by_fee, loose_fee)
+
+
+def treasury_start_date():
+    """أقدم رصيد افتتاحي. لا نعدّ أيامًا قبله."""
+    from apps.finance.models import OpeningBalance
+
+    dates = list(OpeningBalance.objects.values_list("as_of", flat=True))
+    if not dates:
+        return None
+    return min(dates)
+
+
+def unclosed_school_days(today=None):
+    """أيام الدراسة غير المقفلة من تاريخ الافتتاح حتى أمس. None إذا لم يُحدَّد افتتاح."""
+    from datetime import timedelta
+
+    from apps.students.attendance import is_school_day
+
+    today = today or school_today()
+    start = treasury_start_date()
+    if start is None:
+        return None
+    days = []
+    cursor = start
+    while cursor < today:
+        if is_school_day(cursor) and not day_is_closed(cursor):
+            days.append(cursor)
+        cursor += timedelta(days=1)
+    return days
+
+
 def treasury_summary(period):
     """الدخل والمصروف والنتيجة ورصيدا الصندوق والمصرف حتى نهاية الفترة."""
     from apps.finance.models import Expense, Payment
@@ -324,6 +417,7 @@ def treasury_summary(period):
             ).values_list("amount", flat=True)
         )
     expense_total = by_method[Expense.Method.CASH] + by_method[Expense.Method.TRANSFER] + by_method[Expense.Method.CHEQUE]
+    income_by_class, income_by_fee_type = _income_groups(start, end)
     return {
         "start": start,
         "end": end,
@@ -333,6 +427,8 @@ def treasury_summary(period):
             "cheque": income_cheque,
         },
         "income_total": income_total,
+        "income_by_class": income_by_class,
+        "income_by_fee_type": income_by_fee_type,
         "pending_cheques": _cheque_bucket(Payment.ChequeStatus.RECEIVED, start, end),
         "bounced_cheques": _cheque_bucket(Payment.ChequeStatus.BOUNCED, start, end),
         "expenses_by_category": by_category,

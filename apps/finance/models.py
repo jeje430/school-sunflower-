@@ -226,6 +226,9 @@ class Installment(models.Model):
         verbose_name = "قسط"
         verbose_name_plural = "الأقساط"
         ordering = ("invoice", "due_date", "sequence", "id")
+        indexes = [
+            models.Index(fields=["due_date"], name="installment_due_idx"),
+        ]
 
 
 class FrozenQuerySet(models.QuerySet):
@@ -337,6 +340,9 @@ class Payment(models.Model):
         verbose_name = "دفعة"
         verbose_name_plural = "الدفعات"
         ordering = ("-payment_date", "-id")
+        indexes = [
+            models.Index(fields=["payment_date", "status"], name="payment_date_status_idx"),
+        ]
 
     def __str__(self):
         return f"{self.amount} {self.get_method_display()}"
@@ -649,6 +655,9 @@ class Expense(models.Model):
         verbose_name = "مصروف"
         verbose_name_plural = "المصروفات"
         ordering = ("-expense_date", "-id")
+        indexes = [
+            models.Index(fields=["expense_date", "status"], name="expense_date_status_idx"),
+        ]
 
     def __str__(self):
         return f"{self.amount} {self.payee}"

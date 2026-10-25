@@ -72,6 +72,8 @@ ACTION_LABELS = {
     "treasury_transfer": "حوّل بين الصندوق والمصرف",
     "close_day": "أقفل الصندوق",
     "reopen_day": "أعاد فتح يوم",
+    "overdue_attention": "عدّل حد تنبيه المتأخرات",
+    "report_export_limit": "عدّل حد تصدير التقارير",
     "add_holiday": "أضاف عطلة",
     "add_excuse_reason": "أضاف سبب عذر",
 }

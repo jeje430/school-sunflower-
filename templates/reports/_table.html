@@ -1,0 +1,34 @@
+<p>عدد الصفوف: {{ total_rows }}</p>
+<p>
+  <a href="?{{ kept }}{% if kept %}&amp;{% endif %}format=csv">تصدير</a>
+  <a href="?{{ kept }}{% if kept %}&amp;{% endif %}format=pdf">PDF</a>
+</p>
+<div class="table-scroll">
+  <table class="roster-table">
+    <thead>
+      <tr>
+        {% for head in headers %}<th>{{ head }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in page %}
+        <tr>
+          {% for cell in row %}<td>{{ cell }}</td>{% endfor %}
+        </tr>
+      {% empty %}
+        <tr><td class="empty-row" colspan="{{ headers|length }}">لا صفوف في هذه التصفية.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.has_other_pages %}
+  <nav class="roster-tools" aria-label="الصفحات">
+    {% if page.has_previous %}
+      <a href="?{{ kept }}{% if kept %}&amp;{% endif %}page={{ page.previous_page_number }}">السابق</a>
+    {% endif %}
+    <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+      <a href="?{{ kept }}{% if kept %}&amp;{% endif %}page={{ page.next_page_number }}">التالي</a>
+    {% endif %}
+  </nav>
+{% endif %}

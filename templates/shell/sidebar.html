@@ -11,6 +11,9 @@
     <a class="{% if active == 'students' %}is-active{% endif %}" href="{% url 'students:list' %}">الطلاب</a>
     <a class="{% if active == 'attendance' %}is-active{% endif %}" href="{% url 'accounts:attendance' %}">الحضور</a>
   {% endif %}
+  {% if user.role == "admin" or user.role == "finance" or user.role == "registrar" %}
+    <a class="{% if active == 'center' %}is-active{% endif %}" href="{% url 'academics:reports_center' %}">التقارير</a>
+  {% endif %}
   {% if user.role == "admin" %}
     <a class="{% if active == 'years' %}is-active{% endif %}" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a>
     <a class="{% if active == 'reports' %}is-active{% endif %}" href="{% url 'academics:report' %}">الصحف الشهرية</a>

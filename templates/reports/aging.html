@@ -1,0 +1,23 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}أعمار المتأخرات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>أعمار المتأخرات</h1>
+      <a href="{% url 'academics:reports_center' %}">التقارير</a>
+    </header>
+    {% if export_message %}<p class="form-warning">{{ export_message }}</p>{% endif %}
+    <p>الإجمالي: {{ figures.total }} د.ل</p>
+    <nav class="roster-tools">
+      <a href="{% url 'academics:report_aging' %}">الكل</a>
+      {% for key, label in bucket_labels.items %}
+        <a href="?bucket={{ key }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% include "reports/_table.html" %}
+  </section>
+{% endblock %}

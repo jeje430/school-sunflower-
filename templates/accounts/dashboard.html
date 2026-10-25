@@ -20,6 +20,58 @@
 
       <div class="home-stats">
         <article class="home-stat">
+          <span>الطلاب النشطون</span>
+          <strong>{{ active_students }}</strong>
+        </article>
+        <article class="home-stat">
+          <span>العائلات النشطة</span>
+          <strong>{{ active_families }}</strong>
+        </article>
+        <article class="home-stat">
+          <span>تسجيلات هذا الشهر</span>
+          <strong>{{ new_enrollments }}</strong>
+        </article>
+        <article class="home-stat">
+          <span>تحصيل اليوم</span>
+          <strong>{{ today_summary.income_total }} د.ل</strong>
+        </article>
+        <article class="home-stat">
+          <span>مصروف اليوم</span>
+          <strong>{{ today_summary.expense_total }} د.ل</strong>
+        </article>
+        <article class="home-stat">
+          <span>صافي اليوم</span>
+          <strong>{{ today_summary.net }} د.ل</strong>
+        </article>
+        <article class="home-stat">
+          <span>تحصيل الشهر</span>
+          <strong>{{ month_summary.income_total }} د.ل</strong>
+        </article>
+        <article class="home-stat">
+          <span>مصروف الشهر</span>
+          <strong>{{ month_summary.expense_total }} د.ل</strong>
+        </article>
+        <article class="home-stat">
+          <span>صافي الشهر</span>
+          <strong>{{ month_summary.net }} د.ل</strong>
+        </article>
+        <article class="home-stat">
+          <span>الصندوق</span>
+          <strong>{{ today_summary.cash_balance }} د.ل</strong>
+        </article>
+        <article class="home-stat">
+          <span>المصرف</span>
+          <strong>{{ today_summary.bank_balance }} د.ل</strong>
+        </article>
+        <article class="home-stat">
+          <span>المتأخرات</span>
+          <strong>{{ aging.total }} د.ل</strong>
+        </article>
+        <article class="home-stat">
+          <span>صكوك بانتظار التحصيل</span>
+          <strong>{{ pending_cheques }} د.ل</strong>
+        </article>
+        <article class="home-stat">
           <span>الطلاب</span>
           <strong>{{ student_count }}</strong>
         </article>
@@ -36,6 +88,93 @@
           <strong>{{ paper_count }}</strong>
         </article>
       </div>
+
+      <section class="home-panel">
+        <h2>أعمار المتأخرات</h2>
+        <div class="home-stats">
+          {% for row in bucket_rows %}
+            <article class="home-stat">
+              <span>{{ row.label }}</span>
+              <strong>{{ row.total }} د.ل</strong>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="home-panel">
+        <h2>حضور اليوم</h2>
+        {% if attendance.school_day %}
+          <p>الشُعب المعلَّمة {{ attendance.marked }} طالبًا، والغياب {{ attendance.absent_count }}{% if attendance.rate is not None %} بنسبة {{ attendance.rate }}٪{% else %} —{% endif %}</p>
+          <ul class="parent-list">
+            {% for row in attendance.sections %}
+              <li>
+                <span>{{ row.class_name }} — {{ row.section_name }}</span>
+                <strong>{% if row.complete %}مكتمل{% else %}غير مكتمل{% endif %} ({{ row.marked }}/{{ row.students }})</strong>
+              </li>
+            {% empty %}
+              <li>لا توجد شُعب فيها طلاب اليوم.</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>اليوم ليس يوم دراسة.</p>
+        {% endif %}
+      </section>
+
+      <section class="home-panel">
+        <h2>يحتاج انتباهًا</h2>
+        {% if attention_limit is None %}
+          <p>لم يُحدَّد حد التنبيه للمتأخرات</p>
+        {% else %}
+          <p>أسر تجاوزت {{ attention_limit }} د.ل: {{ attention_families|length }}</p>
+        {% endif %}
+        {% if attention_error %}<p class="form-warning">{{ attention_error }}</p>{% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="attention">
+          <label>حد التنبيه للمتأخرات
+            <input name="amount" inputmode="decimal" value="{% if attention_limit is not None %}{{ attention_limit }}{% endif %}">
+          </label>
+          <button class="gold-btn" type="submit">حفظ الحد</button>
+        </form>
+        <ul class="parent-list">
+          <li><span>حسابات مقفلة</span><strong>{{ locked_count }}</strong> <a href="{% url 'accounts:users' %}">المستخدمون</a></li>
+          <li><span>صكوك مرتجعة</span><strong>{{ bounced_count }}</strong> <a href="{% url 'academics:report_payments' %}">السجل</a></li>
+          <li>
+            <span>أيام غير مقفلة</span>
+            {% if unclosed_days is None %}
+              <strong>حدّد الرصيد الافتتاحي ليبدأ عدّ الأيام غير المقفلة.</strong>
+            {% else %}
+              <strong>{{ unclosed_days|length }}</strong>
+            {% endif %}
+          </li>
+          <li><span>إقفال اليوم</span><strong>{{ closing_status }}</strong></li>
+        </ul>
+      </section>
+
+      <section class="home-panel">
+        <h2>الدخل والمصروف</h2>
+        <div class="dash-chart">
+          <svg viewBox="0 0 360 150" width="100%" height="150" role="img" aria-label="الدخل والمصروف لستة أشهر">
+            {% for bar in month_bars %}
+              <rect x="{{ bar.x }}" y="{{ bar.income_y }}" width="16" height="{{ bar.income_h }}" fill="#c4a35a"></rect>
+              <rect x="{{ bar.x|add:18 }}" y="{{ bar.expense_y }}" width="16" height="{{ bar.expense_h }}" fill="#8d6e63"></rect>
+              <text x="{{ bar.x }}" y="142" font-size="9">{{ bar.label }}</text>
+            {% endfor %}
+          </svg>
+        </div>
+        <ul class="parent-list">
+          {% for bar in month_bars %}
+            <li><span>{{ bar.label }}</span><strong>{{ bar.income }} / {{ bar.expense }} د.ل</strong></li>
+          {% endfor %}
+        </ul>
+        <div class="dash-chart">
+          <svg viewBox="0 0 360 150" width="100%" height="150" role="img" aria-label="التحصيل حسب الصف">
+            {% for bar in class_bars %}
+              <rect x="{{ bar.x }}" y="{{ bar.y }}" width="28" height="{{ bar.height }}" fill="#c4a35a"></rect>
+            {% endfor %}
+          </svg>
+        </div>
+      </section>
 
       <section class="home-panel" id="accounts">
         <h2>حسابات الموظفين</h2>
@@ -88,7 +227,7 @@
         </div>
       </section>
 
-      <p class="home-note">العمليات المهمة تُسجَّل في سجل العمليات، والأرقام في البطاقات من السجل.</p>
+      <p class="home-note">الأرقام من رصيد العائلة وملخص الصندوق وملخص الحضور.</p>
     </section>
   {% endif %}
 {% endblock %}

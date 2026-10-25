@@ -1,0 +1,28 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}الحضور{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>الحضور</h1>
+      <a href="{% url 'academics:reports_center' %}">التقارير</a>
+    </header>
+    {% if export_message %}<p class="form-warning">{{ export_message }}</p>{% endif %}
+    <form method="get" class="roster-tools">
+      <label>الشهر <input name="month" value="{{ month }}" placeholder="2026-10"></label>
+      <label>الصف
+        <select name="class">
+          <option value="">الكل</option>
+          {% for item in classes %}
+            <option value="{{ item.pk }}">{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="gold-btn" type="submit">تصفية</button>
+    </form>
+    {% include "reports/_table.html" %}
+  </section>
+{% endblock %}

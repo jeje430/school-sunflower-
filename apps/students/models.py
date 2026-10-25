@@ -145,6 +145,7 @@ class Student(models.Model):
             models.Index(fields=["grade"]),
             models.Index(fields=["gender"]),
             models.Index(fields=["status"]),
+            models.Index(fields=["created_at"], name="student_created_idx"),
         ]
         constraints = [
             # نفس الاسم الرباعي مع اسم الأم لا يُسجَّل مرتين.
@@ -274,6 +275,9 @@ class AttendanceMark(models.Model):
         verbose_name_plural = "سجل الحضور"
         constraints = [
             models.UniqueConstraint(fields=("student", "day"), name="one_mark_per_student_day"),
+        ]
+        indexes = [
+            models.Index(fields=["day"], name="attendance_day_idx"),
         ]
         ordering = ("day", "student")
 
