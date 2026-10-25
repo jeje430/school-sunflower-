@@ -1,4 +1,5 @@
 {% extends "app_frame.html" %}
+{% load school_format %}
 {% block frame_title %}خطط الأقساط{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
@@ -21,7 +22,7 @@
             <thead><tr><th>الترتيب</th><th>التاريخ</th><th>النسبة</th></tr></thead>
             <tbody>
               {% for item in plan.items.all %}
-                <tr><td>{{ item.sequence }}</td><td>{{ item.due_date }}</td><td>{{ item.percentage }}</td></tr>
+                <tr><td>{{ item.sequence }}</td><td>{{ item.due_date|school_date }}</td><td>{{ item.percentage }}</td></tr>
               {% empty %}
                 <tr><td class="empty-row" colspan="3">لا أقساط في هذه الخطة بعد.</td></tr>
               {% endfor %}

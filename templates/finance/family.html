@@ -1,4 +1,5 @@
 {% extends "app_frame.html" %}
+{% load school_format %}
 {% block frame_title %}عائلة {{ family.family_name }}{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
@@ -27,7 +28,7 @@
       <p>رقم التذكير: {{ contact.label }}{% if contact.number %} — {{ contact.number }}{% endif %}{% if not contact.valid %} — غير صالح{% endif %}</p>
     {% endif %}
     {% if balance.next_installment %}
-      <p>القسط التالي: {{ balance.next_installment.student_name }} — {{ balance.next_installment.due_date }} — {{ balance.next_installment.amount }} د.ل</p>
+      <p>القسط التالي: {{ balance.next_installment.student_name }} — {{ balance.next_installment.due_date|school_date }} — {{ balance.next_installment.amount|school_digits }} د.ل</p>
     {% endif %}
     <div class="table-scroll">
       <table class="roster-table">
@@ -60,7 +61,7 @@
         <tbody>
           {% for row in reminders %}
             <tr>
-              <td>{{ row.created_at }}</td>
+              <td>{{ row.created_at|school_date }}</td>
               <td>{{ row.get_channel_display }}</td>
               <td>{{ row.remaining_amount }}</td>
               <td>{{ row.status }}</td>
@@ -79,7 +80,7 @@
         <tbody>
           {% for row in payments %}
             <tr>
-              <td>{{ row.payment_date }}</td>
+              <td>{{ row.payment_date|school_date }}</td>
               <td>{{ row.amount }}</td>
               <td>{{ row.get_method_display }}</td>
               <td>{{ row.display_status }}</td>

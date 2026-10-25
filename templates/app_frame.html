@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% block frame_title %}لوحة التحكم{% endblock %} — SunFlower School{% endblock %}
+{% block title %}{% block frame_title %}لوحة التحكم{% endblock %} — {{ school_name }}{% endblock %}
 {% block body_class %}page-app{% endblock %}
 {% block header %}{% endblock %}
 {% block footer %}{% endblock %}
@@ -13,7 +13,7 @@
       {% block sidebar %}
       <div class="side-brand">
         <strong>منظومة المدرسة</strong>
-        <span>SunFlower School</span>
+        <span>{{ school_name_en }}</span>
       </div>
       <nav class="side-nav" aria-label="أقسام المنظومة">
         <a class="{% if active == 'dashboard' %}is-active{% endif %}" href="{% url 'accounts:welcome' %}">لوحة التحكم</a>

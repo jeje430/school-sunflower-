@@ -170,6 +170,46 @@ class SchoolSetting(models.Model):
         verbose_name_plural = "الإعدادات"
 
 
+class SchoolProfile(models.Model):
+    """بيانات المدرسة الظاهرة على الإيصال والدخول. صف واحد."""
+
+    class DateFormat(models.TextChoices):
+        DMY = "dmy", "يوم/شهر/سنة"
+        MDY = "mdy", "شهر/يوم/سنة"
+
+    class Digits(models.TextChoices):
+        WESTERN = "western", "أرقام غربية"
+        ARABIC = "arabic", "أرقام عربية"
+
+    name_ar = models.CharField("الاسم بالعربية", max_length=120, default="مدرسة دوار الشمس")
+    name_en = models.CharField("الاسم بالإنجليزية", max_length=120, default="SUNFLOWER SCHOOL")
+    logo = models.CharField("ملف الشعار", max_length=80, blank=True)
+    stamp = models.CharField("ملف الختم", max_length=80, blank=True)
+    address = models.TextField("العنوان", blank=True)
+    phones = models.TextField("الهواتف", blank=True)
+    email = models.EmailField("البريد", blank=True)
+    website = models.CharField("الموقع", max_length=200, blank=True)
+    receipt_footer = models.TextField("ذيل الإيصال", blank=True)
+    timezone = models.CharField("المنطقة الزمنية", max_length=64, default="Africa/Tripoli")
+    date_format = models.CharField(
+        "صيغة التاريخ",
+        max_length=8,
+        choices=DateFormat.choices,
+        default=DateFormat.DMY,
+    )
+    digits = models.CharField(
+        "الأرقام",
+        max_length=8,
+        choices=Digits.choices,
+        default=Digits.WESTERN,
+    )
+
+    class Meta:
+        db_table = "school_profile"
+        verbose_name = "بيانات المدرسة"
+        verbose_name_plural = "بيانات المدرسة"
+
+
 class AuditLog(models.Model):
     """أثر كل تغيير على الأسعار والقواعد وتعديل سعر طالب."""
 

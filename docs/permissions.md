@@ -5,6 +5,7 @@
 | المسار | الشاشة | الأدوار |
 | --- | --- | --- |
 | `accounts:login` | تسجيل الدخول | عام |
+| `academics:profile` | بيانات المدرسة | admin |
 | `academics:report` | الصحف | admin |
 | `academics:settings` | الإعدادات | admin |
 | `academics:years` | السنوات والصفوف | admin |

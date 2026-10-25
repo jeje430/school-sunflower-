@@ -1,4 +1,5 @@
 {% extends "app_frame.html" %}
+{% load school_format %}
 {% block frame_title %}الدفعات{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
@@ -31,7 +32,7 @@
         <tbody>
           {% for row in rows %}
             <tr>
-              <td>{{ row.payment_date }}</td>
+              <td>{{ row.payment_date|school_date }}</td>
               <td><a href="{% url 'finance:family' row.family_id %}">{{ row.family.father_name }} {{ row.family.family_name }}</a></td>
               <td>{{ row.amount }}</td>
               <td>{{ row.get_method_display }}</td>

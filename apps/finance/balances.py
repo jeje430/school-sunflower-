@@ -5,9 +5,8 @@
 
 from decimal import Decimal
 
-from django.utils import timezone
-
 from apps.academics.models import SchoolSetting
+from apps.academics.profile import school_today
 
 from .models import Installment, Payment
 
@@ -385,14 +384,14 @@ def _family_state(family, today):
 
 
 def family_balance(family, today=None):
-    today = today or timezone.localdate()
+    today = today or school_today()
     if family is None:
         return _empty(today)
     return _balance_from(_family_state(family, today), today)
 
 
 def student_balance(student, today=None):
-    today = today or timezone.localdate()
+    today = today or school_today()
     if student is None:
         return _empty(today)
     if student.family_id:
@@ -413,7 +412,7 @@ def owing_ids(students, year):
         return set()
     owing = set()
     cache = {}
-    today = timezone.localdate()
+    today = school_today()
     for student in students:
         if student.family_id:
             state = cache.get(student.family_id)
@@ -430,7 +429,7 @@ def owing_ids(students, year):
 
 def open_installments(family, today=None):
     """الأقساط التي ما زال عليها مبلغ، من الأقدم، ليستخدمها توزيع الدفعة."""
-    today = today or timezone.localdate()
+    today = today or school_today()
     state = _family_state(family, today)
     rows = []
     for item in state["ordered"]:

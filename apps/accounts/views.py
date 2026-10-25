@@ -4,11 +4,11 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import redirect, render
-from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from apps.academics.audit import client_ip, write_audit
+from apps.academics.profile import apply_digits, school_now
 
 from .activity import device_summary
 from .models import LoginLock, User
@@ -158,8 +158,8 @@ def _clock(now):
     period = "صباحًا" if hour < 12 else "مساءً"
     return {
         "weekday": _WEEKDAYS[now.weekday()],
-        "date_label": f"{now.day} {_MONTHS[now.month - 1]} {now.year}",
-        "time_label": f"{shown:02d}:{now.minute:02d} {period}",
+        "date_label": apply_digits(f"{now.day} {_MONTHS[now.month - 1]} {now.year}"),
+        "time_label": apply_digits(f"{shown:02d}:{now.minute:02d} {period}"),
     }
 
 
@@ -169,7 +169,7 @@ def _counts():
 
     from apps.academics.models import MonthlyReport
 
-    now = timezone.localtime()
+    now = school_now()
     return {
         "student_count": Student.objects.count(),
         "guardian_count": User.objects.filter(role=User.Role.GUARDIAN).count(),
@@ -186,7 +186,7 @@ def _counts():
 @login_required
 def welcome(request):
     """لوحة حسب الدور. المعلم لا يرى أعداد الطلاب."""
-    now = timezone.localtime()
+    now = school_now()
     role = request.user.role
     if role == User.Role.TEACHER:
         return render(
@@ -251,7 +251,7 @@ def section(request, key):
     title = SECTIONS.get(key)
     if title is None:
         raise Http404
-    now = timezone.localtime()
+    now = school_now()
     return render(
         request,
         "accounts/dashboard.html",

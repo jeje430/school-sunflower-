@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}SunFlower School{% endblock %}
+{% block title %}{{ school_name_en }}{% endblock %}
 {% block body_class %}page-login{% endblock %}
 {% block header %}{% endblock %}
 {% block footer %}{% endblock %}
@@ -17,7 +17,7 @@
 
   <div class="login-wrap">
     <section class="login-card welcome-card">
-      <h1>SunFlower School</h1>
+      <h1>{{ school_name_en }}</h1>
       <p class="welcome-text">أهلًا {{ user.get_full_name|default:user.username }}. تم الدخول بحساب المدير.</p>
       <form method="post" action="{% url 'accounts:logout' %}">
         {% csrf_token %}

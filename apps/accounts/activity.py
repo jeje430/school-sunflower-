@@ -57,6 +57,7 @@ ACTION_LABELS = {
     "override_installment_plan": "غيّر خطة طالب",
     "reminder_template": "عدّل قالب التذكير",
     "reminder_setting": "عدّل إعداد التذكير",
+    "edit_school_profile": "عدّل بيانات المدرسة",
 }
 
 LOGIN_ACTIONS = ("login_success", "login_failure", "login_locked")
@@ -191,6 +192,7 @@ def present(row, names):
             "reminder_templates": "قالب التذكير",
             "sibling_discount_rules": "قاعدة خصم",
             "login_lock": "قفل دخول",
+            "school_profile": "بيانات المدرسة",
         }.get(row.table_name, "سجل")
     return {
         "when": row.created_at,

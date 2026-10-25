@@ -12,10 +12,7 @@
   {% block header %}
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="{% url 'accounts:login' %}">
-        <strong>{{ school_name }}</strong>
-        <span>منظومة التسيير</span>
-      </a>
+      {% include "shell/parent_header.html" %}
     </div>
   </header>
   {% endblock %}

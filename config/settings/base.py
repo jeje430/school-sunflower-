@@ -34,8 +34,8 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-# اسم يظهر في رأس الواجهة. يمكن تغييره من .env بدون تعديل الكود.
-SCHOOL_NAME = os.environ.get("SCHOOL_NAME", "مدرسة عباد الشمس").strip() or "مدرسة عباد الشمس"
+# اسم احتياطي إذا تعذّرت قراءة صف بيانات المدرسة. الشاشة هي المصدر.
+SCHOOL_NAME = os.environ.get("SCHOOL_NAME", "مدرسة دوار الشمس").strip() or "مدرسة دوار الشمس"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -58,6 +58,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.academics.middleware.SchoolTimezoneMiddleware",
     "apps.accounts.middleware.AccessMiddleware",
     "apps.accounts.middleware.LastSeenMiddleware",
     "apps.accounts.middleware.DatabaseRoleMiddleware",

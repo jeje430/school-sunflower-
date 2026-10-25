@@ -1,4 +1,5 @@
 {% extends "app_frame.html" %}
+{% load school_format %}
 
 {% block frame_title %}نشاط موظف{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
@@ -36,7 +37,7 @@
           {% for item in history %}
             <tr>
               <td>{% if item.ok %}نجاح{% else %}فشل{% endif %}</td>
-              <td>{{ item.when|date:"Y-m-d H:i" }}</td>
+              <td>{{ item.when|school_date }}</td>
               <td>{{ item.ip|default:"—" }}</td>
               <td>{{ item.device|default:"—" }}</td>
             </tr>
@@ -60,7 +61,7 @@
         <tbody>
           {% for item in feed %}
             <tr>
-              <td>{{ item.when|date:"Y-m-d H:i" }}</td>
+              <td>{{ item.when|school_date }}</td>
               <td>{{ item.action }}</td>
               <td>{{ item.obj }}</td>
             </tr>

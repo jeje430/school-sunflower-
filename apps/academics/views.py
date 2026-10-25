@@ -14,6 +14,7 @@ from apps.students.models import Student
 
 from .audit import write_audit
 from .models import AcademicYear, ClassFee, ClassSection, MonthlyReport, ReportLine, SchoolClass
+from .profile import school_now
 
 MONTHS = (
     "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -59,7 +60,7 @@ def monthly_report(request):
     if blocked:
         return blocked
 
-    today = timezone.localtime()
+    today = school_now()
     students = Student.objects.order_by("given_name", "father_name", "family_name")
     period = _parse_period(request.POST.get("period") or request.GET.get("period", ""))
     student_id = request.POST.get("student") or request.GET.get("student", "")

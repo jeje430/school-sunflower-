@@ -9,6 +9,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.academics.audit import write_audit
 from apps.academics.models import SchoolClass, SchoolSetting
+from apps.academics.profile import get_profile
 from apps.accounts.models import User
 from apps.students.models import Family
 
@@ -184,7 +185,7 @@ def reminder_template(request):
             error = "حسابك بلا بريد، لذلك لا يمكن إرسال التجربة."
         else:
             send_mail(
-                "تجربة تذكير — مدرسة عباد الشمس",
+                f"تجربة تذكير — {get_profile().name_ar}",
                 render_message(row.body, SAMPLE),
                 None,
                 [request.user.email],

@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.academics.audit import write_audit
+from apps.academics.profile import school_today
 from apps.accounts.models import User
 
 from .balances import _money, backdate_limit_days, family_balance, open_installments
@@ -34,7 +35,7 @@ def parse_amount(raw):
 
 
 def date_problem(user, payment_date, reason):
-    today = timezone.localdate()
+    today = school_today()
     if payment_date is None:
         return "اختر تاريخ الدفعة."
     if payment_date > today:

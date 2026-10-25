@@ -1,3 +1,4 @@
+{% load school_format %}
 {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
 {% if preview or credit %}
   <table class="roster-table">
@@ -7,7 +8,7 @@
         <tr>
           <td>{{ row.student_name }}</td>
           <td>{{ row.year_name }}</td>
-          <td>{{ row.due_date }}</td>
+          <td>{{ row.due_date|school_date }}</td>
           <td>{{ row.amount }}</td>
         </tr>
       {% empty %}

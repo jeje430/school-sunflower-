@@ -16,6 +16,8 @@ from django.views.decorators.http import require_POST
 from apps.academics.audit import write_audit
 from apps.academics.models import AuditLog, SchoolSetting
 
+from apps.academics.profile import format_when
+
 from .activity import (
     ACTION_LABELS,
     EXPORT_LIMIT,
@@ -185,7 +187,7 @@ def _csv(rows):
     writer.writerow(["الوقت", "المستخدم", "الدور", "الإجراء", "الشيء"])
     for item in shown:
         writer.writerow([
-            timezone.localtime(item["when"]).strftime("%Y-%m-%d %H:%M"),
+            format_when(item["when"]),
             item["user"],
             item["role"],
             item["action"],

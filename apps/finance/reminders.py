@@ -7,12 +7,12 @@ from io import BytesIO
 from urllib.parse import quote
 
 from django.core.mail import send_mail
-from django.utils import timezone
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 
 from apps.academics.models import SchoolSetting
+from apps.academics.profile import get_profile, school_today, school_zone
 from apps.students.models import Family
 from apps.students.phones import contact_choice
 
@@ -29,14 +29,17 @@ DEFAULTS = {
     "reminder_email_days_before": "3",
     "reminder_email_days_after": "1",
 }
-DEFAULT_TEMPLATE = (
-    "السلام عليكم ورحمة الله،\n"
-    "أهلاً بعائلة {family_name}،\n"
-    "نود تذكيركم بوجود قسط لم يتم تخليصه.\n"
-    "المبلغ المتبقي: {remaining_balance} د.ل\n"
-    "شاكرين لكم تعاونكم.\n"
-    "مدرسة عباد الشمس"
-)
+
+
+def default_template_body():
+    return (
+        "السلام عليكم ورحمة الله،\n"
+        "أهلاً بعائلة {family_name}،\n"
+        "نود تذكيركم بوجود قسط لم يتم تخليصه.\n"
+        "المبلغ المتبقي: {remaining_balance} د.ل\n"
+        "شاكرين لكم تعاونكم.\n"
+        f"{get_profile().name_ar}"
+    )
 SAMPLE = {
     "family_name": "سالم",
     "remaining_balance": "150.000",
@@ -75,7 +78,7 @@ def money_text(amount):
 def current_template():
     row = ReminderTemplate.objects.order_by("id").first()
     if row is None:
-        row = ReminderTemplate.objects.create(body=DEFAULT_TEMPLATE)
+        row = ReminderTemplate.objects.create(body=default_template_body())
     return row
 
 
@@ -159,12 +162,12 @@ def _last_sent(family):
 def _contacted_on(log):
     if log is None:
         return None
-    return timezone.localtime(log.created_at).date()
+    return log.created_at.astimezone(school_zone()).date()
 
 
 def reminder_rows(params, today=None):
     """عائلات رصيدها أكبر من صفر. الصك الذي يغطي المتبقي يُستبعد ما لم يُطلب إظهاره."""
-    today = today or timezone.localdate()
+    today = today or school_today()
     include_pending = params.get("include_pending") == "1"
     overdue_only = params.get("scope") == "overdue"
     class_id = (params.get("class") or "").strip()
@@ -214,7 +217,7 @@ def reminder_rows(params, today=None):
 
 
 def recently_contacted(family, today=None):
-    today = today or timezone.localdate()
+    today = today or school_today()
     contacted = _contacted_on(_last_sent(family))
     if contacted is None:
         return False
@@ -264,7 +267,7 @@ def reminders_pdf(rows):
     margin = 12 * mm
 
     def header(y):
-        draw_rtl(pdf, "تذكير الأرصدة - مدرسة عباد الشمس", width - margin, y, 14)
+        draw_rtl(pdf, f"تذكير الأرصدة - {get_profile().name_ar}", width - margin, y, 14)
         return y - 8 * mm
 
     y = header(height - margin)
@@ -295,7 +298,7 @@ def send_scheduled_emails():
     """بريد قبل الاستحقاق وبعده. لا يُرسل إذا كانت القناة مقفلة، ولا يكرر نفس القسط."""
     if reminder_setting("reminder_email_enabled") != "1":
         return 0
-    today = timezone.localdate()
+    today = school_today()
     before = today + timedelta(days=_days("reminder_email_days_before"))
     after = today - timedelta(days=_days("reminder_email_days_after"))
     sent = 0
@@ -317,7 +320,7 @@ def send_scheduled_emails():
             if InstallmentReminder.objects.filter(installment=installment, kind=kind).exists():
                 continue
             send_mail(
-                "تذكير قسط — مدرسة عباد الشمس",
+                f"تذكير قسط — {get_profile().name_ar}",
                 text,
                 None,
                 [family.parent_email],

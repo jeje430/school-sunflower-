@@ -1,4 +1,5 @@
 {% extends "app_frame.html" %}
+{% load school_format %}
 {% block frame_title %}بنود الرسوم{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
@@ -34,7 +35,7 @@
               <td>{{ item.name }}</td>
               <td>{% if item.school_class %}{{ item.school_class.name }}{% else %}—{% endif %}</td>
               <td>{{ item.amount }}</td>
-              <td>{% if item.due_date %}{{ item.due_date }}{% else %}—{% endif %}</td>
+              <td>{% if item.due_date %}{{ item.due_date|school_date }}{% else %}—{% endif %}</td>
             </tr>
           {% empty %}
             <tr><td class="empty-row" colspan="6">لا توجد بنود. السعر يُكتب هنا، لا في الكود.</td></tr>

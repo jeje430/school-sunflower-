@@ -413,6 +413,32 @@ html:has(.page-login) {
   font-size: 0.85rem;
 }
 
+.side-logo,
+.login-logo,
+.parent-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.login-logo {
+  width: 140px;
+  height: auto;
+}
+
+.parent-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.parent-header strong,
+.parent-header span {
+  display: block;
+}
+
 .side-nav {
   display: flex;
   flex-direction: column;

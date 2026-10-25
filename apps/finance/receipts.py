@@ -15,6 +15,7 @@ from bidi.algorithm import get_display
 
 from .models import Payment
 from .words import amount_in_words
+from apps.academics.profile import apply_digits, format_when, get_profile, logo_file, stamp_file
 
 FONT_NAME = "SunflowerArabic"
 _FONT_READY = False
@@ -47,7 +48,11 @@ def _ensure_font():
 
 def _letter(char):
     code = ord(char)
-    return 0x0621 <= code <= 0x0652 or 0x0671 <= code <= 0x06D3
+    return (
+        0x0621 <= code <= 0x0652
+        or 0x0660 <= code <= 0x0669
+        or 0x0671 <= code <= 0x06D3
+    )
 
 
 def _runs(text):
@@ -100,9 +105,9 @@ def receipt_payload(receipt, reprint=False):
         lines.append(
             {
                 "student": student_name,
-                "due": str(row.installment.due_date),
+                "due": format_when(row.installment.due_date),
                 "year": row.installment.invoice.academic_year.name,
-                "amount": f"{row.amount:.3f}",
+                "amount": apply_digits(f"{row.amount:.3f}"),
             }
         )
     reference = ""
@@ -115,18 +120,25 @@ def receipt_payload(receipt, reprint=False):
         and payment.cheque_status == Payment.ChequeStatus.RECEIVED
         and payment.status == Payment.Status.VALID
     )
+    profile = get_profile()
     return {
-        "school": "مدرسة عباد الشمس",
-        "number": receipt.number,
-        "date": str(payment.payment_date),
+        "school": profile.name_ar,
+        "school_en": profile.name_en,
+        "address": profile.address,
+        "phones": profile.phones,
+        "footer": profile.receipt_footer,
+        "logo": str(logo_file(profile) or ""),
+        "stamp": str(stamp_file(profile) or ""),
+        "number": apply_digits(receipt.number),
+        "date": format_when(payment.payment_date),
         "family": f"{payment.family.father_name} {payment.family.family_name}",
         "students": "، ".join(names) if names else "رصيد دائن للعائلة",
         "method": payment.get_method_display(),
         "reference": reference,
-        "amount": f"{payment.amount:.3f}",
+        "amount": apply_digits(f"{payment.amount:.3f}"),
         "words": amount_in_words(payment.amount),
         "lines": lines,
-        "balance_after": f"{receipt.balance_after:.3f}",
+        "balance_after": apply_digits(f"{receipt.balance_after:.3f}"),
         "receiver": receipt.receiver_name,
         "cancelled": payment.status == Payment.Status.CANCELLED,
         "pending": pending,
@@ -156,16 +168,41 @@ def build_receipt_pdf(payload, page="a4"):
     width, height = page_size
     margin = 14 * mm
     y = height - margin
-    draw_rtl(pdf, payload["school"], width - margin, y, 18)
-    pdf.setStrokeColorRGB(0.95, 0.76, 0)
-    pdf.setFillColorRGB(0.95, 0.76, 0)
-    pdf.circle(margin + 8 * mm, y + 2 * mm, 7 * mm, stroke=1, fill=0)
-    pdf.setFillColorRGB(0.2, 0.12, 0.05)
-    mark = get_display(arabic_reshaper.reshape("الشعار"))
-    pdf.setFont(FONT_NAME, 8)
-    pdf.drawCentredString(margin + 8 * mm, y, mark)
-    y -= 8 * mm
+    logo = payload.get("logo") or ""
+    logo_size = 26 * mm
+    if logo and Path(logo).is_file():
+        try:
+            pdf.drawImage(
+                logo,
+                width - margin - logo_size,
+                y - logo_size + 4 * mm,
+                width=logo_size,
+                height=logo_size,
+                mask="auto",
+                preserveAspectRatio=True,
+            )
+        except OSError:
+            logo = ""
+    else:
+        logo = ""
+    name_right = width - margin - (logo_size + 3 * mm if logo else 0)
     pdf.setFillColorRGB(0, 0, 0)
+    draw_rtl(pdf, payload["school"], name_right, y, 16)
+    y -= 6 * mm
+    if payload.get("school_en"):
+        draw_rtl(pdf, payload["school_en"], name_right, y, 11)
+        y -= 5 * mm
+    if logo:
+        y = min(y, height - margin - logo_size - 2 * mm)
+    for part in (payload.get("address") or "").splitlines():
+        if part.strip():
+            draw_rtl(pdf, part.strip(), width - margin, y, 10)
+            y -= 5 * mm
+    for part in (payload.get("phones") or "").splitlines():
+        if part.strip():
+            draw_rtl(pdf, part.strip(), width - margin, y, 10)
+            y -= 5 * mm
+    y -= 3 * mm
     stamps = ["إيصال دفع"]
     if payload.get("reprint"):
         stamps.append("نسخة")
@@ -214,6 +251,22 @@ def build_receipt_pdf(payload, page="a4"):
         y -= 6 * mm
     if payload.get("cancelled"):
         draw_rtl(pdf, "ملغى", width - margin, y, 12)
+    stamp = payload.get("stamp") or ""
+    if stamp and Path(stamp).is_file():
+        try:
+            pdf.drawImage(
+                stamp,
+                margin,
+                margin,
+                width=22 * mm,
+                height=16 * mm,
+                mask="auto",
+                preserveAspectRatio=True,
+            )
+        except OSError:
+            pass
+    if payload.get("footer"):
+        draw_rtl(pdf, payload["footer"], width - margin, margin + 6 * mm, 9)
     pdf.showPage()
     pdf.save()
     return buffer.getvalue()
@@ -230,11 +283,20 @@ def render_payment_pdf(receipt, page="a4"):
 
 
 def write_sample(path, page="a4"):
-    """عينة بلا قاعدة بيانات، للتحقق البصري من اتصال الحروف."""
+    """عينة للتحقق البصري. الاسم والشعار من بيانات المدرسة، بلا أرقام مخزّنة."""
+    from apps.academics.profile import NAME_AR, NAME_EN, bundled_logo
+
+    logo = bundled_logo()
     payload = {
-        "school": "مدرسة عباد الشمس",
+        "school": NAME_AR,
+        "school_en": NAME_EN,
+        "address": "طرابلس",
+        "phones": "0910000000",
+        "footer": "شكرًا لكم",
+        "logo": str(logo or ""),
+        "stamp": "",
         "number": "SS-2026-000123",
-        "date": "2026-10-25",
+        "date": "25/10/2026",
         "family": "أحمد سالم",
         "students": "يوسف أحمد علي سالم، مريم أحمد علي سالم",
         "method": "نقدًا",
@@ -242,8 +304,8 @@ def write_sample(path, page="a4"):
         "amount": "1200.250",
         "words": amount_in_words("1200.250"),
         "lines": [
-            {"student": "يوسف أحمد علي سالم", "year": "2025-2026", "due": "2025-11-01", "amount": "400.000"},
-            {"student": "مريم أحمد علي سالم", "year": "2026-2027", "due": "2026-12-01", "amount": "800.250"},
+            {"student": "يوسف أحمد علي سالم", "year": "2025-2026", "due": "01/11/2025", "amount": "400.000"},
+            {"student": "مريم أحمد علي سالم", "year": "2026-2027", "due": "01/12/2026", "amount": "800.250"},
         ],
         "balance_after": "350.000",
         "receiver": "فاطمة المختار",
