@@ -1,10 +1,12 @@
 """حسابات الموظفين: القفل لا يُغلق المدرسة، والصلاحيات مرفوضة ما لم تُذكر."""
 
+import ast
 from datetime import timedelta
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+from django.conf import global_settings
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -338,3 +340,50 @@ class StaffSecurityTests(TestCase):
                     self.assertNotEqual(response.status_code, 403, f"{role} {path}")
                 else:
                     self.assertEqual(response.status_code, 403, f"{role} {path}")
+
+    def test_password_hasher_is_strong_outside_the_test_run(self):
+        self.assertEqual(settings.PASSWORD_HASHERS[0], "django.contrib.auth.hashers.MD5PasswordHasher")
+        strong = ("PBKDF2", "Argon2", "BCrypt")
+        self.assertTrue(any(part in global_settings.PASSWORD_HASHERS[0] for part in strong))
+        root = Path(settings.BASE_DIR)
+        for name in ("base.py", "production.py", "development.py"):
+            tree = ast.parse((root / "config" / "settings" / name).read_text(encoding="utf-8"))
+            for node, stack in _hasher_assignments(tree):
+                first = _first_hasher(node)
+                if _under_test_guard(stack):
+                    continue
+                self.assertTrue(any(part in first for part in strong), f"{name} uses {first}")
+
+
+def _hasher_assignments(node, stack=()):
+    if isinstance(node, ast.Assign):
+        for target in node.targets:
+            if isinstance(target, ast.Name) and target.id == "PASSWORD_HASHERS":
+                yield node, stack
+    for child in ast.iter_child_nodes(node):
+        yield from _hasher_assignments(child, stack + (node,))
+
+
+def _first_hasher(node):
+    if not isinstance(node.value, ast.List) or not node.value.elts:
+        return ""
+    item = node.value.elts[0]
+    if isinstance(item, ast.Constant) and isinstance(item.value, str):
+        return item.value
+    return ""
+
+
+def _under_test_guard(stack):
+    for parent in stack:
+        test = getattr(parent, "test", None)
+        if not isinstance(parent, ast.If) or not isinstance(test, ast.Compare):
+            continue
+        if len(test.ops) != 1 or not isinstance(test.ops[0], ast.In):
+            continue
+        left = test.left
+        right = test.comparators[0] if test.comparators else None
+        if not isinstance(left, ast.Constant) or left.value != "test":
+            continue
+        if isinstance(right, ast.Attribute) and right.attr == "argv" and isinstance(right.value, ast.Name) and right.value.id == "sys":
+            return True
+    return False
