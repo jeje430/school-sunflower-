@@ -24,35 +24,65 @@
           {{ form.full_name }}
           {{ form.full_name.errors }}
         </div>
-        <div class="staff-field staff-field-wide">
-          <span class="field-label">الأدوار</span>
-          {{ form.roles.errors }}
-          <div class="role-choices">
-            {% for value, label in form.fields.roles.choices %}
-              <label class="role-choice">
-                <input type="checkbox" name="roles" value="{{ value }}">
-                {{ label }}
-              </label>
-            {% endfor %}
-          </div>
-          <label class="role-choice role-director">
-            <input type="checkbox" name="director" value="1">
-            المدير — صلاحيات كاملة، ولا يُجمع مع الأدوار الأخرى
-          </label>
+        <div class="staff-field">
+          <label for="{{ form.phone.id_for_label }}">رقم الهاتف</label>
+          {{ form.phone }}
+          {{ form.phone.errors }}
         </div>
         <div class="staff-field">
           <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
           {{ form.email }}
           {{ form.email.errors }}
         </div>
-        <div class="staff-field">
-          <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
-          {{ form.phone }}
-          {{ form.phone.errors }}
-        </div>
       </div>
+      <fieldset class="role-block">
+        <legend>الأدوار والصلاحيات (يمكن اختيار أكثر من دور)</legend>
+        {{ form.roles.errors }}
+        <div class="role-cards">
+          <label class="role-card">
+            <input type="checkbox" name="roles" value="registrar">
+            <span>
+              <strong>موظف تسجيل وحضور</strong>
+              <small>إدارة ملفات الطلاب، الحضور والغياب، وإفادات القيد</small>
+            </span>
+          </label>
+          <label class="role-card">
+            <input type="checkbox" name="roles" value="finance">
+            <span>
+              <strong>موظف مالية</strong>
+              <small>تحصيل الرسوم، سندات القبض، ومراسلات الواتساب</small>
+            </span>
+          </label>
+          <label class="role-card">
+            <input type="checkbox" name="roles" value="teacher">
+            <span>
+              <strong>معلم</strong>
+              <small>رصد الدرجات للمواد والصفوف المكلف بها</small>
+            </span>
+          </label>
+          <label class="role-card">
+            <input type="checkbox" name="roles" value="exams_coordinator">
+            <span>
+              <strong>منسق امتحانات</strong>
+              <small>مراجعة كشوف الدرجات واعتماد ونشر الصحائف الشهرية</small>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+      <label class="director-card">
+        <input type="checkbox" name="director" value="1">
+        <span class="director-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 3 5 6v6c0 4.2 2.8 7.2 7 8.5 4.2-1.3 7-4.3 7-8.5V6l-7-3Z"/>
+          </svg>
+        </span>
+        <span>
+          <strong>تعيين كـ مدير مدرسة (Admin)</strong>
+          <small>يمنح الحساب وصولاً كاملاً وشاملاً لكافة أقسام وإعدادات المنظومة (لا يُجمع مع أدوار الموظفين).</small>
+        </span>
+      </label>
       <div class="form-actions">
-        <button class="gold-btn" type="submit">إنشاء وإظهار الرمز</button>
+        <button class="gold-btn staff-submit" type="submit">إنشاء الحساب وإظهار الرمز</button>
       </div>
     </form>
 
@@ -81,10 +111,10 @@
                     {% csrf_token %}
                     <input type="hidden" name="action" value="roles">
                     <input type="hidden" name="account" value="{{ account.pk }}">
-                    <label class="role-choice"><input type="checkbox" name="roles" value="registrar" {% if "registrar" in account.role_names %}checked{% endif %}> تسجيل</label>
-                    <label class="role-choice"><input type="checkbox" name="roles" value="finance" {% if "finance" in account.role_names %}checked{% endif %}> مالية</label>
-                    <label class="role-choice"><input type="checkbox" name="roles" value="teacher" {% if "teacher" in account.role_names %}checked{% endif %}> معلم</label>
-                    <label class="role-choice"><input type="checkbox" name="roles" value="exams_coordinator" {% if "exams_coordinator" in account.role_names %}checked{% endif %}> امتحانات</label>
+                    <label><input type="checkbox" name="roles" value="registrar" {% if "registrar" in account.role_names %}checked{% endif %}> تسجيل</label>
+                    <label><input type="checkbox" name="roles" value="finance" {% if "finance" in account.role_names %}checked{% endif %}> مالية</label>
+                    <label><input type="checkbox" name="roles" value="teacher" {% if "teacher" in account.role_names %}checked{% endif %}> معلم</label>
+                    <label><input type="checkbox" name="roles" value="exams_coordinator" {% if "exams_coordinator" in account.role_names %}checked{% endif %}> امتحانات</label>
                     <button class="line-btn" type="submit">حفظ الأدوار</button>
                   </form>
                 {% endif %}
