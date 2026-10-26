@@ -1,0 +1,47 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}نشر الصحيفة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>{{ section.school_class.name }} / {{ section.name }} — {{ month.name }}</h1>
+    </header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <p>{% if page.ready %}جاهزة للنشر{% else %}ليست جاهزة للنشر{% endif %}</p>
+    <p>الطلاب: {{ page.roster_count }}</p>
+    <h2>عينة</h2>
+    {% for sample in page.samples %}
+      <h3>{{ sample.student_name }}</h3>
+      {% for program in sample.programs %}
+        <p dir="auto">{{ program.title }}</p>
+        <ul>
+          {% for subject in program.subjects %}
+            <li dir="auto">{{ subject.name }}: {{ subject.display }}</li>
+          {% endfor %}
+          {% if program.total %}<li>المجموع {{ program.total.display }}</li>{% endif %}
+        </ul>
+      {% endfor %}
+    {% endfor %}
+    <h2>بيانات ناقصة</h2>
+    <ul>
+      {% for student in page.missing %}<li>{{ student.full_name }}</li>{% empty %}<li>لا نقص.</li>{% endfor %}
+    </ul>
+    <h2>خارج الشهر</h2>
+    <ul>
+      {% for student in page.excluded %}<li>{{ student.full_name }}</li>{% empty %}<li>لا طلاب مستبعدين.</li>{% endfor %}
+    </ul>
+    {% if not page.published and page.ready %}
+      <form method="post">{% csrf_token %}<button class="gold-btn" type="submit">نشر</button></form>
+    {% endif %}
+    {% if page.published %}
+    {% if user.role == "admin" or user.role == "exams_coordinator" %}
+      <form method="post" action="{% url 'grading:grading_sheet_reissue_section' section.pk month.pk %}">
+        {% csrf_token %}
+        <label>سبب إعادة إصدار الشعبة <input name="reason" required></label>
+        <button type="submit">إعادة إصدار الشعبة</button>
+      </form>
+    {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

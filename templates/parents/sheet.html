@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}الصحيفة الشهرية — {{ school_name }}{% endblock %}
+{% block body_class %}page-parent{% endblock %}
+{% block content %}
+  <div class="parent-shell">
+    {% include "parents/nav.html" %}
+    {% include "grading/sheet_body.html" %}
+    <p>
+      <a href="{% url 'parents:sheet_pdf' student.pk %}">PDF</a>
+      <a href="{% url 'parents:sheet_png' student.pk %}">صورة</a>
+    </p>
+    <form method="post" action="{% url 'parents:sheet_ack' student.pk %}">
+      {% csrf_token %}
+      <button class="gold-btn" type="submit">تم الاطلاع</button>
+    </form>
+  </div>
+{% endblock %}

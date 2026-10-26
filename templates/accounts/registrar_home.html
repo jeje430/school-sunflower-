@@ -11,6 +11,9 @@
       <p>{{ weekday }} {{ date_label }} — {{ time_label }}</p>
     </header>
     <section class="home-panel">
+      <h2>الصحيفة الشهرية</h2>
+      <p>جاهزة للنشر {{ ready_to_publish }} — منشورة {{ published_sheets }} — بلا اطلاع {{ unacknowledged_sheets }}</p>
+      <p><a href="{% url 'grading:grading_sheets' %}">النشر والطباعة</a></p>
       <h2>ملفات انسحاب مفتوحة</h2>
       <p>{{ open_withdrawals }}</p>
       <h2>الحضور اليوم</h2>

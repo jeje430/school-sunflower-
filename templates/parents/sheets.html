@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}الصحيفة الشهرية — {{ school_name }}{% endblock %}
+{% block body_class %}page-parent{% endblock %}
+{% block content %}
+  <div class="parent-shell">
+    {% include "parents/nav.html" %}
+    <h1>الصحيفة الشهرية</h1>
+    <ul class="parent-list">
+      {% for student in students %}
+        <li><a href="{% url 'parents:sheet' student.pk %}">{{ student.full_name }}</a></li>
+      {% empty %}
+        <li>لا صحف منشورة بعد.</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endblock %}

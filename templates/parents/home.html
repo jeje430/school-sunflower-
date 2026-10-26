@@ -11,6 +11,7 @@
           <li>
             <strong>{{ child.full_name }}</strong>
             <span>{% if child.school_class %}{{ child.school_class.name }}{% else %}بدون صف{% endif %}</span>
+            {% if child.pk in fresh_sheets %}<a href="{% url 'parents:sheet' child.pk %}">جديدة</a>{% endif %}
           </li>
         {% endfor %}
       </ul>

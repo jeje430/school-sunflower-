@@ -1,0 +1,35 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}لم يطّلعوا{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>لم يطّلعوا</h1></header>
+    <form method="get">
+      <label>الصف
+        <select name="class">
+          <option value="">الكل</option>
+          {% for item in classes %}
+            <option value="{{ item.pk }}" {% if chosen_class and chosen_class.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>الشهر
+        <select name="month">
+          <option value="">الكل</option>
+          {% for item in months %}
+            <option value="{{ item.pk }}" {% if chosen_month and chosen_month.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">تصفية</button>
+    </form>
+    <ul class="parent-list">
+      {% for row in rows %}
+        <li>{{ row.student.full_name }} — {{ row.section.school_class.name }} / {{ row.section.name }} — {{ row.month.name }}</li>
+      {% empty %}
+        <li>لا صحف بانتظار الاطلاع.</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

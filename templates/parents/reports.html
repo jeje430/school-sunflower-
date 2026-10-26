@@ -4,7 +4,8 @@
 {% block content %}
   <div class="parent-shell">
     {% include "parents/nav.html" %}
-    <h1>الكشوف الشهرية</h1>
+    <h1>كشوف نصية سابقة</h1>
+    <p>الصحيفة الرسمية هي <a href="{% url 'parents:sheets' %}">الصحيفة الشهرية</a>.</p>
     <p>سجل الدرجات الكامل يُضاف لاحقًا. المعروض هنا هو الكشف المنشور فقط.</p>
     {% if reports %}
       <ul class="parent-list">

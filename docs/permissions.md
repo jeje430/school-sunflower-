@@ -101,6 +101,17 @@
 | `grading:grading_review_return` | إرجاع الدرجات | admin، exams_coordinator |
 | `grading:grading_review_unlock` | فك اعتماد الدرجات | admin، exams_coordinator |
 | `grading:grading_scales` | سلالم التقدير | admin |
+| `grading:grading_sheet_batch` | طباعة شعبة | admin، registrar |
+| `grading:grading_sheet_blank` | نموذج فارغ | admin، registrar |
+| `grading:grading_sheet_notify` | إبلاغ الصحيفة | admin، registrar |
+| `grading:grading_sheet_pdf` | PDF الصحيفة | admin، registrar |
+| `grading:grading_sheet_pending` | لم يطّلعوا | admin، registrar |
+| `grading:grading_sheet_publish` | نشر الصحيفة | admin، registrar |
+| `grading:grading_sheet_reissue` | إعادة إصدار صحيفة | admin، exams_coordinator |
+| `grading:grading_sheet_reissue_section` | إعادة إصدار شعبة | admin، exams_coordinator |
+| `grading:grading_sheet_student` | صحيفة طالب | admin، exams_coordinator، registrar |
+| `grading:grading_sheet_template` | قالب الصحيفة | admin |
+| `grading:grading_sheets` | الصحيفة الشهرية | admin، exams_coordinator، registrar |
 | `grading:grading_structure` | هيكل الصف | admin، exams_coordinator |
 | `grading:grading_structure_copy` | نسخ الهيكل | admin |
 | `grading:grading_structure_save` | حفظ مادة الصف | admin |
@@ -116,8 +127,13 @@
 | `parents:password_change` | تغيير رمز ولي الأمر | guardian |
 | `parents:receipt` | إيصال ولي الأمر | guardian |
 | `parents:refund_voucher` | سند صرف ولي الأمر | guardian |
-| `parents:report` | كشف ولي الأمر | guardian |
-| `parents:reports` | كشوف ولي الأمر | guardian |
+| `parents:report` | كشف نصي سابق | guardian |
+| `parents:reports` | كشوف نصية سابقة | guardian |
+| `parents:sheet` | صحيفة الابن | guardian |
+| `parents:sheet_ack` | تم الاطلاع | guardian |
+| `parents:sheet_pdf` | PDF الصحيفة | guardian |
+| `parents:sheet_png` | صورة الصحيفة | guardian |
+| `parents:sheets` | الصحيفة الشهرية | guardian |
 | `students:archive` | أرشفة | admin |
 | `students:create` | إضافة طالب | admin، registrar |
 | `students:delete` | حذف طالب | admin |

@@ -1,0 +1,33 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}قالب الصحيفة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>قالب الصحيفة</h1></header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    {% if not portal_ok %}<p class="form-warning">عنوان بوابة ولي الأمر غير محفوظ أو يشير إلى هذا الجهاز.</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <label>أسطر الترويسة <textarea name="header_lines" rows="3">{{ template.header_lines }}</textarea></label>
+      <label>العنوان <input name="title" value="{{ template.title }}"></label>
+      <label>عمود المادة <input name="subject_heading" value="{{ template.subject_heading }}"></label>
+      <label>الدرجة النهائية <input name="final_heading" value="{{ template.final_heading }}"></label>
+      <label>Subject <input name="subject_heading_ltr" value="{{ template.subject_heading_ltr }}"></label>
+      <label>Final Grade <input name="final_heading_ltr" value="{{ template.final_heading_ltr }}"></label>
+      <label>عنوان التقويم <input name="evaluation_title" value="{{ template.evaluation_title }}"></label>
+      <label>ترتيب الأقسام <input name="block_order" value="{{ template.block_order }}"></label>
+      <label>توقيع الإدارة <input name="signoff_admin" value="{{ template.signoff_admin }}"></label>
+      <label>توقيع الامتحانات <input name="signoff_exams" value="{{ template.signoff_exams }}"></label>
+      <label>توقيع ولي الأمر <input name="signoff_parent" value="{{ template.signoff_parent }}"></label>
+      <label><input type="checkbox" name="show_evaluation" value="1" {% if template.show_evaluation %}checked{% endif %}> إظهار التقويم</label>
+      <label><input type="checkbox" name="show_signoff" value="1" {% if template.show_signoff %}checked{% endif %}> إظهار التوقيع</label>
+      <label><input type="checkbox" name="show_average" value="1" {% if template.show_average %}checked{% endif %}> متوسط الشعبة</label>
+      <label><input type="checkbox" name="show_rank" value="1" {% if template.show_rank %}checked{% endif %}> ترتيب الطالب</label>
+      <label>حد طباعة الشعبة <input name="batch_cap" value="{{ batch_cap }}"></label>
+      <label>عنوان بوابة ولي الأمر <input name="portal_base" value="{{ portal_base }}" placeholder="https://school.example/parents"></label>
+      <label>رسالة واتساب <textarea name="notice_body" rows="4">{{ notice }}</textarea></label>
+      <button class="gold-btn" type="submit">حفظ</button>
+    </form>
+  </section>
+{% endblock %}

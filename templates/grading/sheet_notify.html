@@ -1,0 +1,37 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}إبلاغ الصحيفة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>إبلاغ واتساب</h1></header>
+    {% if problem %}<p class="form-warning">{{ problem }}</p>{% endif %}
+    <form method="get">
+      <label>الشهر
+        <select name="month" onchange="this.form.submit()">
+          <option value="">اختر</option>
+          {% for item in months %}
+            <option value="{{ item.pk }}" {% if month and month.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </form>
+    <ul class="parent-list">
+      {% for row in rows %}
+        <li>
+          {{ row.family.family_name }} — {{ row.student.full_name }} — {{ month.name }}
+          {% if row.already %}<strong>أُبلغ من قبل</strong>{% endif %}
+          {% if row.link %}<a href="{{ row.link }}">واتساب</a>{% endif %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="month" value="{{ month.pk }}">
+            <input type="hidden" name="snapshot" value="{{ row.snapshot.pk }}">
+            <button type="submit">{% if row.already %}تسجيل إبلاغ آخر{% else %}تسجيل الإبلاغ{% endif %}</button>
+          </form>
+        </li>
+      {% empty %}
+        <li>لا صحف في هذا الشهر.</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

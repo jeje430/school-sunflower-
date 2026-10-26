@@ -727,7 +727,7 @@ class MarkReminderTemplate(models.Model):
 
 
 class IssuedReport(models.Model):
-    """صحيفة نشرتها مهمة لاحقة. فك الاعتماد لا يمسّها."""
+    """علامة أن شهر الشعبة نُشر. فك الاعتماد لا يمسّها."""
 
     section = models.ForeignKey(ClassSection, on_delete=models.PROTECT, related_name="issued_reports")
     month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="issued_reports")
@@ -736,3 +736,111 @@ class IssuedReport(models.Model):
 
     class Meta:
         db_table = "issued_reports"
+
+
+class ReportTemplate(models.Model):
+    """قالب الصحيفة. العناوين والترتيب بيانات يعدّلها المدير."""
+
+    header_lines = models.TextField("أسطر الترويسة", blank=True)
+    title = models.CharField("العنوان", max_length=120)
+    subject_heading = models.CharField("عمود المادة", max_length=80)
+    final_heading = models.CharField("عمود الدرجة النهائية", max_length=80)
+    subject_heading_ltr = models.CharField("عمود المادة من اليسار", max_length=80)
+    final_heading_ltr = models.CharField("عمود الدرجة من اليسار", max_length=80)
+    evaluation_title = models.CharField("عنوان التقويم", max_length=80)
+    show_evaluation = models.BooleanField("إظهار التقويم", default=True)
+    show_signoff = models.BooleanField("إظهار التوقيع", default=True)
+    signoff_admin = models.CharField("توقيع الإدارة", max_length=80)
+    signoff_exams = models.CharField("توقيع الامتحانات", max_length=80)
+    signoff_parent = models.CharField("توقيع ولي الأمر", max_length=80)
+    show_average = models.BooleanField("متوسط الشعبة", default=False)
+    show_rank = models.BooleanField("ترتيب الطالب", default=False)
+    block_order = models.CharField("ترتيب الأقسام", max_length=80, default="programs,evaluation,signoff")
+    version = models.PositiveIntegerField("نسخة القالب", default=1)
+
+    class Meta:
+        db_table = "report_templates"
+
+
+class ReportNoticeTemplate(models.Model):
+    """نص واتساب بلا درجات. يعدّله المدير."""
+
+    body = models.TextField("النص")
+
+    class Meta:
+        db_table = "report_notice_templates"
+
+
+class ReportSnapshot(models.Model):
+    """نسخة شهر لطالب. لا تُعدَّل بعد النشر. التصحيح نسخة جديدة."""
+
+    student = models.ForeignKey("students.Student", on_delete=models.PROTECT, related_name="report_snapshots")
+    section = models.ForeignKey(ClassSection, on_delete=models.PROTECT, related_name="report_snapshots")
+    month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="report_snapshots")
+    version = models.PositiveIntegerField("النسخة", default=1)
+    is_current = models.BooleanField("الحالية", default=True)
+    payload = models.JSONField("المحتوى")
+    template_version = models.PositiveIntegerField("نسخة القالب", default=1)
+    published_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="published_sheets"
+    )
+    published_at = models.DateTimeField(auto_now_add=True)
+    reason = models.TextField("سبب إعادة الإصدار", blank=True)
+    approver_name = models.CharField("منسق الاعتماد", max_length=120, blank=True)
+    approver_at = models.DateTimeField("وقت الاعتماد", null=True, blank=True)
+
+    class Meta:
+        db_table = "report_snapshots"
+        ordering = ("month__start_date", "version")
+        constraints = [
+            models.UniqueConstraint(fields=("student", "month", "version"), name="one_sheet_version"),
+            models.UniqueConstraint(
+                fields=("student", "month"),
+                condition=Q(is_current=True),
+                name="one_current_sheet",
+            ),
+        ]
+
+
+class ReportAcknowledgement(models.Model):
+    """اطلاع ولي الأمر على نسخة. لا يُحذف عند إعادة الإصدار."""
+
+    snapshot = models.ForeignKey(ReportSnapshot, on_delete=models.PROTECT, related_name="acknowledgements")
+    guardian = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="sheet_acknowledgements"
+    )
+    guardian_name = models.CharField("اسم ولي الأمر", max_length=120)
+    acknowledged_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "report_acknowledgements"
+
+
+class ReportView(models.Model):
+    """فتح الصحيفة. يُسقط شارة جديدة دون أن يملأ التوقيع."""
+
+    snapshot = models.ForeignKey(ReportSnapshot, on_delete=models.CASCADE, related_name="views")
+    guardian = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="sheet_views")
+    viewed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "report_views"
+        constraints = [
+            models.UniqueConstraint(fields=("snapshot", "guardian"), name="one_sheet_view"),
+        ]
+
+
+class ReportNotice(models.Model):
+    """تسجيل أن العائلة أُبلغت برابط البوابة. بلا درجات."""
+
+    family = models.ForeignKey("students.Family", on_delete=models.CASCADE, related_name="report_notices")
+    student = models.ForeignKey("students.Student", on_delete=models.CASCADE, related_name="report_notices")
+    month = models.ForeignKey(GradingMonth, on_delete=models.CASCADE, related_name="report_notices")
+    snapshot = models.ForeignKey(ReportSnapshot, null=True, blank=True, on_delete=models.SET_NULL, related_name="notices")
+    notified_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="report_notices"
+    )
+    notified_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "report_notices"

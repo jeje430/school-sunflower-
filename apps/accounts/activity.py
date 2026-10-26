@@ -126,6 +126,11 @@ ACTION_LABELS = {
     "approve_evaluations": "اعتمد التقويم",
     "unlock_evaluations": "فك اعتماد التقويم",
     "save_mark_settings": "حفظ إعدادات الدرجات",
+    "publish_sheets": "نشر الصحيفة",
+    "reissue_sheets": "إعادة إصدار الصحيفة",
+    "acknowledge_sheet": "اطلاع ولي الأمر",
+    "notify_sheet": "إبلاغ الصحيفة",
+    "save_report_template": "حفظ قالب الصحيفة",
 }
 
 LOGIN_ACTIONS = ("login_success", "login_failure", "login_locked")

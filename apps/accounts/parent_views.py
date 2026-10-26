@@ -141,10 +141,18 @@ class ParentLoginView(View):
 
 def parent_home(request):
     profile = _profile(request.user)
+    from apps.academics.sheets import new_sheet_students
+
+    fresh = {student.pk for student in new_sheet_students(profile.family, request.user)}
     return render(
         request,
         "parents/home.html",
-        {"profile": profile, "children": _children(profile.family), "former": _former(profile.family)},
+        {
+            "profile": profile,
+            "children": _children(profile.family),
+            "former": _former(profile.family),
+            "fresh_sheets": fresh,
+        },
     )
 
 
@@ -332,6 +340,88 @@ def parent_password(request):
         "parents/password.html",
         {"error": error, "code_length": code_length()},
     )
+
+
+def _family_student(profile, pk):
+    student = Student.objects.filter(pk=pk, family=profile.family).first()
+    if student is None:
+        raise Http404()
+    return student
+
+
+def parent_sheets(request):
+    profile = _profile(request.user)
+    from apps.academics.models import ReportSnapshot
+
+    students = profile.family.children.filter(report_snapshots__is_current=True).distinct().order_by("given_name", "id")
+    return render(request, "parents/sheets.html", {"profile": profile, "students": students})
+
+
+def parent_sheet(request, pk):
+    profile = _profile(request.user)
+    student = _family_student(profile, pk)
+    from apps.academics.sheets import history_snapshots, mark_viewed, sheet_context, yearly_sheet
+
+    sheet = yearly_sheet(student)
+    if sheet is None:
+        raise Http404()
+    mark_viewed(request.user, student)
+    month_id = request.GET.get("month")
+    history = []
+    if str(month_id).isdigit():
+        from apps.academics.models import GradingMonth
+
+        month = GradingMonth.objects.filter(pk=int(month_id)).first()
+        if month is not None:
+            history = history_snapshots(student, month)
+    return render(
+        request,
+        "parents/sheet.html",
+        {"profile": profile, "student": student, "history": history, **sheet_context(sheet)},
+    )
+
+
+@require_POST
+def parent_sheet_ack(request, pk):
+    profile = _profile(request.user)
+    student = _family_student(profile, pk)
+    from apps.academics.sheets import SheetError, acknowledge
+
+    try:
+        acknowledge(request.user, student, profile.full_name)
+    except SheetError as exc:
+        raise Http404(exc.message) from exc
+    return redirect("parents:sheet", pk=student.pk)
+
+
+def parent_sheet_pdf(request, pk):
+    profile = _profile(request.user)
+    student = _family_student(profile, pk)
+    from apps.academics.sheet_pdf import render_pdf
+    from apps.academics.sheets import yearly_sheet
+
+    sheet = yearly_sheet(student)
+    if sheet is None:
+        raise Http404()
+    payload = render_pdf([sheet])
+    response = HttpResponse(payload, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="sheet-{student.pk}.pdf"'
+    return response
+
+
+def parent_sheet_png(request, pk):
+    profile = _profile(request.user)
+    student = _family_student(profile, pk)
+    from apps.academics.sheet_pdf import render_pdf, render_png
+    from apps.academics.sheets import yearly_sheet
+
+    sheet = yearly_sheet(student)
+    if sheet is None:
+        raise Http404()
+    payload = render_png(render_pdf([sheet]))
+    response = HttpResponse(payload, content_type="image/png")
+    response["Content-Disposition"] = f'attachment; filename="sheet-{student.pk}.png"'
+    return response
 
 
 @require_POST

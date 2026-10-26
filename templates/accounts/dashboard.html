@@ -163,6 +163,9 @@
               {% endfor %}
             </ul>
           </li>
+          <li><span>شعب جاهزة للنشر</span><strong>{{ ready_to_publish }}</strong> <a href="{% url 'grading:grading_sheets' %}">الصحيفة</a></li>
+          <li><span>أشهر منشورة</span><strong>{{ published_sheets }}</strong></li>
+          <li><span>صحف بلا اطلاع</span><strong>{{ unacknowledged_sheets }}</strong> <a href="{% url 'grading:grading_sheet_pending' %}">القائمة</a></li>
           <li>
             <span>تغطية المعلمين</span>
             <strong>{{ coverage_gap_count }}</strong>

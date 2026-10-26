@@ -19,6 +19,9 @@
   {% if user.role == "admin" or user.role == "exams_coordinator" %}
     <a class="{% if active == 'grading' %}is-active{% endif %}" href="{% url 'grading:grading_home' %}">التقدير</a>
   {% endif %}
+  {% if user.role == "admin" or user.role == "registrar" or user.role == "exams_coordinator" %}
+    <a class="{% if active == 'sheets' %}is-active{% endif %}" href="{% url 'grading:grading_sheets' %}">نشر الصحيفة</a>
+  {% endif %}
   {% if user.role == "teacher" %}
     <a class="{% if active == 'classes' %}is-active{% endif %}" href="{% url 'grading:grading_my_classes' %}">صفوفي</a>
   {% endif %}

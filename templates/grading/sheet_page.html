@@ -1,0 +1,26 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}الصحيفة الشهرية{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    {% include "grading/sheet_body.html" %}
+    <p>
+      <a href="{% url 'grading:grading_sheet_pdf' student.pk %}">PDF</a>
+    </p>
+    {% if user.role == "admin" or user.role == "exams_coordinator" %}
+      <form method="post" action="{% url 'grading:grading_sheet_reissue' student.pk %}">
+        {% csrf_token %}
+        <label>الشهر
+          <select name="month">
+            {% for column in sheet.columns %}
+              {% if not column.blank %}<option value="{{ column.snapshot.month_id }}">{{ column.month_name }}</option>{% endif %}
+            {% endfor %}
+          </select>
+        </label>
+        <label>سبب إعادة الإصدار <input name="reason" required></label>
+        <button class="gold-btn" type="submit">إعادة الإصدار</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

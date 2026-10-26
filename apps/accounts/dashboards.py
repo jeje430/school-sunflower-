@@ -326,6 +326,7 @@ def admin_context():
         "coverage_gap_count": _coverage_gap_count(),
         "missing_mark_settings": _missing_mark_settings(),
         "late_mark_rows": _late_mark_rows(),
+        **_sheet_counts(),
     }
 
 
@@ -371,7 +372,14 @@ def registrar_context():
         "attendance": attendance,
         "recent": recent,
         "open_withdrawals": _open_withdrawals(),
+        **_sheet_counts(),
     }
+
+
+def _sheet_counts():
+    from apps.academics.sheets import sheet_counts
+
+    return sheet_counts()
 
 
 def _open_withdrawals():

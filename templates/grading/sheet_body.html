@@ -1,0 +1,110 @@
+{% if sheet.revised %}<p class="form-warning">نسخة معدّلة</p>{% endif %}
+<header class="roster-head">
+  <p>{{ sheet.school_name }}</p>
+  {% for line in sheet.template.header_lines %}<p>{{ line }}</p>{% endfor %}
+  <h1>{{ sheet.template.title }}</h1>
+  <p>{{ sheet.year_name }} — {{ sheet.student.full_name }} — {{ sheet.class_name }} / {{ sheet.section_name }}</p>
+</header>
+{% for block in sheet.template.block_order %}
+  {% if block == "programs" %}
+    {% for table in tables %}
+      <h2 dir="auto">{{ table.title }}</h2>
+      <div class="table-scroll">
+        <table class="roster-table" dir="{% if table.direction == 'ltr' %}ltr{% else %}rtl{% endif %}">
+          <thead>
+            <tr>
+              <th>{% if table.direction == 'ltr' %}{{ sheet.template.subject_heading_ltr }}{% else %}{{ sheet.template.subject_heading }}{% endif %}</th>
+              <th>{% if table.direction == 'ltr' %}{{ sheet.template.final_heading_ltr }}{% else %}{{ sheet.template.final_heading }}{% endif %}</th>
+              {% for column in sheet.columns %}<th>{{ column.month_name }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in table.rows %}
+              <tr>
+                <td dir="auto">{{ row.name }}</td>
+                <td>{{ row.final }}</td>
+                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+              </tr>
+            {% endfor %}
+            {% if table.show_total %}
+              <tr>
+                <td>المجموع العام</td>
+                <td></td>
+                {% for cell in table.totals %}<td>{{ cell }}</td>{% endfor %}
+              </tr>
+            {% endif %}
+            {% if table.show_average %}
+              <tr>
+                <td>متوسط الشعبة</td>
+                <td></td>
+                {% for cell in table.averages %}<td>{{ cell }}</td>{% endfor %}
+              </tr>
+            {% endif %}
+            {% if table.show_rank %}
+              <tr>
+                <td>الترتيب</td>
+                <td></td>
+                {% for cell in table.ranks %}<td>{{ cell }}</td>{% endfor %}
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    {% endfor %}
+  {% elif block == "evaluation" and sheet.template.show_evaluation %}
+    <h2>{{ sheet.template.evaluation_title }}</h2>
+    <div class="table-scroll">
+      <table class="roster-table" dir="rtl">
+        <thead>
+          <tr>
+            <th>{{ sheet.template.evaluation_title }}</th>
+            {% for column in sheet.columns %}<th>{{ column.month_name }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in evaluations %}
+            <tr>
+              <td>{{ row.name }}</td>
+              {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif block == "signoff" and sheet.template.show_signoff %}
+    <h2>التوقيع</h2>
+    <div class="table-scroll">
+      <table class="roster-table" dir="rtl">
+        <thead>
+          <tr>
+            <th></th>
+            {% for column in sheet.columns %}<th>{{ column.month_name }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in signoffs %}
+            <tr>
+              <td>{{ row.title }}</td>
+              {% for cell in row.cells %}<td>{{ cell|default:"______________" }}</td>{% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endfor %}
+{% if history %}
+  <h2>النسخ السابقة</h2>
+  <ul class="parent-list">
+    {% for old in history %}
+      <li>
+        النسخة {{ old.version }}
+        {% for ack in old.acknowledgements.all %}
+          — اطلاع {{ ack.guardian_name }} على النسخة {{ old.version }}
+        {% empty %}
+          — بلا اطلاع
+        {% endfor %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
