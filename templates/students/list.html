@@ -13,7 +13,6 @@
       <h1>الطلاب</h1>
       <div class="roster-actions">
         <a class="gold-btn" href="{% url 'students:create' %}">+ إضافة طالب</a>
-        <a class="line-btn" href="{% url 'finance:optional' %}">بند اختياري</a>
         <a class="line-btn" href="?export=1{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if clearance %}&amp;clearance={{ clearance }}{% endif %}">تصدير Excel</a>
       </div>
     </header>
@@ -102,8 +101,14 @@
               <td>{{ student.get_status_display }}</td>
               <td>
                 <div class="row-actions">
-                  <a href="{% url 'students:detail' student.pk %}">عرض</a>
+                  <a href="{% url 'students:detail' student.pk %}">عرض التفاصيل</a>
                   <a href="{% url 'students:update' student.pk %}">تعديل</a>
+                  {% if can_record_payment and student.family_id %}
+                    <a class="pay-link" href="{% url 'finance:payment_create' %}?family={{ student.family_id }}&amp;student={{ student.pk }}">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h9l3 3v15H6V3Z"/><path d="M15 3v3h3M8 11h8M8 15h5"/></svg>
+                      تسجيل دفعة
+                    </a>
+                  {% endif %}
                   {% if can_archive %}
                     {% if student.status == "archived" %}
                       <a href="{% url 'students:restore' student.pk %}">استعادة</a>

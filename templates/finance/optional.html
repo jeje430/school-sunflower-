@@ -1,4 +1,5 @@
 {% extends "app_frame.html" %}
+{% load school_format %}
 {% block frame_title %}بند اختياري{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "students/sidebar.html" %}{% endblock %}
@@ -7,53 +8,115 @@
     <header class="roster-head"><h1>إضافة بند اختياري</h1></header>
     {% include "finance/setup_nav.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    <form method="post" class="form-grid">
+    <form method="post" class="panel optional-form" id="optional-form">
       {% csrf_token %}
       <input type="hidden" name="action" value="add">
-      <label class="form-row"><span>البند</span>
-        <select class="form-control" name="fee_item">
+      <label class="optional-field">
+        <span>اختاري البند الاختياري</span>
+        <select class="form-control" name="fee_item" required>
+          <option value="">اختر البند، مثل رحلة أو نشاط</option>
           {% for item in items %}
-            <option value="{{ item.pk }}">{{ item.name }} — {{ item.academic_year.name }}{% if item.school_class %} — {{ item.school_class.name }}{% endif %}{% if show_money %} — {{ item.amount }}{% endif %}</option>
+            <option value="{{ item.pk }}">{{ item.name }} — {{ item.academic_year.name }}{% if item.school_class %} — {{ item.school_class.name }}{% endif %}{% if show_money %} — {{ item.amount }} د.ل{% endif %}</option>
           {% endfor %}
         </select>
       </label>
-      <label class="form-row"><span>على صف كامل</span>
-        <select class="form-control" name="school_class">
-          <option value="">—</option>
-          {% for item in classes %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}
-        </select>
-      </label>
-      <label class="form-row"><span>أو طلاب محددون</span>
-        <select class="form-control" name="students" multiple size="6">
-          {% for student in students %}<option value="{{ student.pk }}">{{ student.full_name }}</option>{% endfor %}
-        </select>
-      </label>
-      <input type="hidden" name="target" value="students">
-      <button class="gold-btn" type="submit" onclick="this.form.target.value = this.form.school_class.value ? 'class' : 'students'">إضافة</button>
+      <fieldset class="optional-target">
+        <legend>خيار الإضافة</legend>
+        <label class="optional-radio">
+          <input type="radio" name="target" value="class" checked>
+          على صف كامل
+        </label>
+        <label class="optional-field target-class">
+          <span>الصف</span>
+          <select class="form-control" name="school_class">
+            <option value="">اختر الصف</option>
+            {% for item in classes %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="optional-radio">
+          <input type="radio" name="target" value="students">
+          لطلاب محددين
+        </label>
+        <div class="target-students" hidden>
+          <label class="optional-field">
+            <span>ابحث عن طالب</span>
+            <input class="form-control" type="search" id="student-filter" placeholder="اكتب جزءًا من الاسم">
+          </label>
+          <label class="optional-field">
+            <span>الطلاب</span>
+            <select class="form-control student-picker" name="students" multiple size="6">
+              {% for student in students %}<option value="{{ student.pk }}">{{ student.full_name }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+      </fieldset>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">إضافة البند للفاتورة</button>
+      </div>
     </form>
     <div class="table-scroll">
       <table class="roster-table">
-        <thead><tr><th>الطالب</th><th>البند</th>{% if show_money %}<th>المبلغ</th>{% endif %}<th></th></tr></thead>
+        <thead>
+          <tr>
+            <th>الطالب / الصف</th>
+            <th>البند</th>
+            {% if show_money %}<th>المبلغ</th>{% endif %}
+            <th>التاريخ</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
         <tbody>
           {% for line in lines %}
-              <tr>
-                <td>{{ line.invoice.student.full_name }}</td>
-                <td>{{ line.description }}</td>
-                {% if show_money %}<td>{{ line.final_amount }}</td>{% endif %}
-                <td>
-                  <form method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="remove">
-                    <input type="hidden" name="line" value="{{ line.pk }}">
-                    <button class="line-btn" type="submit">عكس البند</button>
-                  </form>
-                </td>
-              </tr>
+            <tr>
+              <td>{{ line.invoice.student.full_name }}{% if line.invoice.student.school_class %} — {{ line.invoice.student.school_class.name }}{% endif %}</td>
+              <td>{{ line.fee_item.name }}</td>
+              {% if show_money %}<td>{{ line.final_amount }} د.ل</td>{% endif %}
+              <td>{{ line.created_at|school_date }}</td>
+              <td>
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="remove">
+                  <input type="hidden" name="line" value="{{ line.pk }}">
+                  <button class="line-btn" type="submit">إلغاء</button>
+                </form>
+              </td>
+            </tr>
           {% empty %}
-            <tr><td class="empty-row" colspan="4">لا بنود اختيارية مضافة.</td></tr>
+            <tr><td class="empty-row" colspan="{% if show_money %}5{% else %}4{% endif %}">لا بنود اختيارية مضافة.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </section>
+{% endblock %}
+{% block extra_js %}
+  <script>
+    (function () {
+      var form = document.getElementById("optional-form");
+      if (!form) return;
+      var classBox = form.querySelector(".target-class");
+      var studentBox = form.querySelector(".target-students");
+      var classSelect = form.querySelector("[name='school_class']");
+      var studentSelect = form.querySelector("[name='students']");
+      var filter = document.getElementById("student-filter");
+      function sync() {
+        var mode = (form.querySelector("input[name='target']:checked") || {}).value;
+        var forClass = mode === "class";
+        classBox.hidden = !forClass;
+        studentBox.hidden = forClass;
+        classSelect.disabled = !forClass;
+        studentSelect.disabled = forClass;
+      }
+      form.addEventListener("change", sync);
+      sync();
+      if (filter) {
+        filter.addEventListener("input", function () {
+          var query = filter.value.trim();
+          Array.prototype.forEach.call(studentSelect.options, function (option) {
+            option.hidden = query !== "" && option.text.indexOf(query) === -1;
+          });
+        });
+      }
+    })();
+  </script>
 {% endblock %}

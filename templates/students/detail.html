@@ -69,9 +69,16 @@
       <div><dt>الجنسية</dt><dd>{% if student.nationality %}{{ student.nationality }}{% else %}—{% endif %}</dd></div>
     </dl>
     <h2>الدفعات</h2>
-    {% if can_record_payment and student.family_id %}
-      <p><a class="line-btn" href="{% url 'finance:family' student.family_id %}">صفحة العائلة</a></p>
-    {% endif %}
+    <div class="roster-actions">
+      {% if can_record_payment and student.family_id %}
+        <a class="gold-btn pay-link" href="{% url 'finance:payment_create' %}?family={{ student.family_id }}&amp;student={{ student.pk }}">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h9l3 3v15H6V3Z"/><path d="M15 3v3h3M8 11h8M8 15h5"/></svg>
+          تسجيل دفعة
+        </a>
+        <a class="line-btn" href="{% url 'finance:family' student.family_id %}">صفحة العائلة</a>
+      {% endif %}
+      <a class="line-btn" href="{% url 'finance:optional' %}">بند اختياري</a>
+    </div>
     <div class="table-scroll">
       <table class="roster-table">
         <thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th>الإيصال</th></tr></thead>

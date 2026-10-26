@@ -804,3 +804,98 @@ html:has(.page-parent),
     background: #0f172a;
   }
 }
+
+.optional-form {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.optional-form .optional-field {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  color: #0f172a;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.optional-field span,
+.optional-target legend,
+.pay-methods legend {
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.optional-target,
+.pay-methods {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pay-methods {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.optional-radio,
+.pay-methods label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.optional-radio:has(input:checked),
+.pay-methods label:has(input:checked) {
+  border-color: #d97706;
+  background: #fffbeb;
+}
+
+.optional-radio input,
+.pay-methods input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #d97706;
+}
+
+.optional-form .student-picker {
+  height: auto;
+  min-height: 11rem;
+  padding: 0.4rem;
+}
+
+.pay-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.row-actions a.pay-link {
+  border: 0;
+  border-radius: 10px;
+  background: #d97706;
+  color: #ffffff;
+  padding: 0.35rem 0.7rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.row-actions a.pay-link:hover {
+  background: #b45309;
+  color: #ffffff;
+  text-decoration: none;
+}

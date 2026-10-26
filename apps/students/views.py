@@ -170,6 +170,7 @@ def student_list(request):
             "years": AcademicYear.objects.all(),
             "any_students": Student.objects.exists(),
             "can_archive": request.user.role == User.Role.ADMIN,
+            "can_record_payment": request.user.has_role(User.Role.ADMIN, User.Role.FINANCE),
             **filters,
         },
     )

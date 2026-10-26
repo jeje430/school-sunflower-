@@ -332,7 +332,8 @@ def optional_fee(request):
     lines = (
         InvoiceLine.objects.filter(fee_item__fee_type__is_optional=True, is_reversal=False)
         .exclude(reversals__isnull=False)
-        .select_related("invoice__student", "fee_item")
+        .select_related("invoice__student__school_class", "fee_item")
+        .order_by("-created_at", "-id")
     )
     return render(
         request,

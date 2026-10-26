@@ -107,6 +107,8 @@ def _form_context(request, error="", preview=None, credit=None):
         "installments": installments,
         "methods": Payment.Method.choices,
         "selected_family": family_id,
+        "selected_student": request.POST.get("student") or request.GET.get("student") or "",
+        "from_student": bool(request.GET.get("student") or request.POST.get("after") == "pdf"),
         "preview": preview or [],
         "credit": credit,
         "can_backdate": request.user.role == User.Role.ADMIN,
@@ -212,7 +214,10 @@ def payment_create(request):
     except PaymentError as exc:
         return render(request, "finance/payment_form.html", _form_context(request, exc.message, slices, credit))
     messages.success(request, f"سُجّلت الدفعة. الإيصال {payment.receipt.number}.")
-    return redirect("finance:receipt", pk=payment.pk)
+    response = redirect("finance:receipt", pk=payment.pk)
+    if request.POST.get("after") == "pdf":
+        response["Location"] = response["Location"] + "?pdf=1"
+    return response
 
 
 @login_required

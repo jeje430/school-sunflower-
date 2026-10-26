@@ -25,29 +25,47 @@
           {% endfor %}
         </select>
       </label>
-      <label class="form-row"><span>المبلغ</span>
+      <label class="form-row"><span>{% if from_student %}المبلغ المدفوع{% else %}المبلغ{% endif %}</span>
         <input class="form-control" name="amount" inputmode="decimal" required value="{{ post.amount }}">
       </label>
       <label class="form-row"><span>التاريخ</span>
         <input class="form-control" type="date" name="payment_date" required value="{{ post.payment_date }}">
       </label>
-      <label class="form-row"><span>الطريقة</span>
-        <select class="form-control" name="method" required>
-          {% for value, label in methods %}
-            <option value="{{ value }}" {% if post.method == value %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label class="form-row"><span>رقم المرجع</span><input class="form-control" name="reference_number" value="{{ post.reference_number }}"></label>
-      <label class="form-row"><span>المصرف أو المُرسل</span><input class="form-control" name="sender_name" value="{{ post.sender_name }}"></label>
-      <label class="form-row"><span>رقم الصك</span><input class="form-control" name="cheque_number" value="{{ post.cheque_number }}"></label>
-      <label class="form-row"><span>مصرف الصك</span><input class="form-control" name="cheque_bank" value="{{ post.cheque_bank }}"></label>
-      <label class="form-row"><span>تاريخ الصك</span><input class="form-control" type="date" name="cheque_date" value="{{ post.cheque_date }}"></label>
+      {% if from_student %}
+        <input type="hidden" name="after" value="pdf">
+        <fieldset class="pay-methods">
+          <legend>طريقة الدفع</legend>
+          <label><input type="radio" name="method" value="cash" {% if not post.method or post.method == "cash" %}checked{% endif %}> نقداً</label>
+          <label><input type="radio" name="method" value="cheque" {% if post.method == "cheque" %}checked{% endif %}> صك مصدق</label>
+          <label><input type="radio" name="method" value="bank_transfer" {% if post.method == "bank_transfer" %}checked{% endif %}> تحويل مصرفي</label>
+        </fieldset>
+        <div class="pay-cheque">
+          <label class="form-row"><span>رقم الصك</span><input class="form-control" name="cheque_number" value="{{ post.cheque_number }}"></label>
+          <label class="form-row"><span>اسم المصرف</span><input class="form-control" name="cheque_bank" value="{{ post.cheque_bank }}"></label>
+          <label class="form-row"><span>تاريخ الصك</span><input class="form-control" type="date" name="cheque_date" value="{{ post.cheque_date }}"></label>
+        </div>
+        <div class="pay-transfer">
+          <label class="form-row"><span>رقم الحوالة</span><input class="form-control" name="reference_number" value="{{ post.reference_number }}"></label>
+        </div>
+      {% else %}
+        <label class="form-row"><span>الطريقة</span>
+          <select class="form-control" name="method" required>
+            {% for value, label in methods %}
+              <option value="{{ value }}" {% if post.method == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="form-row"><span>رقم المرجع</span><input class="form-control" name="reference_number" value="{{ post.reference_number }}"></label>
+        <label class="form-row"><span>المصرف أو المُرسل</span><input class="form-control" name="sender_name" value="{{ post.sender_name }}"></label>
+        <label class="form-row"><span>رقم الصك</span><input class="form-control" name="cheque_number" value="{{ post.cheque_number }}"></label>
+        <label class="form-row"><span>مصرف الصك</span><input class="form-control" name="cheque_bank" value="{{ post.cheque_bank }}"></label>
+        <label class="form-row"><span>تاريخ الصك</span><input class="form-control" type="date" name="cheque_date" value="{{ post.cheque_date }}"></label>
+      {% endif %}
       <label class="form-row"><span>طالب بعينه</span>
         <select class="form-control" name="student">
           <option value="">الأقدم في العائلة</option>
           {% for student in students %}
-            <option value="{{ student.pk }}" {% if post.student == student.pk|stringformat:"s" %}selected{% endif %}>{{ student.full_name }}</option>
+            <option value="{{ student.pk }}" {% if selected_student == student.pk|stringformat:"s" %}selected{% endif %}>{{ student.full_name }}</option>
           {% endfor %}
         </select>
       </label>
@@ -68,7 +86,7 @@
       </div>
       <div class="form-actions">
         <button class="line-btn" type="submit" name="action" value="preview">معاينة التوزيع</button>
-        <button class="gold-btn" type="submit" name="action" value="save">حفظ الدفعة</button>
+        <button class="gold-btn" type="submit" name="action" value="save">{% if from_student %}حفظ وطباعة إيصال القبض{% else %}حفظ الدفعة{% endif %}</button>
       </div>
     </form>
   </section>
@@ -94,6 +112,18 @@
         timer = window.setTimeout(refresh, 300);
       });
       form.addEventListener("change", refresh);
+      var methods = form.querySelector(".pay-methods");
+      if (methods) {
+        var cheque = form.querySelector(".pay-cheque");
+        var transfer = form.querySelector(".pay-transfer");
+        function showMethod() {
+          var chosen = (form.querySelector("input[name='method']:checked") || {}).value;
+          if (cheque) cheque.hidden = chosen !== "cheque";
+          if (transfer) transfer.hidden = chosen !== "bank_transfer";
+        }
+        methods.addEventListener("change", showMethod);
+        showMethod();
+      }
     })();
   </script>
 {% endblock %}
