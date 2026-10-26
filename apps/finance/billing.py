@@ -479,7 +479,7 @@ def visible_invoices(user):
     """المدير والحسابات يرون الفواتير. ولي الأمر لاحقًا يرى أسرته فقط، والربط لم يُبنَ بعد."""
     if not getattr(user, "is_authenticated", False):
         return Invoice.objects.none()
-    if user.role in (User.Role.ADMIN, User.Role.FINANCE):
+    if user.has_role(User.Role.ADMIN, User.Role.FINANCE):
         return Invoice.objects.select_related("student", "family", "academic_year")
     if user.role == User.Role.GUARDIAN:
         return Invoice.objects.none()

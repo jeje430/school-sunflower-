@@ -61,8 +61,8 @@ class StudentForm(forms.ModelForm):
             match = SchoolClass.objects.filter(legacy_code=self.instance.grade).first()
             if match is not None:
                 self.initial.setdefault("school_class", match.pk)
-        self.fields["advisor"].queryset = User.objects.filter(
-            role=User.Role.TEACHER, is_active=True
+        self.fields["advisor"].queryset = User.objects.with_role(User.Role.TEACHER).filter(
+            is_active=True
         ).order_by("first_name", "username")
         self.fields["advisor"].required = False
         self.fields["seat_number"].required = False

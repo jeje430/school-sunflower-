@@ -24,10 +24,21 @@
           {{ form.full_name }}
           {{ form.full_name.errors }}
         </div>
-        <div class="staff-field">
-          <label for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
-          {{ form.role }}
-          {{ form.role.errors }}
+        <div class="staff-field staff-field-wide">
+          <span class="field-label">الأدوار</span>
+          {{ form.roles.errors }}
+          <div class="role-choices">
+            {% for value, label in form.fields.roles.choices %}
+              <label class="role-choice">
+                <input type="checkbox" name="roles" value="{{ value }}">
+                {{ label }}
+              </label>
+            {% endfor %}
+          </div>
+          <label class="role-choice role-director">
+            <input type="checkbox" name="director" value="1">
+            المدير — صلاحيات كاملة، ولا يُجمع مع الأدوار الأخرى
+          </label>
         </div>
         <div class="staff-field">
           <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
@@ -62,7 +73,22 @@
           {% for account in accounts %}
             <tr>
               <td>{{ account.get_full_name|default:account.username }}</td>
-              <td><span class="role-pill">{{ account.get_role_display }}</span></td>
+              <td>
+                {% if account.role == "admin" %}
+                  <span class="role-pill">مدير</span>
+                {% else %}
+                  <form class="role-edit" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="roles">
+                    <input type="hidden" name="account" value="{{ account.pk }}">
+                    <label class="role-choice"><input type="checkbox" name="roles" value="registrar" {% if "registrar" in account.role_names %}checked{% endif %}> تسجيل</label>
+                    <label class="role-choice"><input type="checkbox" name="roles" value="finance" {% if "finance" in account.role_names %}checked{% endif %}> مالية</label>
+                    <label class="role-choice"><input type="checkbox" name="roles" value="teacher" {% if "teacher" in account.role_names %}checked{% endif %}> معلم</label>
+                    <label class="role-choice"><input type="checkbox" name="roles" value="exams_coordinator" {% if "exams_coordinator" in account.role_names %}checked{% endif %}> امتحانات</label>
+                    <button class="line-btn" type="submit">حفظ الأدوار</button>
+                  </form>
+                {% endif %}
+              </td>
               <td>{{ account.email|default:account.username }}</td>
               <td>{{ account.phone|default:"—" }}</td>
               <td>{% if account.last_login %}{{ account.last_login|school_date }}{% else %}—{% endif %}</td>

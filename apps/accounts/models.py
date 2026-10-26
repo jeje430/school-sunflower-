@@ -37,6 +37,9 @@ class SchoolUserManager(UserManager):
             raise ValueError("حساب المدير الأعلى يجب أن يكون دوره مديرًا")
         return self.create_user(username, email, password, **extra_fields)
 
+    def with_role(self, role):
+        return self.filter(Q(role=role) | Q(role_rows__role=role)).distinct()
+
 
 class User(AbstractUser):
     """حساب واحد لكل شخص. البريد فريد حتى لا يختلط الدخول."""
@@ -111,6 +114,57 @@ class User(AbstractUser):
         """ولي الأمر يدخل من رابط خاص بإيميل ورمز ثابت تعطيه الإدارة."""
         return self.role == self.Role.GUARDIAN
 
+    def role_names(self):
+        """كل الأدوار الفعّالة. المدير وولي الأمر لا يُجمعان مع غيرهما."""
+        cached = getattr(self, "_role_names_cache", None)
+        if cached is not None:
+            return cached
+        if self.role in (self.Role.ADMIN, self.Role.GUARDIAN) or not self.pk:
+            names = frozenset({self.role}) if self.role else frozenset()
+        else:
+            names = {row.role for row in self.role_rows.all()}
+            if self.role:
+                names.add(self.role)
+            names = frozenset(names)
+        self._role_names_cache = names
+        return names
+
+    def ordered_roles(self):
+        order = (
+            self.Role.ADMIN,
+            self.Role.REGISTRAR,
+            self.Role.FINANCE,
+            self.Role.TEACHER,
+            self.Role.EXAMS,
+            self.Role.GUARDIAN,
+        )
+        names = self.role_names()
+        return [role for role in order if role in names]
+
+    def has_role(self, *roles):
+        names = self.role_names()
+        return any(role in names for role in roles)
+
+    def replace_roles(self, roles):
+        """يستبدل أدوار الموظف. المدير يبقى وحده إن وُجد في القائمة."""
+        order = (self.Role.REGISTRAR, self.Role.FINANCE, self.Role.TEACHER, self.Role.EXAMS)
+        if self.Role.ADMIN in roles:
+            chosen = [self.Role.ADMIN]
+        else:
+            chosen = [role for role in order if role in roles]
+        if not chosen:
+            raise ValueError("empty roles")
+        previous = self.ordered_roles()
+        self.role_rows.all().delete()
+        self.role = chosen[0]
+        self.is_staff = chosen[0] == self.Role.ADMIN
+        self.is_superuser = self.is_staff
+        self.save(update_fields=["role", "is_staff", "is_superuser"])
+        if chosen[0] != self.Role.ADMIN:
+            UserRole.objects.bulk_create([UserRole(user=self, role=role) for role in chosen])
+        self._role_names_cache = None
+        return previous, self.ordered_roles()
+
 
 class GuardianProfile(models.Model):
     """ولي أمر لعائلة واحدة. الحساب منفصل عن أي حساب موظف بالبريد نفسه."""
@@ -137,6 +191,21 @@ class GuardianProfile(models.Model):
 
     def __str__(self):
         return self.full_name
+
+
+class UserRole(models.Model):
+    """دور إضافي لموظف. المدير وولي الأمر لا يُخزَّنان هنا."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="role_rows")
+    role = models.CharField("الدور", max_length=20)
+
+    class Meta:
+        db_table = "user_roles"
+        verbose_name = "دور موظف"
+        verbose_name_plural = "أدوار الموظفين"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "role"], name="user_role_unique"),
+        ]
 
 
 class LoginLock(models.Model):

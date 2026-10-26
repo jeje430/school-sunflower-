@@ -397,7 +397,7 @@ def assignments(request):
             sections=ClassSection.objects.filter(year=year).select_related("school_class") if year else [],
             section=section,
             subjects=subjects,
-            teachers=User.objects.filter(role=User.Role.TEACHER).order_by("first_name", "id"),
+            teachers=User.objects.with_role(User.Role.TEACHER).order_by("first_name", "id"),
             rows=TeacherAssignment.objects.filter(academic_year=year).select_related("teacher", "section", "subject", "program") if year else [],
             drafts=TeacherAssignment.objects.filter(academic_year=year, status=TeacherAssignment.Status.DRAFT).select_related("teacher", "section", "subject") if year else [],
             flags=AssignmentCopyFlag.objects.filter(target_year=year) if year else [],
@@ -466,8 +466,8 @@ def assignment_confirm_all(request):
 
 def reassign(request):
     year = _year_from(request.GET.get("year") or request.POST.get("year"))
-    source = User.objects.filter(pk=(request.GET.get("source") or request.POST.get("source") or 0), role=User.Role.TEACHER).first()
-    target = User.objects.filter(pk=(request.GET.get("target") or request.POST.get("target") or 0), role=User.Role.TEACHER).first()
+    source = User.objects.with_role(User.Role.TEACHER).filter(pk=(request.GET.get("source") or request.POST.get("source") or 0)).first()
+    target = User.objects.with_role(User.Role.TEACHER).filter(pk=(request.GET.get("target") or request.POST.get("target") or 0)).first()
     preview = []
     if year and source:
         preview = TeacherAssignment.objects.filter(academic_year=year, teacher=source, status=TeacherAssignment.Status.ACTIVE).select_related("section", "subject")
@@ -486,7 +486,7 @@ def reassign(request):
             "grading",
             years=_years(),
             year=year,
-            teachers=User.objects.filter(role=User.Role.TEACHER).order_by("first_name"),
+            teachers=User.objects.with_role(User.Role.TEACHER).order_by("first_name"),
             source=source,
             target=target,
             preview=preview,
@@ -507,7 +507,7 @@ def homeroom(request):
 
 
 def my_classes(request):
-    if request.user.role != User.Role.TEACHER:
+    if not request.user.has_role(User.Role.TEACHER):
         return HttpResponseForbidden("هذه الصفحة للمعلم.")
     rows = (
         TeacherAssignment.objects.filter(teacher=request.user, status=TeacherAssignment.Status.ACTIVE)
@@ -520,7 +520,7 @@ def my_classes(request):
 
 
 def my_section(request, pk):
-    if request.user.role != User.Role.TEACHER:
+    if not request.user.has_role(User.Role.TEACHER):
         return HttpResponseForbidden("هذه الصفحة للمعلم.")
     section = get_object_or_404(ClassSection, pk=pk)
     if not teacher_can_see_section(request.user, section):
@@ -532,7 +532,7 @@ def my_section(request, pk):
 
 
 def my_student(request, pk):
-    if request.user.role != User.Role.TEACHER:
+    if not request.user.has_role(User.Role.TEACHER):
         return HttpResponseForbidden("هذه الصفحة للمعلم.")
     student = get_object_or_404(Student, pk=pk, status=Student.Status.ACTIVE)
     if student.section_id is None or not teacher_can_see_section(request.user, student.section):

@@ -7,29 +7,29 @@
 </div>
 <nav class="side-nav" aria-label="أقسام المنظومة">
   <a class="{% if active == 'dashboard' %}is-active{% endif %}" href="{% url 'accounts:welcome' %}">الرئيسة</a>
-  {% if user.role == "admin" or user.role == "registrar" %}
+  {% if "admin" in user.role_names or "registrar" in user.role_names %}
     <a class="{% if active == 'students' %}is-active{% endif %}" href="{% url 'students:list' %}">الطلاب</a>
     <a class="{% if active == 'rollover' %}is-active{% endif %}" href="{% url 'students:year_rollover' %}">إغلاق السنة</a>
     <a class="{% if active == 'attendance' %}is-active{% endif %}" href="{% url 'accounts:attendance' %}">الحضور</a>
   {% endif %}
-  {% if user.role == "admin" or user.role == "finance" or user.role == "registrar" %}
+  {% if "admin" in user.role_names or "finance" in user.role_names or "registrar" in user.role_names %}
     <a class="{% if active == 'center' %}is-active{% endif %}" href="{% url 'academics:reports_center' %}">التقارير</a>
     <a class="{% if active == 'withdrawal' %}is-active{% endif %}" href="{% url 'withdrawals:withdrawal_list' %}">الانسحاب</a>
   {% endif %}
-  {% if user.role == "admin" or user.role == "exams_coordinator" %}
+  {% if "admin" in user.role_names or "exams_coordinator" in user.role_names %}
     <a class="{% if active == 'grading' %}is-active{% endif %}" href="{% url 'grading:grading_home' %}">التقدير</a>
   {% endif %}
-  {% if user.role == "admin" or user.role == "registrar" or user.role == "exams_coordinator" %}
+  {% if "admin" in user.role_names or "registrar" in user.role_names or "exams_coordinator" in user.role_names %}
     <a class="{% if active == 'sheets' %}is-active{% endif %}" href="{% url 'grading:grading_sheets' %}">نشر الصحيفة</a>
   {% endif %}
-  {% if user.role == "teacher" %}
+  {% if "teacher" in user.role_names %}
     <a class="{% if active == 'classes' %}is-active{% endif %}" href="{% url 'grading:grading_my_classes' %}">صفوفي</a>
   {% endif %}
   {% if user.role == "admin" %}
     <a class="{% if active == 'years' %}is-active{% endif %}" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a>
     <a class="{% if active == 'reports' %}is-active{% endif %}" href="{% url 'academics:report' %}">الصحف الشهرية</a>
   {% endif %}
-  {% if user.role == "admin" or user.role == "finance" %}
+  {% if "admin" in user.role_names or "finance" in user.role_names %}
     <a class="{% if active == 'fees' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:invoices' %}">الرسوم</a>
     <a class="{% if active == 'expenses' %}is-active{% endif %}" href="{% url 'finance:expenses' %}">المصروفات</a>
     <a class="{% if active == 'treasury' %}is-active{% endif %}" href="{% url 'finance:treasury' %}">الصندوق</a>

@@ -38,7 +38,7 @@ def _login_or_forbidden(request, allowed, message):
         from django.shortcuts import redirect as login_redirect
 
         return login_redirect("accounts:login")
-    if request.user.role not in allowed:
+    if not request.user.has_role(*allowed):
         return HttpResponseForbidden(message)
     return None
 

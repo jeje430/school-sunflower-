@@ -35,6 +35,14 @@ def _staff_accounts():
     return User.objects.filter(role__in=STAFF_ROLES).order_by("first_name", "username")
 
 
+def _posted_roles(post):
+    if post.get("director") == "1":
+        return [User.Role.ADMIN]
+    order = (User.Role.REGISTRAR, User.Role.FINANCE, User.Role.TEACHER, User.Role.EXAMS)
+    posted = set(post.getlist("roles"))
+    return [role for role in order if role in posted]
+
+
 @login_required
 def users_page(request):
     creating = request.method == "POST" and request.POST.get("action") == "create"
@@ -49,6 +57,7 @@ def users_page(request):
             new_value={
                 "username": account.username,
                 "role": account.role,
+                "roles": account.ordered_roles(),
                 "email": account.email or "",
                 "phone": account.phone,
             },
@@ -57,7 +66,28 @@ def users_page(request):
         request.session["temporary_password"] = password
         request.session["temporary_username"] = account.username
         return redirect("accounts:user_reveal")
-    accounts = list(_staff_accounts())
+    if request.method == "POST" and request.POST.get("action") == "roles":
+        account = get_object_or_404(User, pk=request.POST.get("account") or 0, role__in=STAFF_ROLES)
+        chosen = _posted_roles(request.POST)
+        if not chosen:
+            messages.error(request, "اختر دورًا واحدًا على الأقل، أو حساب المدير.")
+            return redirect("accounts:users")
+        if account.role == User.Role.ADMIN and User.Role.ADMIN not in chosen and is_last_active_admin(account):
+            messages.error(request, "لا يمكن إنزال آخر مدير.")
+            return redirect("accounts:users")
+        previous, current = account.replace_roles(chosen)
+        write_audit(
+            request.user,
+            "staff_roles",
+            "user_roles",
+            account.pk,
+            old_value={"roles": previous},
+            new_value={"roles": current},
+            request=request,
+        )
+        messages.success(request, "حُفظت الأدوار.")
+        return redirect("accounts:users")
+    accounts = list(_staff_accounts().prefetch_related("role_rows"))
     for account in accounts:
         account.locked_now = account_is_locked(account)
     return render(

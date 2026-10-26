@@ -196,6 +196,53 @@ html:has(.page-parent),
   min-width: 0;
 }
 
+.staff-field-wide {
+  grid-column: 1 / -1;
+}
+
+.field-label {
+  display: block;
+  margin: 0 0 0.375rem;
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.role-choices,
+.role-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.role-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 42px;
+  margin: 0;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.role-director {
+  margin-top: 0.75rem;
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.role-edit .role-choice {
+  min-height: 34px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+}
+
 .staff-field label,
 .panel > label,
 .form-row span,

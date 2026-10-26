@@ -337,7 +337,7 @@ def visible_payments(user):
     """المدير والحسابات يرون الكل. ولي الأمر لاحقًا يرى عائلته فقط."""
     if not getattr(user, "is_authenticated", False):
         return Payment.objects.none()
-    if user.role in (User.Role.ADMIN, User.Role.FINANCE):
+    if user.has_role(User.Role.ADMIN, User.Role.FINANCE):
         return Payment.objects.select_related("family", "academic_year", "received_by", "receipt")
     if user.role == User.Role.GUARDIAN:
         family_id = getattr(user, "family_id", None)

@@ -237,7 +237,7 @@ def class_subject_for(section, program_id, subject_id):
 
 
 def load_mark_entry(user, month, section, program_id, subject_id):
-    if user.role != User.Role.TEACHER:
+    if not user.has_role(User.Role.TEACHER):
         return None
     if month.status != GradingMonth.Status.OPEN or month.academic_year_id != section.year_id:
         return None
@@ -608,8 +608,8 @@ def editable_items(section, month):
 def can_enter_evaluation(user, section):
     home = HomeroomTeacher.objects.filter(section=section).select_related("teacher").first()
     if home is not None:
-        return user.role == User.Role.TEACHER and user.pk == home.teacher_id
-    return user.role in (User.Role.ADMIN, User.Role.EXAMS)
+        return user.has_role(User.Role.TEACHER) and user.pk == home.teacher_id
+    return user.has_role(User.Role.ADMIN, User.Role.EXAMS)
 
 
 def absence_counts(students, month):
@@ -736,7 +736,7 @@ def submit_evaluations(user, evaluation_set, missing_reason, request):
 
 
 def _transition(user, row, new_status, note, action, table, request, roles):
-    if user.role not in roles:
+    if not user.has_role(*roles):
         raise MarkError("هذه المراجعة للمدير أو منسقة الامتحانات.")
     if row.month.status != GradingMonth.Status.OPEN:
         raise MarkError("الشهر مغلق. أعد فتحه قبل المراجعة.")

@@ -302,7 +302,7 @@ def copy_structure(user, source_class, source_year, target_class, target_year, r
 
 
 def _teacher(user):
-    if user is None or user.role != User.Role.TEACHER or not user.is_active:
+    if user is None or not user.has_role(User.Role.TEACHER) or not user.is_active:
         raise GradingError("اختر معلمًا مفعّلًا.")
 
 

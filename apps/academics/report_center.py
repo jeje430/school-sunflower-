@@ -101,15 +101,15 @@ def home(request):
             return redirect("academics:reports_center")
     role = request.user.role
     links = []
-    if role in (User.Role.ADMIN, User.Role.REGISTRAR):
+    if request.user.has_role(User.Role.ADMIN, User.Role.REGISTRAR):
         links.append(("academics:report_students", "الطلاب"))
         links.append(("academics:report_attendance", "الحضور"))
-    if role in (User.Role.ADMIN, User.Role.FINANCE):
+    if request.user.has_role(User.Role.ADMIN, User.Role.FINANCE):
         links.append(("academics:report_collections", "التحصيل"))
         links.append(("academics:report_aging", "أعمار المتأخرات"))
         links.append(("academics:report_payments", "سجل الدفعات"))
         links.append(("academics:report_expenses", "المصروفات"))
-    if role in (User.Role.ADMIN, User.Role.FINANCE, User.Role.REGISTRAR):
+    if request.user.has_role(User.Role.ADMIN, User.Role.FINANCE, User.Role.REGISTRAR):
         links.append(("academics:report_withdrawals", "الانسحاب والنقل"))
     if role == User.Role.ADMIN:
         links.append(("accounts:activity", "نشاط الموظفين"))

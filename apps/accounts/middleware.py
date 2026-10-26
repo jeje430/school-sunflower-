@@ -160,7 +160,7 @@ class AccessMiddleware:
             if user.must_change_password and key not in PASSWORD_CHANGE:
                 return redirect("accounts:password_change")
         allowed = MATRIX.get(key)
-        if allowed is None or user.role not in allowed:
+        if allowed is None or not user.has_role(*allowed):
             return HttpResponseForbidden("هذه الصفحة غير متاحة لهذا الحساب.")
         if not getattr(request, "session_is_fallback", False):
             request.session.set_expiry(session_timeout_minutes() * 60)

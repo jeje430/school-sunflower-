@@ -27,7 +27,7 @@ def _guard(request):
     """القائمة والإضافة والتعديل للمدير وموظف التسجيل. غيرهما 403."""
     if not request.user.is_authenticated:
         return redirect("accounts:login")
-    if request.user.role in (User.Role.ADMIN, User.Role.REGISTRAR):
+    if request.user.has_role(User.Role.ADMIN, User.Role.REGISTRAR):
         return None
     return HttpResponseForbidden("قائمة الطلاب لمدير المدرسة وموظف التسجيل.")
 
@@ -293,7 +293,7 @@ def student_detail(request, pk):
             "can_archive": request.user.role == User.Role.ADMIN,
             "balance": balance,
             "payments": payments,
-            "can_record_payment": request.user.role in (User.Role.ADMIN, User.Role.FINANCE),
+            "can_record_payment": request.user.has_role(User.Role.ADMIN, User.Role.FINANCE),
             "enrollments": student.enrollments.select_related("academic_year", "school_class", "section").order_by(
                 "academic_year__start_year", "id"
             ),

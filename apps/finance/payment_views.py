@@ -46,7 +46,7 @@ from .receipts import render_payment_pdf
 def _staff(request):
     if not request.user.is_authenticated:
         return redirect("accounts:login")
-    if request.user.role not in (User.Role.ADMIN, User.Role.FINANCE):
+    if not request.user.has_role(User.Role.ADMIN, User.Role.FINANCE):
         return HttpResponseForbidden("الدفعات للمدير والحسابات فقط.")
     return None
 
@@ -153,7 +153,7 @@ def payments_list(request):
             "status": status,
             "methods": Payment.Method.choices,
             "statuses": Payment.Status.choices,
-            "alerts": bounced_cheques() if request.user.role in (User.Role.ADMIN, User.Role.FINANCE) else [],
+            "alerts": bounced_cheques() if request.user.has_role(User.Role.ADMIN, User.Role.FINANCE) else [],
             "can_record": can_record(request.user),
             "is_admin": request.user.role == User.Role.ADMIN,
             "error": error,

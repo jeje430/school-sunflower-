@@ -368,7 +368,7 @@ def _issue(student, section, month, template, stats, user, approver_name, approv
 
 @transaction.atomic
 def publish_section(user, section, month, request):
-    if user.role not in (User.Role.ADMIN, User.Role.REGISTRAR):
+    if not user.has_role(User.Role.ADMIN, User.Role.REGISTRAR):
         raise SheetError("نشر الصحيفة للمدير والتسجيل.")
     template = load_template()
     if template is None:
@@ -407,7 +407,7 @@ def _next_version(student, month):
 
 @transaction.atomic
 def reissue_students(user, students, section, month, reason, request):
-    if user.role not in (User.Role.ADMIN, User.Role.EXAMS):
+    if not user.has_role(User.Role.ADMIN, User.Role.EXAMS):
         raise SheetError("إعادة الإصدار للمدير ومنسق الامتحانات.")
     if not (reason or "").strip():
         raise SheetError("إعادة الإصدار تحتاج سببًا.")
@@ -778,7 +778,7 @@ def notify_rows(month):
 
 @transaction.atomic
 def mark_notified(user, snapshot, request):
-    if user.role not in (User.Role.ADMIN, User.Role.REGISTRAR):
+    if not user.has_role(User.Role.ADMIN, User.Role.REGISTRAR):
         raise SheetError("تسجيل الإبلاغ للمدير والتسجيل.")
     if portal_base() is None:
         raise SheetError(portal_problem())

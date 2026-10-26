@@ -356,6 +356,50 @@ class StaffSecurityTests(TestCase):
                 self.assertTrue(any(part in first for part in strong), f"{name} uses {first}")
 
 
+class MultiRoleTests(TestCase):
+    def test_one_person_can_hold_teacher_and_finance_until_finance_is_removed(self):
+        self.client.force_login(_user("roles-admin", User.Role.ADMIN, is_staff=True, is_superuser=True))
+        created = self.client.post(
+            "/users/",
+            {
+                "action": "create",
+                "full_name": "سلمى الجامعة",
+                "roles": [User.Role.TEACHER, User.Role.FINANCE],
+                "email": "salma.both@example.com",
+                "phone": "0921000001",
+            },
+            **HOST,
+        )
+        self.assertEqual(created.status_code, 302)
+        account = User.objects.get(email="salma.both@example.com")
+        self.assertEqual(set(account.role_names()), {User.Role.TEACHER, User.Role.FINANCE})
+        opened = AuditLog.objects.get(action="create_user", new_value__email="salma.both@example.com")
+        self.assertIn(User.Role.TEACHER, opened.new_value["roles"])
+        self.assertIn(User.Role.FINANCE, opened.new_value["roles"])
+        self.client.force_login(account)
+        self.assertEqual(self.client.get("/grading/mine/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/fees/invoices/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/students/", **HOST).status_code, 403)
+        home = self.client.get("/welcome/", **HOST)
+        self.assertContains(home, "/grading/mine/")
+        self.assertContains(home, "/fees/")
+        self.client.force_login(User.objects.get(email="roles-admin@example.com"))
+        saved = self.client.post(
+            "/users/",
+            {"action": "roles", "account": account.pk, "roles": [User.Role.TEACHER]},
+            **HOST,
+        )
+        self.assertEqual(saved.status_code, 302)
+        account.refresh_from_db()
+        account._role_names_cache = None
+        self.assertEqual(set(account.role_names()), {User.Role.TEACHER})
+        changed = AuditLog.objects.filter(action="staff_roles", row_id=str(account.pk)).latest("id")
+        self.assertEqual(changed.new_value["roles"], [User.Role.TEACHER])
+        self.client.force_login(account)
+        self.assertEqual(self.client.get("/fees/invoices/", **HOST).status_code, 403)
+        self.assertEqual(self.client.get("/grading/mine/", **HOST).status_code, 200)
+
+
 class IdleLogoutTests(TestCase):
     def test_thirty_minutes_is_fixed_and_the_staff_screen_has_no_timeout_box(self):
         self.assertEqual(settings.SESSION_COOKIE_AGE, 1800)
