@@ -46,7 +46,7 @@
               <td>{{ row.payee }}</td>
               <td>{{ row.amount }}</td>
               <td>{{ row.get_method_display }}</td>
-              <td>{{ row.display_status }}</td>
+              <td><span class="status-pill">{{ row.display_status }}</span></td>
               <td>
                 {% if row.attachment %}<a href="{% url 'finance:expense_file' row.pk %}">المرفق</a>{% endif %}
                 {% if can_approve and row.status == "pending_approval" %}

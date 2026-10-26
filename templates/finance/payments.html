@@ -36,7 +36,7 @@
               <td><a href="{% url 'finance:family' row.family_id %}">{{ row.family.father_name }} {{ row.family.family_name }}</a></td>
               <td>{{ row.amount }}</td>
               <td>{{ row.get_method_display }}</td>
-              <td>{{ row.display_status }}</td>
+              <td><span class="status-pill">{{ row.display_status }}</span></td>
               <td><a href="{% url 'finance:receipt' row.pk %}">{{ row.receipt.number }}</a></td>
             </tr>
           {% empty %}

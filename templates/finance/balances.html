@@ -18,7 +18,7 @@
               <td>{{ row.charged }}</td>
               <td>{{ row.paid }}</td>
               <td>{{ row.balance }}</td>
-              <td>{{ row.status }}</td>
+              <td><span class="status-pill">{{ row.status }}</span></td>
             </tr>
           {% empty %}
             <tr><td class="empty-row" colspan="6">لا أرصدة بعد.</td></tr>

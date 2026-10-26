@@ -11,35 +11,53 @@
       <h1>المستخدمون</h1>
     </header>
 
-    <form class="panel" method="post">
+    <form class="panel staff-form" method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="create">
       <h2>موظف جديد</h2>
       {% if form.errors %}
         <p class="form-error" role="alert">راجع الحقول.</p>
       {% endif %}
-      <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
-      {{ form.full_name }}
-      {{ form.full_name.errors }}
-      <label for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
-      {{ form.role }}
-      {{ form.role.errors }}
-      <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
-      {{ form.email }}
-      {{ form.email.errors }}
-      <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
-      {{ form.phone }}
-      {{ form.phone.errors }}
-      <button class="gold-btn" type="submit">إنشاء وإظهار الرمز</button>
+      <div class="staff-grid">
+        <div class="staff-field">
+          <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+          {{ form.full_name }}
+          {{ form.full_name.errors }}
+        </div>
+        <div class="staff-field">
+          <label for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
+          {{ form.role }}
+          {{ form.role.errors }}
+        </div>
+        <div class="staff-field">
+          <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </div>
+        <div class="staff-field">
+          <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+          {{ form.phone }}
+          {{ form.phone.errors }}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">إنشاء وإظهار الرمز</button>
+      </div>
     </form>
 
-    <form class="panel" method="post">
+    <form class="panel staff-form" method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="timeout">
       <h2>مهلة الجلسة</h2>
-      <label for="minutes">الدقائق قبل انتهاء الدخول</label>
-      <input class="form-control" id="minutes" name="minutes" type="number" min="5" max="720" value="{{ timeout_minutes }}">
-      <button class="line-btn" type="submit">حفظ المهلة</button>
+      <div class="staff-grid">
+        <div class="staff-field">
+          <label for="minutes">الدقائق قبل انتهاء الدخول</label>
+          <input class="form-control" id="minutes" name="minutes" type="number" min="5" max="720" value="{{ timeout_minutes }}">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="line-btn" type="submit">حفظ المهلة</button>
+      </div>
     </form>
 
     <div class="table-scroll">
@@ -59,7 +77,7 @@
           {% for account in accounts %}
             <tr>
               <td>{{ account.get_full_name|default:account.username }}</td>
-              <td>{{ account.get_role_display }}</td>
+              <td><span class="role-pill">{{ account.get_role_display }}</span></td>
               <td>{{ account.email|default:account.username }}</td>
               <td>{{ account.phone|default:"—" }}</td>
               <td>{% if account.last_login %}{{ account.last_login|school_date }}{% else %}—{% endif %}</td>
@@ -73,7 +91,7 @@
                   <span class="state-off">مقفل حتى انتهاء المدة</span>
                 {% endif %}
               </td>
-              <td>
+              <td class="row-actions">
                 {% if account.pk != user.pk %}
                   <form method="post" action="{% url 'accounts:staff_toggle' account.pk %}">
                     {% csrf_token %}

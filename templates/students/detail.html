@@ -81,7 +81,7 @@
               <td>{{ row.payment_date|school_date }}</td>
               <td>{{ row.amount }}</td>
               <td>{{ row.get_method_display }}</td>
-              <td>{{ row.display_status }}</td>
+              <td><span class="status-pill">{{ row.display_status }}</span></td>
               <td>{% if can_record_payment %}<a href="{% url 'finance:receipt' row.pk %}">{{ row.receipt.number }}</a>{% else %}{{ row.receipt.number }}{% endif %}</td>
             </tr>
           {% empty %}
