@@ -6,7 +6,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.academics.audit import write_audit
-from apps.academics.models import SchoolSetting
 
 from .forms import StaffCreateForm
 from .models import User
@@ -15,7 +14,6 @@ from .security import (
     clear_account_lock,
     generate_access_code,
     require_code_change,
-    session_timeout_minutes,
 )
 
 STAFF_ROLES = (
@@ -25,7 +23,6 @@ STAFF_ROLES = (
     User.Role.TEACHER,
     User.Role.EXAMS,
 )
-TIMEOUT_KEY = "session_timeout_minutes"
 
 
 def is_last_active_admin(account):
@@ -42,25 +39,6 @@ def _staff_accounts():
 def users_page(request):
     creating = request.method == "POST" and request.POST.get("action") == "create"
     form = StaffCreateForm(request.POST if creating else None)
-    if request.method == "POST" and request.POST.get("action") == "timeout":
-        raw = (request.POST.get("minutes") or "").strip()
-        if raw.isdigit() and 5 <= int(raw) <= 720:
-            SchoolSetting.objects.update_or_create(
-                key=TIMEOUT_KEY,
-                defaults={"value": str(int(raw))},
-            )
-            write_audit(
-                request.user,
-                "session_timeout",
-                "school_settings",
-                TIMEOUT_KEY,
-                new_value={"minutes": int(raw)},
-                request=request,
-            )
-            messages.success(request, "حُفظت مهلة الجلسة.")
-        else:
-            messages.error(request, "مهلة الجلسة بين 5 و 720 دقيقة.")
-        return redirect("accounts:users")
     if creating and form.is_valid():
         account, password = form.save()
         write_audit(
@@ -89,7 +67,6 @@ def users_page(request):
             "active": "staff",
             "form": form,
             "accounts": accounts,
-            "timeout_minutes": session_timeout_minutes(),
         },
     )
 

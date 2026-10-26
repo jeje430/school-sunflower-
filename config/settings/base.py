@@ -150,3 +150,7 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@localhost")
 # الدخول من البطاقة العربية، وبعد النجاح صفحة ترحيب إلى أن تُبنى لوحة التحكم.
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "accounts:welcome"
+
+# ثلاثون دقيقة بلا طلب تُنهي الجلسة، وكل تنقّل يمدّدها.
+SESSION_COOKIE_AGE = 1800
+SESSION_SAVE_EVERY_REQUEST = True

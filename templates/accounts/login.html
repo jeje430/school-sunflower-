@@ -33,6 +33,9 @@
       <p class="login-sub">منظومة إدارة المدرسة</p>
     </div>
 
+    {% if request.GET.reason == "timeout" %}
+      <p class="idle-banner" role="status">تم تسجيل الخروج تلقائياً لعدم وجود أي نشاط حفاظاً على أمان وسرية البيانات.</p>
+    {% endif %}
     <form class="login-card" method="post" action="{% url 'accounts:login' %}">
       {% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}

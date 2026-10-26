@@ -45,21 +45,6 @@
       </div>
     </form>
 
-    <form class="panel staff-form" method="post">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="timeout">
-      <h2>مهلة الجلسة</h2>
-      <div class="staff-grid">
-        <div class="staff-field">
-          <label for="minutes">الدقائق قبل انتهاء الدخول</label>
-          <input class="form-control" id="minutes" name="minutes" type="number" min="5" max="720" value="{{ timeout_minutes }}">
-        </div>
-      </div>
-      <div class="form-actions">
-        <button class="line-btn" type="submit">حفظ المهلة</button>
-      </div>
-    </form>
-
     <div class="table-scroll">
       <table class="roster-table">
         <thead>

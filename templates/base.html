@@ -23,6 +23,54 @@
   </main>
 
   {% block extra_js %}{% endblock %}
+  {% if user.is_authenticated %}
+  <script>
+    (function () {
+      var idleMs = 30 * 60 * 1000;
+      var timer = 0;
+      var leaving = false;
+      var token = "{{ csrf_token }}";
+      {% if user.role == "guardian" %}
+      var logoutUrl = "{% url 'parents:logout' %}";
+      var loginUrl = "{% url 'parents:login' %}?reason=timeout";
+      {% else %}
+      var logoutUrl = "{% url 'accounts:logout' %}";
+      var loginUrl = "{% url 'accounts:login' %}?reason=timeout";
+      {% endif %}
+
+      function arm() {
+        if (leaving) {
+          return;
+        }
+        window.clearTimeout(timer);
+        timer = window.setTimeout(expire, idleMs);
+      }
+
+      function expire() {
+        if (leaving) {
+          return;
+        }
+        leaving = true;
+        var body = new FormData();
+        body.append("csrfmiddlewaretoken", token);
+        fetch(logoutUrl, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {"X-CSRFToken": token},
+          body: body,
+          redirect: "manual"
+        }).finally(function () {
+          window.location.replace(loginUrl);
+        });
+      }
+
+      ["mousemove", "mousedown", "keydown", "scroll", "touchstart"].forEach(function (name) {
+        window.addEventListener(name, arm, {passive: true});
+      });
+      arm();
+    })();
+  </script>
+  {% endif %}
   {% block footer %}
   <footer class="site-footer">
     <div class="footer-inner">

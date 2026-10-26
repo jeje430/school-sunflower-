@@ -166,15 +166,8 @@ def account_is_locked(user, now=None):
 
 
 def session_timeout_minutes():
-    """مهلة الجلسة من الإعدادات. إن غاب الصف تبقى ساعة."""
-    from apps.academics.models import SchoolSetting
-
-    row = SchoolSetting.objects.filter(key="session_timeout_minutes").first()
-    try:
-        minutes = int(row.value) if row is not None else 60
-    except (TypeError, ValueError):
-        minutes = 60
-    return min(max(minutes, 5), 12 * 60)
+    """مهلة الخمول ثابتة: ثلاثون دقيقة لكل الأدوار."""
+    return 30
 
 
 class SchoolPasswordValidator:

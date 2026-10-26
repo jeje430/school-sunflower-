@@ -28,6 +28,7 @@ from apps.accounts.security import (
     default_credential_exists,
     generate_access_code,
     register_failure,
+    session_timeout_minutes,
 )
 
 User = get_user_model()
@@ -353,6 +354,31 @@ class StaffSecurityTests(TestCase):
                 if _under_test_guard(stack):
                     continue
                 self.assertTrue(any(part in first for part in strong), f"{name} uses {first}")
+
+
+class IdleLogoutTests(TestCase):
+    def test_thirty_minutes_is_fixed_and_the_staff_screen_has_no_timeout_box(self):
+        self.assertEqual(settings.SESSION_COOKIE_AGE, 1800)
+        self.assertTrue(settings.SESSION_SAVE_EVERY_REQUEST)
+        self.assertEqual(session_timeout_minutes(), 30)
+        notice = "تم تسجيل الخروج تلقائياً لعدم وجود أي نشاط حفاظاً على أمان وسرية البيانات."
+        staff = self.client.get("/?reason=timeout", **HOST)
+        self.assertContains(staff, notice)
+        parent = self.client.get("/parents/login/?reason=timeout", **HOST)
+        self.assertContains(parent, notice)
+        self.assertNotContains(self.client.get("/", **HOST), notice)
+        admin = _user("idle-admin", User.Role.ADMIN, is_staff=True, is_superuser=True)
+        self.client.force_login(admin)
+        users = self.client.get("/users/", **HOST)
+        self.assertNotContains(users, "مهلة الجلسة")
+        home = self.client.get("/welcome/", **HOST)
+        self.assertContains(home, "mousemove")
+        self.assertContains(home, "mousedown")
+        self.assertContains(home, "keydown")
+        self.assertContains(home, "scroll")
+        self.assertContains(home, "touchstart")
+        self.assertContains(home, "/logout/")
+        self.assertContains(home, "reason=timeout")
 
 
 def _hasher_assignments(node, stack=()):

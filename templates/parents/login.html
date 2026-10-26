@@ -14,6 +14,9 @@
       <p class="login-en">{{ school_name_en }}</p>
       <p class="login-sub">بوابة ولي الأمر</p>
     </div>
+    {% if request.GET.reason == "timeout" %}
+      <p class="idle-banner" role="status">تم تسجيل الخروج تلقائياً لعدم وجود أي نشاط حفاظاً على أمان وسرية البيانات.</p>
+    {% endif %}
     <form class="login-card" method="post" action="{% url 'parents:login' %}">
       {% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
