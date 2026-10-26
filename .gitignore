@@ -29,6 +29,7 @@ db.sqlite3
 *.sql
 *.bak
 *.backup
+backups/
 
 # مرفوعات عامة (الشعار) ومرفقات خاصة لا تُخدم برابط مباشر
 media/

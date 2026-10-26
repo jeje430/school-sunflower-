@@ -30,6 +30,8 @@ ACTION_LABELS = {
     "session_timeout": "عدّل مهلة الجلسة",
     "code_settings": "عدّل إعدادات الرمز",
     "security_settings": "عدّل إعدادات الأمان",
+    "backup_database": "نسخ قاعدة البيانات",
+    "backup_failed": "فشل نسخ قاعدة البيانات",
     "archive_student": "أرشف طالب",
     "restore_student": "استعاد طالب",
     "delete_student": "حذف طالب",
