@@ -87,7 +87,7 @@
     </form>
 
     <div class="table-scroll">
-      <table class="roster-table">
+      <table class="roster-table staff-table">
         <thead>
           <tr>
             <th>الاسم</th>
@@ -104,20 +104,16 @@
             <tr>
               <td>{{ account.get_full_name|default:account.username }}</td>
               <td>
-                {% if account.role == "admin" %}
-                  <span class="role-pill">مدير</span>
-                {% else %}
-                  <form class="role-edit" method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="roles">
-                    <input type="hidden" name="account" value="{{ account.pk }}">
-                    <label><input type="checkbox" name="roles" value="registrar" {% if "registrar" in account.role_names %}checked{% endif %}> تسجيل</label>
-                    <label><input type="checkbox" name="roles" value="finance" {% if "finance" in account.role_names %}checked{% endif %}> مالية</label>
-                    <label><input type="checkbox" name="roles" value="teacher" {% if "teacher" in account.role_names %}checked{% endif %}> معلم</label>
-                    <label><input type="checkbox" name="roles" value="exams_coordinator" {% if "exams_coordinator" in account.role_names %}checked{% endif %}> امتحانات</label>
-                    <button class="line-btn" type="submit">حفظ الأدوار</button>
-                  </form>
-                {% endif %}
+                <div class="role-badges">
+                  {% if account.role == "admin" %}
+                    <span class="role-badge role-badge-director">مدير</span>
+                  {% else %}
+                    {% if "registrar" in account.role_names %}<span class="role-badge role-badge-registrar">تسجيل وحضور</span>{% endif %}
+                    {% if "finance" in account.role_names %}<span class="role-badge role-badge-finance">مالية</span>{% endif %}
+                    {% if "teacher" in account.role_names %}<span class="role-badge role-badge-teacher">معلم</span>{% endif %}
+                    {% if "exams_coordinator" in account.role_names %}<span class="role-badge role-badge-exams">منسق امتحانات</span>{% endif %}
+                  {% endif %}
+                </div>
               </td>
               <td>{{ account.email|default:account.username }}</td>
               <td>{{ account.phone|default:"—" }}</td>
@@ -134,6 +130,9 @@
               </td>
               <td class="row-actions">
                 {% if account.pk != user.pk %}
+                  {% if account.role != "admin" %}
+                    <button class="role-edit-btn" type="button" data-edit-roles data-account="{{ account.pk }}" data-name="{{ account.get_full_name|default:account.username }}" data-roles="{{ account.role_names|join:',' }}">تعديل الأدوار</button>
+                  {% endif %}
                   <form method="post" action="{% url 'accounts:staff_toggle' account.pk %}">
                     {% csrf_token %}
                     <button class="text-action" type="submit">{% if account.is_active %}إيقاف{% else %}تفعيل{% endif %}</button>
@@ -159,5 +158,52 @@
         </tbody>
       </table>
     </div>
+
+    <dialog class="role-modal" id="role-modal">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="roles">
+        <input type="hidden" name="account" id="role-account" value="">
+        <h2 id="role-modal-title">تعديل أدوار</h2>
+        <div class="role-modal-choices">
+          <label><input type="checkbox" name="roles" value="registrar"> موظف تسجيل وحضور</label>
+          <label><input type="checkbox" name="roles" value="finance"> موظف مالية</label>
+          <label><input type="checkbox" name="roles" value="teacher"> معلم</label>
+          <label><input type="checkbox" name="roles" value="exams_coordinator"> منسق امتحانات</label>
+        </div>
+        <div class="role-modal-actions">
+          <button class="gold-btn" type="submit">حفظ التغييرات</button>
+          <button class="modal-cancel" type="button" data-close-modal>إلغاء</button>
+        </div>
+      </form>
+    </dialog>
   </section>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    (function () {
+      var modal = document.getElementById("role-modal");
+      if (!modal || !modal.showModal) return;
+      var title = document.getElementById("role-modal-title");
+      var account = document.getElementById("role-account");
+      document.querySelectorAll("[data-edit-roles]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var roles = (button.getAttribute("data-roles") || "").split(",");
+          account.value = button.getAttribute("data-account") || "";
+          title.textContent = "تعديل أدوار: " + (button.getAttribute("data-name") || "");
+          modal.querySelectorAll("input[name='roles']").forEach(function (box) {
+            box.checked = roles.indexOf(box.value) !== -1;
+          });
+          modal.showModal();
+        });
+      });
+      modal.querySelector("[data-close-modal]").addEventListener("click", function () {
+        modal.close();
+      });
+      modal.addEventListener("click", function (event) {
+        if (event.target === modal) modal.close();
+      });
+    })();
+  </script>
 {% endblock %}
