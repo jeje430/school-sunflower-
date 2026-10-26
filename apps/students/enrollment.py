@@ -128,12 +128,15 @@ def sync_enrollment_from_student(student):
     status = STUDENT_TO_ENROLLMENT.get(student.status, Enrollment.Status.ACTIVE)
     row = open_enrollment(student, year)
     if row is None:
+        from apps.academics.profile import school_today
+
         return Enrollment.objects.create(
             student=student,
             academic_year=year,
             school_class=student.school_class,
             section=student.section,
             status=status,
+            started_on=school_today(),
         )
     if (
         row.school_class_id == student.school_class_id

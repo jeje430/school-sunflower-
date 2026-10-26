@@ -1,0 +1,24 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}إعدادات الدرجات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>إعدادات الدرجات</h1></header>
+    {% if missing %}<p class="form-warning">ناقص: {{ missing|join:"، " }}</p>{% endif %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {% for field in fields %}
+        <label>{{ field.label }} <input name="{{ field.key }}" value="{{ field.value }}"></label>
+      {% endfor %}
+      <p>طريقة التقريب: half_up أو half_even أو half_down أو down أو up أو floor أو ceiling.</p>
+      <p>الغائب صفرًا والسماح بالنقص: 1 أو 0.</p>
+      <label>قالب تذكير واتساب
+        <textarea name="template" rows="4">{{ template }}</textarea>
+      </label>
+      <p>الرموز: {teacher_name} {month_name} {section_name} {subject_name}</p>
+      <button class="gold-btn" type="submit">حفظ</button>
+    </form>
+  </section>
+{% endblock %}

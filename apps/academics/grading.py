@@ -196,13 +196,26 @@ def save_month(user, year, term, name, start, end, month=None, request=None):
 
 
 @transaction.atomic
-def close_month(user, month, request):
+def close_month(user, month, request, confirm_reason=""):
     _admin_or_exams(user)
     if month.status == GradingMonth.Status.CLOSED:
         raise GradingError("الشهر مغلق.")
+    from apps.academics.marks import unapproved_labels
+
+    pending = unapproved_labels(month)
+    reason = (confirm_reason or "").strip()
+    if pending and not reason:
+        raise GradingError("هذه المجموعات لم تُعتمد: " + "، ".join(pending) + ". أكتب سبب الإغلاق للتأكيد.")
     month.status = GradingMonth.Status.CLOSED
     month.save(update_fields=["status"])
-    write_audit(user, "close_grading_month", "grading_months", month.pk, new_value={"status": month.status}, request=request)
+    write_audit(
+        user,
+        "close_grading_month",
+        "grading_months",
+        month.pk,
+        new_value={"status": month.status, "confirm_reason": reason, "pending": pending},
+        request=request,
+    )
     return month
 
 

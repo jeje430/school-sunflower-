@@ -53,7 +53,7 @@
             <td>{{ row.get_status_display }}</td>
             <td>
               {% if row.status == "open" %}
-                <form method="post" action="{% url 'grading:grading_month_close' row.pk %}">{% csrf_token %}<button type="submit">إغلاق</button></form>
+                <form method="post" action="{% url 'grading:grading_month_close' row.pk %}">{% csrf_token %}<input name="confirm_reason" placeholder="سبب الإغلاق إن بقيت مجموعات"><button type="submit">إغلاق</button></form>
               {% else %}
                 <form method="post" action="{% url 'grading:grading_month_reopen' row.pk %}">{% csrf_token %}<input name="reason" placeholder="سبب إعادة الفتح"><button type="submit">إعادة فتح</button></form>
               {% endif %}

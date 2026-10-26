@@ -412,7 +412,7 @@ class GradingStructureTests(TestCase):
             start_date=date(2042, 10, 1),
             end_date=date(2042, 10, 31),
         )
-        close_month(self.admin, month, None)
+        close_month(self.admin, month, None, "إغلاق للاختبار قبل الاعتماد")
         self.client.force_login(self.exams)
         home = self.client.get("/welcome/", **HOST)
         self.assertContains(home, "منسق الامتحانات")

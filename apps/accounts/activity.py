@@ -114,6 +114,18 @@ ACTION_LABELS = {
     "confirm_assignments": "أكّد كل التوزيعات",
     "reassign_teachers": "نقل توزيعات معلم",
     "save_homeroom": "حفظ معلم الفصل",
+    "save_mark": "حفظ درجة",
+    "edit_marks": "عدّل درجات",
+    "submit_marks": "سلّم درجات",
+    "return_marks": "أرجع درجات",
+    "approve_marks": "اعتمد درجات",
+    "unlock_marks": "فك اعتماد درجات",
+    "save_evaluation": "حفظ بند تقويم",
+    "submit_evaluations": "سلّم التقويم",
+    "return_evaluations": "أرجع التقويم",
+    "approve_evaluations": "اعتمد التقويم",
+    "unlock_evaluations": "فك اعتماد التقويم",
+    "save_mark_settings": "حفظ إعدادات الدرجات",
 }
 
 LOGIN_ACTIONS = ("login_success", "login_failure", "login_locked")
@@ -177,6 +189,7 @@ def login_history_days():
 
 
 def purge_login_history():
+    """يحذف دخولًا قديمًا فقط. سجلات الدرجات تبقى."""
     cutoff = timezone.now() - timedelta(days=login_history_days())
     AuditLog.objects.filter(action__in=LOGIN_ACTIONS, created_at__lt=cutoff).delete()
 

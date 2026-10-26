@@ -143,6 +143,27 @@
         <ul class="parent-list">
           <li><span>حسابات مقفلة</span><strong>{{ locked_count }}</strong> <a href="{% url 'accounts:users' %}">المستخدمون</a></li>
           <li>
+            <span>إعدادات الدرجات</span>
+            {% if missing_mark_settings %}
+              <strong>{{ missing_mark_settings|join:"، " }}</strong>
+            {% else %}
+              <strong>مكتملة</strong>
+            {% endif %}
+            <a href="{% url 'grading:grading_mark_settings' %}">إعدادات الدرجات</a>
+          </li>
+          <li>
+            <span>تسليم درجات متأخر</span>
+            <strong>{{ late_mark_rows|length }}</strong>
+            <a href="{% url 'grading:grading_review' %}">المراجعة</a>
+            <ul>
+              {% for row in late_mark_rows %}
+                <li>{{ row.month }} — {{ row.section }} — {{ row.subject }} — {{ row.teacher }}
+                  {% if row.link %}<a href="{{ row.link }}">واتساب</a>{% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </li>
+          <li>
             <span>تغطية المعلمين</span>
             <strong>{{ coverage_gap_count }}</strong>
             <a href="{% url 'academics:report_coverage' %}">النواقص</a>

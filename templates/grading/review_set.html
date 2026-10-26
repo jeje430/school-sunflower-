@@ -1,0 +1,59 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}مجموعة درجات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1 dir="auto">{{ mark_set.class_subject.subject.name }} — {{ mark_set.section.name }} — {{ mark_set.month.name }}</h1>
+    </header>
+    <p>الحالة: {{ mark_set.get_status_display }} {% if ready %}— الشعبة جاهزة للنشر{% endif %}</p>
+    {% if warning %}<p class="form-warning">{{ warning }}</p>{% endif %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    {% if stats %}
+      <p>المتوسط {{ stats.display_average }} — الأعلى {{ stats.display_highest }} — الأدنى {{ stats.display_lowest }}</p>
+    {% else %}
+      <p>لا درجات.</p>
+    {% endif %}
+    <table class="roster-table">
+      <thead><tr><th>الاسم</th><th>رقم الجلوس</th><th>الدرجة</th></tr></thead>
+      <tbody>
+        {% for line in lines %}
+          <tr>
+            <td>{{ line.student.full_name }}</td>
+            <td>{{ line.student.seat_number }}</td>
+            <td>{{ line.text|default:"فارغ" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <form method="post" action="{% url 'grading:grading_review_return' mark_set.pk %}">
+      {% csrf_token %}
+      <label>ملاحظة الإرجاع <input name="note"></label>
+      <button type="submit">إرجاع</button>
+    </form>
+    <form method="post" action="{% url 'grading:grading_review_approve' mark_set.pk %}">
+      {% csrf_token %}
+      <button class="gold-btn" type="submit">اعتماد</button>
+    </form>
+    <form method="post" action="{% url 'grading:grading_review_unlock' mark_set.pk %}">
+      {% csrf_token %}
+      <label>سبب فك الاعتماد <input name="reason"></label>
+      <button type="submit">فك الاعتماد</button>
+    </form>
+    {% if can_edit %}
+      <h2>تعديل المدير</h2>
+      <form method="post" action="{% url 'grading:grading_review_edit' mark_set.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ mark_set.version }}">
+        <label>السبب <input name="reason"></label>
+        {% for line in lines %}
+          <label>{{ line.student.full_name }}
+            <input name="value-{{ line.student.pk }}" value="{{ line.text }}">
+          </label>
+        {% endfor %}
+        <button type="submit">حفظ التعديل</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

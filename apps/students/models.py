@@ -365,6 +365,8 @@ class Enrollment(models.Model):
         related_name="enrollments",
     )
     status = models.CharField("الحالة", max_length=20, choices=Status.choices, default=Status.ACTIVE)
+    started_on = models.DateField("تاريخ بداية القيد", null=True, blank=True)
+    ended_on = models.DateField("تاريخ نهاية القيد", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -1,0 +1,45 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}مراجعة الدرجات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>مراجعة الدرجات</h1></header>
+    <form method="get">
+      <label>الشهر
+        <select name="month" onchange="this.form.submit()">
+          {% for item in months %}
+            <option value="{{ item.pk }}" {% if month and item.pk == month.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </form>
+    {% for row in rows %}
+      <h2>{{ row.section.school_class.name }} / {{ row.section.name }}
+        {% if row.ready %}— جاهزة للنشر{% endif %}
+      </h2>
+      <table class="roster-table">
+        <thead><tr><th>المادة</th><th>الحالة</th><th>الناقص</th></tr></thead>
+        <tbody>
+          {% for cell in row.cells %}
+            <tr>
+              <td dir="auto">
+                {% if cell.set and cell.kind == "mark" %}
+                  <a href="{% url 'grading:grading_review_marks' cell.set.pk %}">{{ cell.name }}</a>
+                {% elif cell.set %}
+                  <a href="{% url 'grading:grading_review_evaluation' cell.set.pk %}">{{ cell.name }}</a>
+                {% else %}
+                  {{ cell.name }}
+                {% endif %}
+              </td>
+              <td>{{ cell.status|default:"لم تبدأ" }}</td>
+              <td>{{ cell.missing }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% empty %}
+      <p>لا شعب في هذا الشهر.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

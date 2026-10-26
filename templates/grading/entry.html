@@ -1,0 +1,129 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}إدخال الدرجات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home mark-grid">
+    <header class="roster-head">
+      <h1 dir="auto">{{ page.subject_row.subject.name }} — {{ page.section.school_class.name }} / {{ page.section.name }} — {{ page.month.name }}</h1>
+    </header>
+    {% if page.others %}
+      <p class="form-warning">معلم آخر على هذه الشعبة والمادة:
+        {% for row in page.others %}{{ row.teacher.get_full_name|default:row.teacher.username }}{% if not forloop.last %}، {% endif %}{% endfor %}
+      </p>
+    {% endif %}
+    {% if page.mark_set and page.mark_set.return_note %}<p class="form-warning">ملاحظة الإرجاع: {{ page.mark_set.return_note }}</p>{% endif %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <p class="mark-count">المدخل {{ entered }} — الناقص {{ missing }}</p>
+    {% if conflict %}
+      <h2>تعارض في الحفظ</h2>
+      <p>حفظ آخر سبقك. اختر لكل طالب القيمة التي تبقى.</p>
+      <form method="post" action="{% url 'grading:grading_entry_choose' page.month.pk page.section.pk page.subject_row.program_id page.subject_row.subject_id %}">
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ conflict.version }}">
+        <table class="roster-table">
+          <thead><tr><th>الطالب</th><th>المحفوظ</th><th>ما أرسلته</th></tr></thead>
+          <tbody>
+            {% for row in conflict.rows %}
+              <tr>
+                <td>{{ row.student.full_name }}</td>
+                <td>
+                  <label><input type="radio" name="choice-{{ row.student.pk }}" value="current" checked> {{ row.current_text|default:"فارغ" }}</label>
+                  <input type="hidden" name="current-state-{{ row.student.pk }}" value="{{ row.current.state }}">
+                  <input type="hidden" name="current-value-{{ row.student.pk }}" value="{{ row.current.value }}">
+                  <input type="hidden" name="current-label-{{ row.student.pk }}" value="{{ row.current.label }}">
+                </td>
+                <td>
+                  <label><input type="radio" name="choice-{{ row.student.pk }}" value="submitted"> {{ row.submitted_text|default:"فارغ" }}</label>
+                  <input type="hidden" name="submitted-state-{{ row.student.pk }}" value="{{ row.submitted.state }}">
+                  <input type="hidden" name="submitted-value-{{ row.student.pk }}" value="{{ row.submitted.value }}">
+                  <input type="hidden" name="submitted-label-{{ row.student.pk }}" value="{{ row.submitted.label }}">
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <button class="gold-btn" type="submit">تثبيت الاختيار</button>
+      </form>
+    {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ page.version }}">
+        <div class="table-scroll">
+          <table class="roster-table">
+            <thead><tr><th>الاسم</th><th>رقم الجلوس</th><th>الدرجة</th><th>حالة</th></tr></thead>
+            <tbody>
+              {% for line in page.lines %}
+                <tr>
+                  <td>{{ line.student.full_name }}</td>
+                  <td>{{ line.student.seat_number }}</td>
+                  <td>
+                    {% if page.subject_row.subject.grading_type == "rating" %}
+                      <select class="mark-input" data-mark-input name="label-{{ line.student.pk }}" {% if locked %}disabled{% endif %}>
+                        <option value="">—</option>
+                        {% for label in page.labels %}
+                          <option value="{{ label.pk }}" {% if line.label_id == label.pk %}selected{% endif %}>{{ label.text }}</option>
+                        {% endfor %}
+                      </select>
+                    {% else %}
+                      <input class="mark-input" data-mark-input name="value-{{ line.student.pk }}" inputmode="decimal" value="{{ line.value }}" {% if locked %}disabled{% endif %}>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <select name="state-{{ line.student.pk }}" {% if locked %}disabled{% endif %}>
+                      <option value="">درجة</option>
+                      <option value="absent" {% if line.state == "absent" %}selected{% endif %}>غائب</option>
+                      <option value="exempt" {% if line.state == "exempt" %}selected{% endif %}>معفى</option>
+                    </select>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td class="empty-row" colspan="4">لا طلاب في هذه الشعبة خلال الشهر.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if not locked %}
+          <label>سبب النقص عند التسليم الناقص <input name="missing_reason"></label>
+          <button class="gold-btn" type="submit" name="action" value="save">تم حفظ</button>
+          <button type="submit" name="action" value="submit">تسليم</button>
+        {% endif %}
+      </form>
+      {% if not locked %}
+        <h2>لصق من إكسل</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="version" value="{{ page.version }}">
+          <textarea name="paste" rows="6">{{ paste_text }}</textarea>
+          <button type="submit" name="action" value="preview">معاينة اللصق</button>
+          {% if paste_ok %}<button type="submit" name="action" value="apply">تطبيق اللصق</button>{% endif %}
+        </form>
+        {% if preview %}
+          <table class="roster-table">
+            <thead><tr><th>الطالب</th><th>القيمة</th><th>الملاحظة</th></tr></thead>
+            <tbody>
+              {% for row in preview %}
+                <tr {% if row.problem %}class="form-warning"{% endif %}>
+                  <td>{{ row.name }}</td>
+                  <td>{{ row.value }}</td>
+                  <td>{{ row.problem }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+      {% endif %}
+    {% endif %}
+  </section>
+  <script>
+    document.querySelectorAll("[data-mark-input]").forEach(function (input, index, all) {
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          var next = all[index + 1];
+          if (next) next.focus();
+        }
+      });
+    });
+  </script>
+{% endblock %}

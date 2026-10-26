@@ -190,10 +190,12 @@ def welcome(request):
     now = school_now()
     role = request.user.role
     if role == User.Role.TEACHER:
+        from apps.academics.marks import teacher_tasks
+
         return render(
             request,
             "accounts/teacher_home.html",
-            {"active": "dashboard", **_clock(now)},
+            {"active": "dashboard", **teacher_tasks(request.user), **_clock(now)},
         )
     from apps.accounts.dashboards import admin_context, finance_context, registrar_context, save_attention_amount
     from apps.finance.treasury import TreasuryError, threshold_unset
@@ -209,10 +211,17 @@ def welcome(request):
             },
         )
     if role == User.Role.EXAMS:
+        from apps.academics.marks import late_rows, submitted_count
+
         return render(
             request,
             "accounts/exams_home.html",
-            {"active": "dashboard", **_clock(now)},
+            {
+                "active": "dashboard",
+                "late_mark_rows": late_rows(),
+                "submitted_count": submitted_count(),
+                **_clock(now),
+            },
         )
     if role == User.Role.REGISTRAR:
         return render(

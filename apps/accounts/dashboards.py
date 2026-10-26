@@ -324,6 +324,8 @@ def admin_context():
         "class_bars": _class_chart(month_summary),
         "open_withdrawals": _open_withdrawals(),
         "coverage_gap_count": _coverage_gap_count(),
+        "missing_mark_settings": _missing_mark_settings(),
+        "late_mark_rows": _late_mark_rows(),
     }
 
 
@@ -332,6 +334,18 @@ def _coverage_gap_count():
     from apps.finance.billing import current_academic_year
 
     return coverage_count(current_academic_year())
+
+
+def _missing_mark_settings():
+    from apps.academics.marks import missing_settings
+
+    return missing_settings()
+
+
+def _late_mark_rows():
+    from apps.academics.marks import late_rows
+
+    return late_rows()
 
 
 def finance_context():

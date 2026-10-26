@@ -1,0 +1,55 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}التقويم{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home mark-grid">
+    <header class="roster-head"><h1>{{ page.section.school_class.name }} / {{ page.section.name }} — {{ page.month.name }}</h1></header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <p>أيام الغياب تُقرأ من الحضور ولا تُكتب.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ page.version }}">
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>رقم الجلوس</th>
+              <th>أيام الغياب</th>
+              {% for item in page.items %}<th>{{ item.name }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in page.lines %}
+              <tr>
+                <td>{{ line.student.full_name }}</td>
+                <td>{{ line.student.seat_number }}</td>
+                <td>{{ line.absence }}</td>
+                {% for cell in line.cells %}
+                  <td>
+                    <select class="mark-input" name="label-{{ line.student.pk }}-{{ cell.item.pk }}" {% if locked %}disabled{% endif %}>
+                      <option value="">—</option>
+                      {% if cell.item.rating_scale %}
+                        {% for label in cell.item.rating_scale.labels.all %}
+                          <option value="{{ label.pk }}" {% if cell.label_id == label.pk %}selected{% endif %}>{{ label.text }}</option>
+                        {% endfor %}
+                      {% endif %}
+                    </select>
+                  </td>
+                {% endfor %}
+              </tr>
+            {% empty %}
+              <tr><td class="empty-row">لا طلاب في هذا الشهر.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if not locked %}
+        <label>سبب النقص <input name="missing_reason"></label>
+        <button class="gold-btn" type="submit" name="action" value="save">تم حفظ</button>
+        <button type="submit" name="action" value="submit">تسليم</button>
+      {% endif %}
+    </form>
+  </section>
+{% endblock %}

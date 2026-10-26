@@ -25,6 +25,12 @@
       {% endif %}
       <li><a href="{% url 'grading:grading_structure' %}">هيكل الصف</a></li>
       <li><a href="{% url 'grading:grading_terms' %}">الفصول والشهور</a></li>
+      {% if user.role == "admin" or user.role == "exams_coordinator" %}
+        <li><a href="{% url 'grading:grading_review' %}">مراجعة الدرجات</a></li>
+      {% endif %}
+      {% if user.role == "admin" %}
+        <li><a href="{% url 'grading:grading_mark_settings' %}">إعدادات الدرجات</a></li>
+      {% endif %}
     </ul>
   </section>
 {% endblock %}

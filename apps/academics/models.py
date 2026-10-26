@@ -574,6 +574,13 @@ class Mark(models.Model):
     month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="marks")
     state = models.CharField("الحالة", max_length=20, choices=State.choices)
     value = models.DecimalField("الدرجة", max_digits=8, decimal_places=3, null=True, blank=True)
+    rating_label = models.ForeignKey(
+        "RatingLabel",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="marks",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -648,3 +655,84 @@ class HomeroomTeacher(models.Model):
 
     class Meta:
         db_table = "homeroom_teachers"
+
+
+class MarkWorkflow(models.Model):
+    """مسودة ثم تسليم ثم إرجاع بملاحظة ثم اعتماد. النسخة تمنع الكتابة فوق حفظ آخر."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "مسودة"
+        SUBMITTED = "submitted", "مُسلَّمة"
+        RETURNED = "returned", "مُرجَعة"
+        APPROVED = "approved", "معتمدة"
+
+    status = models.CharField("الحالة", max_length=20, choices=Status.choices, default=Status.DRAFT)
+    version = models.PositiveIntegerField("النسخة", default=0)
+    return_note = models.TextField("ملاحظة الإرجاع", blank=True)
+    missing_reason = models.TextField("سبب النقص", blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class MarkSet(MarkWorkflow):
+    """درجات شعبة واحدة في مادة وشهر."""
+
+    section = models.ForeignKey(ClassSection, on_delete=models.PROTECT, related_name="mark_sets")
+    class_subject = models.ForeignKey(ClassSubject, on_delete=models.PROTECT, related_name="mark_sets")
+    month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="mark_sets")
+
+    class Meta:
+        db_table = "mark_sets"
+        constraints = [
+            models.UniqueConstraint(fields=("section", "class_subject", "month"), name="one_mark_set"),
+        ]
+
+
+class EvaluationSet(MarkWorkflow):
+    """بنود تقويم شعبة في شهر. الغياب يُعرض ولا يُكتب."""
+
+    section = models.ForeignKey(ClassSection, on_delete=models.PROTECT, related_name="evaluation_sets")
+    month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="evaluation_sets")
+
+    class Meta:
+        db_table = "evaluation_sets"
+        constraints = [
+            models.UniqueConstraint(fields=("section", "month"), name="one_evaluation_set"),
+        ]
+
+
+class EvaluationMark(models.Model):
+    """تقدير بند لطالب في شهر. ليس درجة مادة ولا يدخل المجموع."""
+
+    student = models.ForeignKey("students.Student", on_delete=models.PROTECT, related_name="evaluation_marks")
+    item = models.ForeignKey(EvaluationItem, on_delete=models.PROTECT, related_name="marks")
+    month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="evaluation_marks")
+    rating_label = models.ForeignKey(RatingLabel, null=True, blank=True, on_delete=models.PROTECT, related_name="evaluation_marks")
+
+    class Meta:
+        db_table = "evaluation_marks"
+        constraints = [
+            models.UniqueConstraint(fields=("student", "item", "month"), name="one_evaluation_mark"),
+        ]
+
+
+class MarkReminderTemplate(models.Model):
+    """نص رسالة واتساب لتأخير التسليم. صف يعدّله المدير."""
+
+    body = models.TextField("النص")
+
+    class Meta:
+        db_table = "mark_reminder_templates"
+
+
+class IssuedReport(models.Model):
+    """صحيفة نشرتها مهمة لاحقة. فك الاعتماد لا يمسّها."""
+
+    section = models.ForeignKey(ClassSection, on_delete=models.PROTECT, related_name="issued_reports")
+    month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="issued_reports")
+    status = models.CharField("الحالة", max_length=20, default="published")
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "issued_reports"

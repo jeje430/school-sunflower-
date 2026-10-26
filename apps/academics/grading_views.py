@@ -364,7 +364,7 @@ def month_close(request, pk):
     if request.method != "POST":
         return redirect(f"/grading/terms/?year={month.academic_year_id}")
     try:
-        close_month(request.user, month, request)
+        close_month(request.user, month, request, request.POST.get("confirm_reason"))
     except GradingError as exc:
         return redirect(f"/grading/terms/?year={month.academic_year_id}&error={exc.message}")
     return redirect(f"/grading/terms/?year={month.academic_year_id}")
@@ -514,7 +514,9 @@ def my_classes(request):
         .select_related("section", "section__school_class", "subject", "program", "academic_year")
         .order_by("academic_year_id", "section_id")
     )
-    return render(request, "grading/my_classes.html", _shell("classes", rows=rows))
+    year_ids = {row.academic_year_id for row in rows}
+    months = GradingMonth.objects.filter(status=GradingMonth.Status.OPEN, academic_year_id__in=year_ids)
+    return render(request, "grading/my_classes.html", _shell("classes", rows=rows, open_months=months))
 
 
 def my_section(request, pk):

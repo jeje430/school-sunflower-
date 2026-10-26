@@ -70,8 +70,8 @@ def _path(namespace, name, pattern):
     if namespace == "admin":
         return "/admin/"
     kwargs = {}
-    if "<int:pk>" in pattern:
-        kwargs["pk"] = 1
+    for token in pattern.split("<int:")[1:]:
+        kwargs[token.split(">")[0]] = 1
     if "<slug:key>" in pattern:
         kwargs["key"] = "students"
     viewname = f"{namespace}:{name}" if namespace else name

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import grading_views
+from . import grading_views, marks_views
 
 app_name = "grading"
 
@@ -27,4 +27,18 @@ urlpatterns = [
     path("mine/", grading_views.my_classes, name="grading_my_classes"),
     path("mine/sections/<int:pk>/", grading_views.my_section, name="grading_my_section"),
     path("mine/students/<int:pk>/", grading_views.my_student, name="grading_my_student"),
+    path("settings/", marks_views.mark_settings, name="grading_mark_settings"),
+    path("entry/<int:month_id>/<int:section_id>/<int:program_id>/<int:subject_id>/", marks_views.entry, name="grading_entry"),
+    path("entry/<int:month_id>/<int:section_id>/<int:program_id>/<int:subject_id>/choose/", marks_views.entry_choose, name="grading_entry_choose"),
+    path("evaluation/<int:month_id>/<int:section_id>/", marks_views.evaluation, name="grading_evaluation_entry"),
+    path("review/", marks_views.review, name="grading_review"),
+    path("review/marks/<int:pk>/", marks_views.review_marks, name="grading_review_marks"),
+    path("review/marks/<int:pk>/return/", marks_views.review_return, name="grading_review_return"),
+    path("review/marks/<int:pk>/approve/", marks_views.review_approve, name="grading_review_approve"),
+    path("review/marks/<int:pk>/unlock/", marks_views.review_unlock, name="grading_review_unlock"),
+    path("review/marks/<int:pk>/edit/", marks_views.review_edit, name="grading_review_edit"),
+    path("review/evaluations/<int:pk>/", marks_views.review_evaluation, name="grading_review_evaluation"),
+    path("review/evaluations/<int:pk>/return/", marks_views.review_evaluation_return, name="grading_review_evaluation_return"),
+    path("review/evaluations/<int:pk>/approve/", marks_views.review_evaluation_approve, name="grading_review_evaluation_approve"),
+    path("review/evaluations/<int:pk>/unlock/", marks_views.review_evaluation_unlock, name="grading_review_evaluation_unlock"),
 ]

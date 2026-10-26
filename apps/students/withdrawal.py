@@ -568,16 +568,21 @@ def complete_case(user, case, checked_ids, sibling_choice, override_reason, requ
     enrollment = open_enrollment(case.student, year)
     target = _student_status_for(case)
     if enrollment is None:
+        from apps.academics.profile import school_today
+
         enrollment = Enrollment.objects.create(
             student=case.student,
             academic_year=year,
             school_class=case.student.school_class,
             section=case.student.section,
             status=target,
+            started_on=school_today(),
+            ended_on=case.effective_date,
         )
     else:
         enrollment.status = target
-        enrollment.save(update_fields=["status"])
+        enrollment.ended_on = case.effective_date
+        enrollment.save(update_fields=["status", "ended_on"])
     apply_pointer(case.student, enrollment)
     flags = []
     if choice == WithdrawalCase.SiblingChoice.RECALCULATE:
@@ -657,7 +662,8 @@ def reinstate_student(user, case, reason, request):
         raise WithdrawalError("لا يوجد قيد في السنة الحالية لإعادته.")
     before = {"status": student.status, "enrollment": enrollment.status}
     enrollment.status = Enrollment.Status.ACTIVE
-    enrollment.save(update_fields=["status"])
+    enrollment.ended_on = None
+    enrollment.save(update_fields=["status", "ended_on"])
     apply_pointer(student, enrollment)
     write_audit(
         user,

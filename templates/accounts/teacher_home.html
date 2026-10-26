@@ -5,9 +5,25 @@
 {% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
 
 {% block workspace_content %}
-  <section class="panel empty-panel">
-    <h1>لوحة المعلم</h1>
+  <section class="home">
+    <header class="roster-head"><h1>لوحة المعلم</h1></header>
     <p>{{ weekday }} {{ date_label }} — {{ time_label }}</p>
-    <p>شاشات المعلم تُبنى لاحقًا. لا تظهر هنا بيانات الطلاب.</p>
+    <p><a class="gold-btn" href="{% url 'grading:grading_my_classes' %}">صفوفي</a></p>
+    <h2>للإدخال</h2>
+    <ul>
+      {% for task in enter_tasks %}
+        <li><a href="{{ task.url }}">{{ task.label }}</a></li>
+      {% empty %}
+        <li>لا مجموعات مفتوحة بانتظار الإدخال.</li>
+      {% endfor %}
+    </ul>
+    <h2>مُرجَعة</h2>
+    <ul>
+      {% for task in returned_tasks %}
+        <li><a href="{{ task.url }}">{{ task.label }}</a> — {{ task.note }}</li>
+      {% empty %}
+        <li>لا مجموعات مُرجَعة.</li>
+      {% endfor %}
+    </ul>
   </section>
 {% endblock %}

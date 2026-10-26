@@ -76,9 +76,13 @@
 | `grading:grading_assignment_copy` | نسخ التوزيعات | admin |
 | `grading:grading_assignment_save` | حفظ توزيع | admin |
 | `grading:grading_assignments` | توزيع المعلمين | admin |
+| `grading:grading_entry` | إدخال الدرجات | teacher |
+| `grading:grading_entry_choose` | اختيار عند التعارض | teacher |
+| `grading:grading_evaluation_entry` | إدخال التقويم | admin، exams_coordinator، teacher |
 | `grading:grading_evaluations` | بنود التقويم | admin |
 | `grading:grading_home` | التقدير | admin، exams_coordinator |
 | `grading:grading_homeroom` | معلم الفصل | admin |
+| `grading:grading_mark_settings` | إعدادات الدرجات | admin |
 | `grading:grading_month_close` | إغلاق شهر | admin، exams_coordinator |
 | `grading:grading_month_reopen` | إعادة فتح شهر | admin، exams_coordinator |
 | `grading:grading_my_classes` | صفوفي | teacher |
@@ -86,6 +90,16 @@
 | `grading:grading_my_student` | طالب الشعبة | teacher |
 | `grading:grading_programs` | البرامج | admin |
 | `grading:grading_reassign` | نقل توزيعات معلم | admin |
+| `grading:grading_review` | مراجعة الدرجات | admin، exams_coordinator |
+| `grading:grading_review_approve` | اعتماد الدرجات | admin، exams_coordinator |
+| `grading:grading_review_edit` | تعديل المدير للدرجات | admin |
+| `grading:grading_review_evaluation` | مجموعة التقويم | admin، exams_coordinator |
+| `grading:grading_review_evaluation_approve` | اعتماد التقويم | admin، exams_coordinator |
+| `grading:grading_review_evaluation_return` | إرجاع التقويم | admin، exams_coordinator |
+| `grading:grading_review_evaluation_unlock` | فك اعتماد التقويم | admin، exams_coordinator |
+| `grading:grading_review_marks` | مجموعة درجات | admin، exams_coordinator |
+| `grading:grading_review_return` | إرجاع الدرجات | admin، exams_coordinator |
+| `grading:grading_review_unlock` | فك اعتماد الدرجات | admin، exams_coordinator |
 | `grading:grading_scales` | سلالم التقدير | admin |
 | `grading:grading_structure` | هيكل الصف | admin، exams_coordinator |
 | `grading:grading_structure_copy` | نسخ الهيكل | admin |
