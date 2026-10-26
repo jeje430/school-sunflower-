@@ -1,6 +1,7 @@
 """وضع التجربة على هذا الجهاز: أخطاء ظاهرة، وإيميل يطبع في الطرفية."""
 
 import os
+import sys
 
 from .base import *  # noqa: F403
 
@@ -22,3 +23,10 @@ if os.environ.get("SUNFLOWER_USE_DEMO") == "1":
 
 # في التجربة نُجبر خلفية الطرفية حتى لو تغيّر ملف .env بالخطأ نحو SMTP.
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# الاختبارات فقط: تجزئة سريعة، واتصال لا يبقى مفتوحًا بين العمليات.
+if "test" in sys.argv:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    DATABASES["default"]["CONN_MAX_AGE"] = 0  # noqa: F405
+
+TEST_RUNNER = "config.testrunner.SunflowerRunner"
