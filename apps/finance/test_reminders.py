@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from decimal import Decimal
+from urllib.parse import parse_qs, urlsplit
 
 from django.core import mail
 from django.test import TestCase, override_settings
@@ -12,7 +13,8 @@ from apps.accounts.models import User
 from apps.finance.balances import family_balance
 from apps.finance.models import Installment, InstallmentReminder, Invoice, ReminderLog
 from apps.finance.payments import record_payment
-from apps.finance.reminders import current_template, message_for, send_scheduled_emails
+from apps.academics.profile import get_profile
+from apps.finance.reminders import current_template, message_for, official_reminder_message, send_scheduled_emails, whatsapp_url
 from apps.students.models import Family, Student
 from apps.students.phones import contact_choice, normalize_phone as phone_normalize
 
@@ -29,6 +31,7 @@ def _role(value):
 class PhoneTests(TestCase):
     def test_numbers_gain_the_libyan_code_and_keep_invalid_digits(self):
         self.assertEqual(phone_normalize("0912345678"), ("218912345678", True))
+        self.assertEqual(phone_normalize("0921234567"), ("218921234567", True))
         self.assertEqual(phone_normalize("00218912345678"), ("218912345678", True))
         self.assertEqual(phone_normalize("+218 91-234-5678"), ("218912345678", True))
         self.assertEqual(phone_normalize(""), ("", True))
@@ -311,3 +314,36 @@ class ReminderTests(TestCase):
         self.assertIn("تذكير", sheet.content.decode("utf-8-sig"))
         document = self.client.get("/fees/reminders/?export=pdf", **HOST)
         self.assertTrue(document.content.startswith(b"%PDF"))
+
+    def test_whatsapp_url_encodes_arabic_and_the_open_is_audited(self):
+        student = self._student("يوسف", "R-8")
+        due = timezone.localdate() - timedelta(days=4)
+        self._installment(student, self.year, "15.500", due)
+        self.family.family_name = "أسرة & اختبار"
+        self.family.whatsapp_number = "0925555555"
+        self.family.save(update_fields=["family_name", "whatsapp_number"])
+        text = official_reminder_message(self.family)
+        self.assertIn(get_profile().name_ar, text)
+        self.assertIn("أسرة & اختبار", text)
+        self.assertIn(student.full_name, text)
+        self.assertIn(student.school_class.name, text)
+        self.assertIn("15.500", text)
+        self.assertIn(due.isoformat(), text)
+        self.assertIn("للسداد", text)
+        url = whatsapp_url(self.family)
+        self.assertTrue(url.startswith("https://wa.me/218925555555?text="))
+        self.assertEqual(url.count("?"), 1)
+        self.assertIn("%26", url)
+        self.assertIn("%D8", url)
+        decoded = parse_qs(urlsplit(url).query)["text"][0]
+        self.assertEqual(decoded, text)
+        self.client.force_login(self.finance)
+        page = self.client.get("/fees/reminders/", **HOST)
+        self.assertContains(page, "إرسال تذكير عبر واتساب")
+        self.assertContains(page, 'target="_blank"')
+        opened = self.client.get(f"/fees/reminders/open/{self.family.pk}/", **HOST)
+        self.assertEqual(opened.status_code, 302)
+        self.assertTrue(opened.url.startswith("https://wa.me/218925555555?text="))
+        self.assertTrue(AuditLog.objects.filter(action="whatsapp_reminder_opened", actor=self.finance).exists())
+        self.client.force_login(self.teacher)
+        self.assertEqual(self.client.get(f"/fees/reminders/open/{self.family.pk}/", **HOST).status_code, 403)

@@ -18,7 +18,7 @@ from .reminders import (
     DEFAULTS,
     SAMPLE,
     current_template,
-    message_for,
+    official_reminder_message,
     quiet_days,
     recently_contacted,
     reminder_rows,
@@ -125,13 +125,22 @@ def reminder_queue(request):
             from .balances import family_balance
 
             balance = family_balance(family)
+            text = official_reminder_message(family, balance)
             ReminderLog.objects.create(
                 family=family,
                 channel=ReminderLog.Channel.WHATSAPP,
-                message=message_for(family, balance),
+                message=text,
                 remaining_amount=balance.remaining,
                 contacted_by=request.user,
                 status="sent",
+            )
+            write_audit(
+                request.user,
+                "whatsapp_reminder_opened",
+                "reminder_log",
+                family.pk,
+                new_value={"family": family.pk, "status": "sent"},
+                request=request,
             )
         if action in ("sent", "skip"):
             request.session[INDEX] = index + 1
@@ -161,7 +170,7 @@ def reminder_queue(request):
             "skipped": skipped,
             "item": {
                 "family": family,
-                "message": message_for(family, balance),
+                "message": official_reminder_message(family, balance),
                 "url": whatsapp_url(family, balance),
                 "remaining": balance.remaining,
                 "prior": balance.prior_remaining,
@@ -171,6 +180,40 @@ def reminder_queue(request):
             },
         },
     )
+
+
+@login_required
+def reminder_open(request, pk):
+    blocked = _staff(request)
+    if blocked:
+        return blocked
+    family = get_object_or_404(Family, pk=pk)
+    from .balances import family_balance
+
+    balance = family_balance(family)
+    if balance.remaining <= 0 and balance.overdue_amount <= 0:
+        return HttpResponseForbidden("لا رصيد مستحق لهذه العائلة.")
+    url = whatsapp_url(family, balance)
+    if not url:
+        return HttpResponseForbidden("لا رقم واتساب صالح لهذه العائلة.")
+    text = official_reminder_message(family, balance)
+    ReminderLog.objects.create(
+        family=family,
+        channel=ReminderLog.Channel.WHATSAPP,
+        message=text,
+        remaining_amount=balance.remaining,
+        contacted_by=request.user,
+        status="opened",
+    )
+    write_audit(
+        request.user,
+        "whatsapp_reminder_opened",
+        "reminder_log",
+        family.pk,
+        new_value={"family": family.pk, "status": "opened"},
+        request=request,
+    )
+    return redirect(url)
 
 
 @login_required

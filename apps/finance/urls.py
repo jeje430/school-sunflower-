@@ -22,6 +22,7 @@ urlpatterns = [
     path("families/<int:pk>/", payment_views.family_page, name="family"),
     path("reminders/", reminder_views.reminders_page, name="reminders"),
     path("reminders/queue/", reminder_views.reminder_queue, name="reminder_queue"),
+    path("reminders/open/<int:pk>/", reminder_views.reminder_open, name="reminder_open"),
     path("reminders/template/", reminder_views.reminder_template, name="reminder_template"),
     path("expenses/", expense_views.expenses_page, name="expenses"),
     path("expenses/categories/", expense_views.categories_page, name="expense_categories"),

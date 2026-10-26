@@ -60,6 +60,7 @@ ACTION_LABELS = {
     "set_default_installment_plan": "حدد خطة الأقساط",
     "override_installment_plan": "غيّر خطة طالب",
     "reminder_template": "عدّل قالب التذكير",
+    "whatsapp_reminder_opened": "فتح تذكير واتساب",
     "reminder_setting": "عدّل إعداد التذكير",
     "edit_school_profile": "عدّل بيانات المدرسة",
     "attendance_mark": "عدّل الحضور",

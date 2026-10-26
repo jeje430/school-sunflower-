@@ -29,7 +29,7 @@
     <h2>حسب الأسرة</h2>
     <div class="table-scroll">
       <table class="roster-table">
-        <thead><tr><th>الأسرة</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th><th>دائن</th><th>صكوك معلقة</th></tr></thead>
+        <thead><tr><th>الأسرة</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th><th>دائن</th><th>صكوك معلقة</th><th></th></tr></thead>
         <tbody>
           {% for row in families %}
             <tr>
@@ -39,9 +39,10 @@
               <td>{{ row.balance }}</td>
               <td>{{ row.credit }}</td>
               <td>{{ row.pending_cheques }}</td>
+              <td>{% if row.whatsapp %}<a class="wa-btn" href="{% url 'finance:reminder_open' row.family.pk %}" target="_blank" rel="noopener">إرسال تذكير عبر واتساب</a>{% endif %}</td>
             </tr>
           {% empty %}
-            <tr><td class="empty-row" colspan="6">لا أرصدة أسرية بعد.</td></tr>
+            <tr><td class="empty-row" colspan="7">لا أرصدة أسرية بعد.</td></tr>
           {% endfor %}
         </tbody>
       </table>

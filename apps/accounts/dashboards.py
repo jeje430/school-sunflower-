@@ -360,8 +360,26 @@ def finance_context():
         "unclosed_days": unclosed,
         "closing_status": _closing_status(today),
         "overdue_total": figures["total"],
+        "overdue_rows": _overdue_rows(figures["rows"]),
         "open_withdrawals": _open_withdrawals(),
     }
+
+
+def _overdue_rows(rows):
+    from apps.students.phones import contact_choice
+
+    ready = []
+    for row in rows:
+        choice = contact_choice(row["family"])
+        ready.append(
+            {
+                "pk": row["family"].pk,
+                "name": row["name"],
+                "overdue": row["overdue"],
+                "ready": choice["valid"],
+            }
+        )
+    return ready
 
 
 def registrar_context():

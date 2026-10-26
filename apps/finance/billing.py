@@ -505,6 +505,11 @@ def family_balances():
             balance = student_balance(invoice.student)
             label = invoice.student.full_name
             family = None
+        ready = False
+        if family is not None and balance.remaining > 0:
+            from apps.students.phones import contact_choice
+
+            ready = contact_choice(family)["valid"]
         rows.append(
             {
                 "label": label,
@@ -514,6 +519,7 @@ def family_balances():
                 "balance": balance.remaining,
                 "credit": balance.credit,
                 "pending_cheques": balance.pending_cheques,
+                "whatsapp": ready,
             }
         )
     return rows

@@ -76,7 +76,7 @@
                 <td>{% if row.last %}{{ row.last }}{% else %}—{% endif %}</td>
                 <td>
                   {% if row.recent %}<span class="form-warning">خلال أيام الهدوء</span>{% endif %}
-                  {% if row.url %}<a class="line-btn" href="{{ row.url }}" target="_blank" rel="noopener">واتساب</a>{% endif %}
+                  {% if row.url %}<a class="wa-btn" href="{% url 'finance:reminder_open' row.family.pk %}" target="_blank" rel="noopener">إرسال تذكير عبر واتساب</a>{% endif %}
                 </td>
               </tr>
             {% empty %}

@@ -60,6 +60,7 @@
 | `finance:payments` | الدفعات | admin، finance |
 | `finance:plans` | خطط الأقساط | admin |
 | `finance:receipt` | إيصال | admin، finance |
+| `finance:reminder_open` | فتح تذكير واتساب | admin، finance |
 | `finance:reminder_queue` | طابور التذكير | admin، finance |
 | `finance:reminder_template` | قالب التذكير | admin |
 | `finance:reminders` | التذكير | admin، finance |

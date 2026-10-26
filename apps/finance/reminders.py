@@ -117,6 +117,72 @@ def owing_names(family):
     return "، ".join(names)
 
 
+def students_for_reminder(family):
+    """أسماء الأبناء المدينين مع الصف. المبلغ يبقى من student_balance."""
+    parts = []
+    children = family.children.select_related("school_class").order_by("given_name", "id")
+    for child in children:
+        if student_balance(child).remaining <= 0:
+            continue
+        class_name = child.school_class.name if child.school_class_id else "بدون صف"
+        parts.append(f"{child.full_name} ({class_name})")
+    return "، ".join(parts)
+
+
+def _installment_name(item):
+    if not item or not item.get("installment_id"):
+        return "القسط المستحق"
+    from .models import Installment
+
+    row = Installment.objects.select_related("line__fee_item").filter(pk=item["installment_id"]).first()
+    if row is None:
+        return "القسط المستحق"
+    if row.line_id and row.line.fee_item_id and row.line.fee_item.name:
+        return row.line.fee_item.name
+    if row.line_id and (row.line.description or "").strip():
+        return row.line.description.strip()
+    return f"القسط {row.sequence}"
+
+
+def _focus_installment(balance):
+    if balance.overdue_amount > 0 and balance.oldest_open:
+        return balance.oldest_open
+    return balance.next_installment
+
+
+def _payment_instructions():
+    profile = get_profile()
+    parts = [part.strip() for part in (profile.phones, profile.address) if (part or "").strip()]
+    if parts:
+        return "للسداد: " + " — ".join(parts)
+    return "للسداد يرجى مراجعة إدارة الحسابات في المدرسة."
+
+
+def official_reminder_message(family, balance=None):
+    """نص تذكير مهذب. المبالغ من family_balance وstudent_balance فقط."""
+    balance = family_balance(family) if balance is None else balance
+    profile = get_profile()
+    focus = _focus_installment(balance)
+    due = "—" if focus is None else focus["due_date"].isoformat()
+    amount = money_text(ZERO if focus is None else focus["amount"])
+    guardian = f"{family.father_name} {family.family_name}".strip()
+    students = students_for_reminder(family) or "—"
+    return "\n".join(
+        [
+            "السلام عليكم ورحمة الله وبركاته،",
+            f"الأسرة الكريمة: {guardian}",
+            f"تذكير من {profile.name_ar}.",
+            f"الأبناء: {students}",
+            f"القسط: {_installment_name(focus)}",
+            f"المبلغ: {amount} د.ل",
+            f"تاريخ الاستحقاق: {due}",
+            f"إجمالي المتبقي على الأسرة: {money_text(balance.remaining)} د.ل",
+            _payment_instructions(),
+            "شاكرين لكم تعاونكم.",
+        ]
+    )
+
+
 def message_values(family, balance):
     upcoming = balance.next_installment or balance.oldest_open
     due = "" if upcoming is None else upcoming["due_date"].isoformat()
@@ -141,8 +207,9 @@ def whatsapp_url(family, balance=None):
     choice = contact_choice(family)
     if not choice["valid"]:
         return ""
-    text = message_for(family, balance)
-    return "https://wa.me/" + choice["number"] + "?text=" + quote(text)
+    balance = family_balance(family) if balance is None else balance
+    text = official_reminder_message(family, balance)
+    return "https://wa.me/" + choice["number"] + "?text=" + quote(text, safe="")
 
 
 def _minimum(raw):
@@ -156,7 +223,11 @@ def _minimum(raw):
 
 
 def _last_sent(family):
-    return ReminderLog.objects.filter(family=family, status="sent").order_by("-created_at", "-id").first()
+    return (
+        ReminderLog.objects.filter(family=family, status__in=("sent", "opened"))
+        .order_by("-created_at", "-id")
+        .first()
+    )
 
 
 def _contacted_on(log):

@@ -28,7 +28,7 @@
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="family" value="{{ item.family.pk }}">
-        {% if item.url %}<a class="gold-btn" href="{{ item.url }}" target="_blank" rel="noopener">فتح واتساب</a>{% endif %}
+        {% if item.url %}<a class="wa-btn" href="{% url 'finance:reminder_open' item.family.pk %}" target="_blank" rel="noopener">إرسال تذكير عبر واتساب</a>{% endif %}
         <button class="gold-btn" type="submit" name="action" value="sent">أُرسلت</button>
         <button class="line-btn" type="submit" name="action" value="skip">تجاوز</button>
       </form>

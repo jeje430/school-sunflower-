@@ -245,6 +245,7 @@ html:has(.page-login),
 }
 
 .gold-btn,
+.wa-btn,
 .line-btn,
 .login-submit {
   height: 42px;
@@ -262,6 +263,17 @@ html:has(.page-login),
 .gold-btn:hover,
 .login-submit:hover {
   background: #d4a32e;
+}
+
+.wa-btn {
+  background: #128c7e;
+  color: #fff;
+  border: 0;
+}
+
+.wa-btn:hover {
+  background: #0e6e63;
+  color: #fff;
 }
 
 .line-btn {

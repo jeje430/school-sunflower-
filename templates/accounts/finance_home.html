@@ -45,6 +45,23 @@
         <p>أيام غير مقفلة: {{ unclosed_days|length }}</p>
       {% endif %}
     </section>
+    <section class="home-panel">
+      <h2>متأخرات بانتظار التذكير</h2>
+      <ul class="parent-list">
+        {% for row in overdue_rows %}
+          <li>
+            <span>{{ row.name }} — {{ row.overdue }} د.ل</span>
+            {% if row.ready %}
+              <a class="wa-btn" href="{% url 'finance:reminder_open' row.pk %}" target="_blank" rel="noopener">إرسال تذكير عبر واتساب</a>
+            {% else %}
+              <span>لا رقم صالح</span>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li>لا متأخرات.</li>
+        {% endfor %}
+      </ul>
+    </section>
     <nav class="roster-tools" aria-label="اختصارات الحسابات">
       <a class="gold-btn" href="{% url 'finance:invoices' %}">الرسوم</a>
       <a class="gold-btn" href="{% url 'finance:payments' %}">الدفعات</a>

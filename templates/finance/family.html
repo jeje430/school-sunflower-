@@ -11,7 +11,9 @@
         {% if recent_contact %}
           <p class="form-warning">تم التواصل مع هذه العائلة خلال أيام الهدوء. تأكد قبل فتح واتساب.</p>
         {% endif %}
-        {% if whatsapp_url %}<a class="gold-btn" href="{{ whatsapp_url }}" target="_blank" rel="noopener">واتساب</a>{% endif %}
+        {% if whatsapp_url and balance.remaining > 0 or whatsapp_url and balance.overdue_amount > 0 %}
+          <a class="wa-btn" href="{% url 'finance:reminder_open' family.pk %}" target="_blank" rel="noopener">إرسال تذكير عبر واتساب</a>
+        {% endif %}
         {% if can_record %}<a class="gold-btn" href="{% url 'finance:payment_create' %}?family={{ family.pk }}">تسجيل دفعة</a>{% endif %}
         <a class="line-btn" href="{% url 'finance:payments' %}">الدفعات</a>
       </div>
