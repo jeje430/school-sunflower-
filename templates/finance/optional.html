@@ -12,30 +12,46 @@
       {% csrf_token %}
       <input type="hidden" name="action" value="add">
       <label class="optional-field">
-        <span>اختاري البند الاختياري</span>
-        <select class="form-control" name="fee_item" required>
-          <option value="">اختر البند، مثل رحلة أو نشاط</option>
-          {% for item in items %}
-            <option value="{{ item.pk }}">{{ item.name }} — {{ item.academic_year.name }}{% if item.school_class %} — {{ item.school_class.name }}{% endif %}{% if show_money %} — {{ item.amount }} د.ل{% endif %}</option>
-          {% endfor %}
+        <span>اسم البند / النشاط</span>
+        <input class="form-control" name="item_name" placeholder="مثل: رحلة منتزه النورس، نشاط سباحة، حفل التخرج">
+      </label>
+      <label class="optional-field">
+        <span>أو نوع اختياري موجود</span>
+        <select class="form-control" name="fee_type">
+          <option value="">بند جديد</option>
+          {% for item in types %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}
         </select>
       </label>
+      <div class="optional-pair">
+        <label class="optional-field">
+          <span>المبلغ بالدينار الليبي</span>
+          <input class="form-control" name="amount" inputmode="decimal" required placeholder="35.000">
+        </label>
+        <label class="optional-field">
+          <span>تاريخ الاستحقاق</span>
+          <input class="form-control" type="date" name="due_date">
+        </label>
+      </div>
       <fieldset class="optional-target">
-        <legend>خيار الإضافة</legend>
+        <legend>الفئة المستهدفة</legend>
         <label class="optional-radio">
-          <input type="radio" name="target" value="class" checked>
-          على صف كامل
+          <input type="radio" name="target" value="school" checked>
+          المدرسة بالكامل
         </label>
-        <label class="optional-field target-class">
-          <span>الصف</span>
-          <select class="form-control" name="school_class">
-            <option value="">اختر الصف</option>
-            {% for item in classes %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}
-          </select>
+        <label class="optional-radio">
+          <input type="radio" name="target" value="classes">
+          فصول محددة
         </label>
+        <div class="target-classes" hidden>
+          <div class="class-checks">
+            {% for item in classes %}
+              <label><input type="checkbox" name="classes" value="{{ item.pk }}"> {{ item.name }}</label>
+            {% endfor %}
+          </div>
+        </div>
         <label class="optional-radio">
           <input type="radio" name="target" value="students">
-          لطلاب محددين
+          طلاب محددون
         </label>
         <div class="target-students" hidden>
           <label class="optional-field">
@@ -58,31 +74,34 @@
       <table class="roster-table">
         <thead>
           <tr>
-            <th>الطالب / الصف</th>
-            <th>البند</th>
-            {% if show_money %}<th>المبلغ</th>{% endif %}
-            <th>التاريخ</th>
+            <th>اسم البند</th>
+            <th>المبلغ</th>
+            <th>المستهدفون</th>
+            <th>عدد الطلاب</th>
+            <th>تاريخ الإضافة</th>
             <th>إجراء</th>
           </tr>
         </thead>
         <tbody>
-          {% for line in lines %}
+          {% for row in groups %}
             <tr>
-              <td>{{ line.invoice.student.full_name }}{% if line.invoice.student.school_class %} — {{ line.invoice.student.school_class.name }}{% endif %}</td>
-              <td>{{ line.fee_item.name }}</td>
-              {% if show_money %}<td>{{ line.final_amount }} د.ل</td>{% endif %}
-              <td>{{ line.created_at|school_date }}</td>
+              <td>{{ row.name }}</td>
+              <td>{{ row.amount }} د.ل</td>
+              <td>{{ row.target }}</td>
+              <td>{{ row.count }}</td>
+              <td>{{ row.added|school_date }}</td>
               <td>
                 <form method="post">
                   {% csrf_token %}
-                  <input type="hidden" name="action" value="remove">
-                  <input type="hidden" name="line" value="{{ line.pk }}">
-                  <button class="line-btn" type="submit">إلغاء</button>
+                  <input type="hidden" name="action" value="remove_group">
+                  <input type="hidden" name="fee_item" value="{{ row.fee_item }}">
+                  <input type="hidden" name="added_on" value="{{ row.added|date:'Y-m-d' }}">
+                  <button class="line-btn" type="submit">إلغاء البند</button>
                 </form>
               </td>
             </tr>
           {% empty %}
-            <tr><td class="empty-row" colspan="{% if show_money %}5{% else %}4{% endif %}">لا بنود اختيارية مضافة.</td></tr>
+            <tr><td class="empty-row" colspan="6">لا بنود اختيارية مضافة.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -94,18 +113,16 @@
     (function () {
       var form = document.getElementById("optional-form");
       if (!form) return;
-      var classBox = form.querySelector(".target-class");
+      var classBox = form.querySelector(".target-classes");
       var studentBox = form.querySelector(".target-students");
-      var classSelect = form.querySelector("[name='school_class']");
       var studentSelect = form.querySelector("[name='students']");
       var filter = document.getElementById("student-filter");
       function sync() {
         var mode = (form.querySelector("input[name='target']:checked") || {}).value;
-        var forClass = mode === "class";
-        classBox.hidden = !forClass;
-        studentBox.hidden = forClass;
-        classSelect.disabled = !forClass;
-        studentSelect.disabled = forClass;
+        classBox.hidden = mode !== "classes";
+        studentBox.hidden = mode !== "students";
+        form.querySelectorAll("[name='classes']").forEach(function (box) { box.disabled = mode !== "classes"; });
+        studentSelect.disabled = mode !== "students";
       }
       form.addEventListener("change", sync);
       sync();

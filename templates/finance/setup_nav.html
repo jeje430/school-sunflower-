@@ -1,16 +1,19 @@
-<nav class="roster-tools" aria-label="إعداد الرسوم">
-  {% if request.user.role == "admin" %}
-    <a class="line-btn" href="{% url 'finance:fee_types' %}">أنواع الرسوم</a>
-    <a class="line-btn" href="{% url 'finance:fee_items' %}">بنود الرسوم</a>
-    <a class="line-btn" href="{% url 'finance:plans' %}">خطط الأقساط</a>
+<nav class="finance-nav" aria-label="العمل اليومي">
+  {% if "admin" in request.user.role_names or "finance" in request.user.role_names %}
+    <a class="line-btn" href="{% url 'finance:payments' %}">الدفعات والخزينة</a>
+    <a class="line-btn" href="{% url 'finance:invoices' %}">الأرصدة والمتأخرات</a>
   {% endif %}
-  {% if request.user.role == "admin" or request.user.role == "registrar" %}
+  {% if "admin" in request.user.role_names or "registrar" in request.user.role_names %}
     <a class="line-btn" href="{% url 'finance:optional' %}">بند اختياري</a>
   {% endif %}
-  {% if request.user.role == "admin" or request.user.role == "finance" %}
-    <a class="line-btn" href="{% url 'finance:invoices' %}">الفواتير</a>
-    <a class="line-btn" href="{% url 'finance:balances' %}">الأرصدة</a>
-    <a class="line-btn" href="{% url 'finance:payments' %}">الدفعات</a>
-    <a class="line-btn" href="{% url 'finance:reminders' %}">التذكير</a>
-  {% endif %}
 </nav>
+{% if request.user.role == "admin" %}
+  <details class="finance-setup">
+    <summary>إعدادات وهيكل الرسوم</summary>
+    <div class="finance-nav">
+      <a class="line-btn" href="{% url 'finance:fee_types' %}">أنواع الرسوم</a>
+      <a class="line-btn" href="{% url 'finance:fee_items' %}">بنود الرسوم والأسعار</a>
+      <a class="line-btn" href="{% url 'finance:plans' %}">خطط الأقساط</a>
+    </div>
+  </details>
+{% endif %}

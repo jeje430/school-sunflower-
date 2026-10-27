@@ -5,20 +5,23 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, connection, transaction
+from django.db.models import Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from apps.academics.audit import write_audit
 from apps.academics.models import AcademicYear, SchoolClass, SchoolSetting
 from apps.accounts.models import User
-from apps.students.models import Student
+from apps.students.models import Enrollment, Student
 
 from .billing import (
     DEFAULT_PLAN_KEY,
     STATUS_LABELS,
     add_optional,
+    current_academic_year,
     default_plan,
     family_balances,
     invoice_status,
@@ -27,7 +30,6 @@ from .billing import (
     preview_recalculation,
     apply_recalculation,
     reverse_line,
-    student_balances,
     visible_invoices,
 )
 from .models import FeeItem, FeeType, InstallmentPlan, InstallmentPlanItem, Invoice, InvoiceLine
@@ -288,14 +290,128 @@ def plans(request):
     )
 
 
+def _fee_catalog_role(enable, restore):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT set_config('app.user_role', %s, false)", ["admin" if enable else restore])
+
+
+def _enrolled(year):
+    return Student.objects.filter(status=Student.Status.ACTIVE).filter(
+        Q(enrollments__academic_year=year, enrollments__status=Enrollment.Status.ACTIVE)
+        | Q(registration_year=year.start_year)
+    ).distinct()
+
+
+def _new_optional_item(request, year, name, fee_type, amount, due):
+    restore = "admin" if request.user.role == User.Role.ADMIN else ""
+    _fee_catalog_role(True, restore)
+    try:
+        if fee_type is None:
+            fee_type = FeeType.objects.create(
+                name=name,
+                pricing_mode=FeeType.Mode.FLAT,
+                is_optional=True,
+                follows_installment_plan=False,
+                applies_sibling_discount=False,
+                is_active=True,
+            )
+        existing = FeeItem.objects.filter(
+            academic_year=year,
+            fee_type=fee_type,
+            name=name,
+            school_class__isnull=True,
+        ).first()
+        if existing is not None:
+            if existing.amount != amount or (existing.due_date or None) != due:
+                return None, "هذا الاسم مستخدم بمبلغ أو تاريخ مختلف. اكتب اسمًا يميز هذا النشاط."
+            return existing, ""
+        item = FeeItem(
+            academic_year=year,
+            fee_type=fee_type,
+            name=name,
+            amount=amount,
+            due_date=due,
+            is_active=True,
+        )
+        item.full_clean()
+        item.save()
+        write_audit(
+            request.user,
+            "save_fee_item",
+            "fee_items",
+            item.pk,
+            old_value=None,
+            new_value={"amount": str(item.amount), "name": item.name, "due_date": str(item.due_date or "")},
+            request=request,
+        )
+        return item, ""
+    except (ValidationError, IntegrityError):
+        return None, "تعذّر حفظ البند. راجع الاسم والمبلغ."
+    finally:
+        _fee_catalog_role(False, restore)
+
+
+def _optional_groups(lines):
+    grouped = {}
+    order = []
+    for line in lines:
+        added = timezone.localtime(line.created_at).date()
+        key = (line.fee_item_id, added)
+        if key not in grouped:
+            grouped[key] = []
+            order.append(key)
+        grouped[key].append(line)
+    rows = []
+    for fee_item_id, added in order:
+        batch = grouped[(fee_item_id, added)]
+        students = []
+        seen = set()
+        classes = set()
+        for line in batch:
+            student = line.invoice.student
+            if student.pk in seen:
+                continue
+            seen.add(student.pk)
+            students.append(student)
+            if student.school_class_id:
+                classes.add(student.school_class_id)
+        count = len(students)
+        if count == 1:
+            target = students[0].full_name
+        elif count > 1 and len(classes) > 1:
+            target = f"{len(classes)} فصول"
+        elif count > 1 and len(classes) == 1 and students[0].school_class_id:
+            target = students[0].school_class.name
+        else:
+            target = f"{count} طلاب"
+        rows.append(
+            {
+                "name": batch[0].fee_item.name,
+                "amount": batch[0].final_amount,
+                "target": target,
+                "count": count,
+                "added": added,
+                "fee_item": fee_item_id,
+            }
+        )
+    year = current_academic_year()
+    if year is not None:
+        enrolled = set(_enrolled(year).values_list("pk", flat=True))
+        for row, (_fee_item_id, added) in zip(rows, order):
+            batch = grouped[(_fee_item_id, added)]
+            ids = {line.invoice.student_id for line in batch}
+            if enrolled and ids == enrolled:
+                row["target"] = "المدرسة كاملة"
+    return rows
+
+
 @login_required
 def optional_fee(request):
     blocked = _optional_editor(request)
     if blocked:
         return blocked
     error = ""
-    show_money = request.user.role == User.Role.ADMIN
-    if request.method == "POST" and request.POST.get("action") == "add":
+    if request.method == "POST" and request.POST.get("action") == "add" and request.POST.get("fee_item"):
         item = FeeItem.objects.filter(pk=request.POST.get("fee_item") or 0).select_related("fee_type").first()
         if item is None:
             error = "اختر البند الاختياري."
@@ -319,6 +435,51 @@ def optional_fee(request):
                 if not error:
                     messages.success(request, "أُضيف البند إلى الفواتير.")
                     return redirect("finance:optional")
+    elif request.method == "POST" and request.POST.get("action") == "add":
+        year = current_academic_year()
+        name = (request.POST.get("item_name") or "").strip()
+        fee_type = FeeType.objects.filter(
+            pk=request.POST.get("fee_type") or 0,
+            is_optional=True,
+            is_active=True,
+        ).first()
+        if not name and fee_type is not None:
+            name = fee_type.name
+        amount = _money(request.POST.get("amount"))
+        due = parse_date(request.POST.get("due_date") or "")
+        target = request.POST.get("target") or ""
+        if year is None:
+            error = "حدّد السنة الدراسية أولًا."
+        elif not name:
+            error = "اكتب اسم البند أو اختر نوعًا موجودًا."
+        elif amount is None or amount <= 0:
+            error = "اكتب المبلغ بالدينار، مثل 35.000."
+        else:
+            if target == "school":
+                students = _enrolled(year).distinct()
+            elif target == "classes":
+                class_ids = request.POST.getlist("classes")
+                students = _enrolled(year).filter(
+                    Q(school_class_id__in=class_ids)
+                    | Q(enrollments__school_class_id__in=class_ids, enrollments__academic_year=year)
+                ).distinct()
+            else:
+                students = Student.objects.filter(
+                    pk__in=request.POST.getlist("students"),
+                    status=Student.Status.ACTIVE,
+                )
+            if not students.exists():
+                error = "اختر طلابًا أو فصولًا فيها طلاب."
+            else:
+                with transaction.atomic():
+                    item, error = _new_optional_item(request, year, name, fee_type, amount, due)
+                    if not error:
+                        error = add_optional(list(students), item, request.user, request)
+                    if error:
+                        transaction.set_rollback(True)
+                if not error:
+                    messages.success(request, "أُضيف البند إلى الفواتير.")
+                    return redirect("finance:optional")
     if request.method == "POST" and request.POST.get("action") == "remove":
         line = InvoiceLine.objects.filter(pk=request.POST.get("line") or 0).select_related("fee_item__fee_type").first()
         if line is None or not line.fee_item.fee_type.is_optional or line.is_reversal:
@@ -326,6 +487,29 @@ def optional_fee(request):
         else:
             with transaction.atomic():
                 error = reverse_line(line, request.user, request)
+            if not error:
+                messages.success(request, "أُضيف سطر عكسي. السطر الأصلي بقي كما هو.")
+                return redirect("finance:optional")
+    if request.method == "POST" and request.POST.get("action") == "remove_group":
+        day = parse_date(request.POST.get("added_on") or "")
+        batch = InvoiceLine.objects.filter(
+            fee_item_id=request.POST.get("fee_item") or 0,
+            is_reversal=False,
+            created_at__date=day,
+        ).exclude(reversals__isnull=False).select_related("fee_item__fee_type")
+        if day is None or not batch.exists():
+            error = "اختر سطر بند اختياري لعكسه."
+        else:
+            with transaction.atomic():
+                for line in batch:
+                    if not line.fee_item.fee_type.is_optional:
+                        error = "اختر سطر بند اختياري لعكسه."
+                        break
+                    error = reverse_line(line, request.user, request)
+                    if error:
+                        break
+                if error:
+                    transaction.set_rollback(True)
             if not error:
                 messages.success(request, "أُضيف سطر عكسي. السطر الأصلي بقي كما هو.")
                 return redirect("finance:optional")
@@ -340,20 +524,16 @@ def optional_fee(request):
         "finance/optional.html",
         {
             "active": "fees",
-            "items": FeeItem.objects.filter(fee_type__is_optional=True, is_active=True).select_related(
-                "fee_type", "academic_year", "school_class"
-            ),
+            "types": FeeType.objects.filter(is_optional=True, is_active=True).order_by("name"),
             "classes": SchoolClass.objects.filter(is_active=True),
             "students": Student.objects.filter(status=Student.Status.ACTIVE).order_by("given_name"),
-            "lines": lines,
+            "groups": _optional_groups(lines),
             "error": error,
-            "show_money": show_money,
         },
     )
 
 
-@login_required
-def invoices(request):
+def _ledger(request):
     blocked = _invoice_reader(request)
     if blocked:
         return blocked
@@ -369,7 +549,21 @@ def invoices(request):
                 "status": STATUS_LABELS[invoice_status(invoice)],
             }
         )
-    return render(request, "finance/invoices.html", {"active": "fees", "rows": rows})
+    return render(
+        request,
+        "finance/invoices.html",
+        {"active": "fees", "rows": rows, "families": family_balances()},
+    )
+
+
+@login_required
+def invoices(request):
+    return _ledger(request)
+
+
+@login_required
+def balances(request):
+    return _ledger(request)
 
 
 @login_required
@@ -449,19 +643,3 @@ def _sibling_recalc(invoice):
     from apps.students.models import WithdrawalSiblingFlag
 
     return WithdrawalSiblingFlag.objects.filter(invoice=invoice).exists()
-
-
-@login_required
-def balances(request):
-    blocked = _invoice_reader(request)
-    if blocked:
-        return blocked
-    return render(
-        request,
-        "finance/balances.html",
-        {
-            "active": "fees",
-            "students": student_balances(),
-            "families": family_balances(),
-        },
-    )
