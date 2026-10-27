@@ -5,8 +5,12 @@
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="roster">
-    <header class="roster-head">
-      <h1>تسجيل دفعة</h1>
+    <header class="roster-head pay-head">
+      <div>
+        <h1>تسجيل دفعة</h1>
+        <p class="pay-family" id="pay-family-name">{% if family %}{{ family.father_name }} {{ family.family_name }}{% else %}اختر العائلة{% endif %}</p>
+      </div>
+      <span class="pay-overdue" id="pay-overdue" {% if not family %}hidden{% endif %}>المتأخر {{ overdue }} د.ل</span>
       <a class="line-btn" href="{% url 'finance:payments' %}">رجوع</a>
     </header>
     {% include "finance/setup_nav.html" %}
@@ -14,88 +18,149 @@
       <p class="form-warning">صكوك مرتجعة تحتاج متابعة: {% for item in alerts %}{{ item.family.family_name }} ({{ item.amount }}) {% endfor %}</p>
     {% endif %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    <p>الرجوع بالتاريخ مسموح خلال {{ backdate_days }} يومًا. أبعد من ذلك للمدير مع سبب. التاريخ المستقبل مرفوض.</p>
-    <form method="post" class="form-grid" id="payment-form">
+    <form method="post" class="form-grid pay-form" id="payment-form" data-today="{{ today }}" data-backdate-days="{{ backdate_days }}">
       {% csrf_token %}
+      <input type="hidden" name="after" value="pdf">
       <label class="form-row"><span>العائلة</span>
         <select class="form-control" name="family" required>
           <option value="">اختر</option>
-          {% for family in families %}
-            <option value="{{ family.pk }}" {% if selected_family == family.pk|stringformat:"s" %}selected{% endif %}>{{ family.father_name }} {{ family.family_name }}</option>
+          {% for item in families %}
+            <option value="{{ item.pk }}" {% if selected_family == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.father_name }} {{ item.family_name }}</option>
           {% endfor %}
         </select>
       </label>
-      <label class="form-row"><span>{% if from_student %}المبلغ المدفوع{% else %}المبلغ{% endif %}</span>
-        <input class="form-control" name="amount" inputmode="decimal" required value="{{ post.amount }}">
-      </label>
-      <label class="form-row"><span>التاريخ</span>
-        <input class="form-control" type="date" name="payment_date" required value="{{ post.payment_date }}">
-      </label>
-      {% if from_student %}
-        <input type="hidden" name="after" value="pdf">
+      <div class="pay-main">
+        <label class="form-row"><span>المبلغ المستلم</span>
+          <input class="form-control pay-amount" name="amount" inputmode="decimal" required value="{{ post.amount }}">
+        </label>
         <fieldset class="pay-methods">
           <legend>طريقة الدفع</legend>
           <label><input type="radio" name="method" value="cash" {% if not post.method or post.method == "cash" %}checked{% endif %}> نقداً</label>
           <label><input type="radio" name="method" value="cheque" {% if post.method == "cheque" %}checked{% endif %}> صك مصدق</label>
           <label><input type="radio" name="method" value="bank_transfer" {% if post.method == "bank_transfer" %}checked{% endif %}> تحويل مصرفي</label>
         </fieldset>
-        <div class="pay-cheque">
-          <label class="form-row"><span>رقم الصك</span><input class="form-control" name="cheque_number" value="{{ post.cheque_number }}"></label>
-          <label class="form-row"><span>اسم المصرف</span><input class="form-control" name="cheque_bank" value="{{ post.cheque_bank }}"></label>
-          <label class="form-row"><span>تاريخ الصك</span><input class="form-control" type="date" name="cheque_date" value="{{ post.cheque_date }}"></label>
-        </div>
-        <div class="pay-transfer">
-          <label class="form-row"><span>رقم الحوالة</span><input class="form-control" name="reference_number" value="{{ post.reference_number }}"></label>
-        </div>
-      {% else %}
-        <label class="form-row"><span>الطريقة</span>
-          <select class="form-control" name="method" required>
-            {% for value, label in methods %}
-              <option value="{{ value }}" {% if post.method == value %}selected{% endif %}>{{ label }}</option>
+        <label class="form-row"><span>التاريخ</span>
+          <input class="form-control" type="date" name="payment_date" required value="{{ payment_date }}">
+        </label>
+      </div>
+      <div class="pay-cheque" {% if post.method != "cheque" %}hidden{% endif %}>
+        <label class="form-row"><span>رقم الصك</span><input class="form-control" name="cheque_number" value="{{ post.cheque_number }}" {% if post.method != "cheque" %}disabled{% endif %}></label>
+        <label class="form-row"><span>المصرف</span><input class="form-control" name="cheque_bank" value="{{ post.cheque_bank }}" {% if post.method != "cheque" %}disabled{% endif %}></label>
+        <label class="form-row"><span>تاريخ الصك</span><input class="form-control" type="date" name="cheque_date" value="{{ post.cheque_date }}" {% if post.method != "cheque" %}disabled{% endif %}></label>
+      </div>
+      <div class="pay-transfer" {% if post.method != "bank_transfer" %}hidden{% endif %}>
+        <label class="form-row"><span>رقم الحوالة / الإشعار</span><input class="form-control" name="reference_number" value="{{ post.reference_number }}" {% if post.method != "bank_transfer" %}disabled{% endif %}></label>
+        <label class="form-row"><span>اسم المصرف</span><input class="form-control" name="sender_name" value="{{ post.sender_name }}" {% if post.method != "bank_transfer" %}disabled{% endif %}></label>
+      </div>
+      <details class="pay-advanced" {% if selected_student or post.installment %}open{% endif %}>
+        <summary>تخصيص الدفعة لطالب أو قسط محدد (اختياري)</summary>
+        <label class="form-row">
+          <span>تخصيص الدفعة لطالب معين</span>
+          <select class="form-control" name="student" id="pay-student">
+            <option value="">لجميع الأبناء حسب الأقدم</option>
+            {% for student in students %}
+              <option value="{{ student.pk }}" {% if selected_student == student.pk|stringformat:"s" %}selected{% endif %}>{{ student.full_name }}</option>
             {% endfor %}
           </select>
+          <small>افتراضياً: لجميع الأبناء حسب الأقدم.</small>
         </label>
-        <label class="form-row"><span>رقم المرجع</span><input class="form-control" name="reference_number" value="{{ post.reference_number }}"></label>
-        <label class="form-row"><span>المصرف أو المُرسل</span><input class="form-control" name="sender_name" value="{{ post.sender_name }}"></label>
-        <label class="form-row"><span>رقم الصك</span><input class="form-control" name="cheque_number" value="{{ post.cheque_number }}"></label>
-        <label class="form-row"><span>مصرف الصك</span><input class="form-control" name="cheque_bank" value="{{ post.cheque_bank }}"></label>
-        <label class="form-row"><span>تاريخ الصك</span><input class="form-control" type="date" name="cheque_date" value="{{ post.cheque_date }}"></label>
-      {% endif %}
-      <label class="form-row"><span>طالب بعينه</span>
-        <select class="form-control" name="student">
-          <option value="">الأقدم في العائلة</option>
-          {% for student in students %}
-            <option value="{{ student.pk }}" {% if selected_student == student.pk|stringformat:"s" %}selected{% endif %}>{{ student.full_name }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label class="form-row"><span>قسط بعينه</span>
-        <select class="form-control" name="installment">
-          <option value="">تلقائي</option>
-          {% for item in installments %}
-            <option value="{{ item.pk }}" {% if post.installment == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.invoice.student.given_name }} — {{ item.due_date|school_date }} — {{ item.amount|school_digits }}</option>
-          {% endfor %}
-        </select>
-      </label>
+        <label class="form-row">
+          <span>تسديد قسط/بند محدد</span>
+          <select class="form-control" name="installment" id="pay-installment">
+            <option value="">تسديد المستحق الأقدم تلقائياً</option>
+            {% for item in installments %}
+              <option value="{{ item.pk }}" {% if post.installment == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.invoice.student.given_name }} — {{ item.due_date|school_date }} — {{ item.amount|school_digits }}</option>
+            {% endfor %}
+          </select>
+          <small>افتراضياً: تسديد المستحق الأقدم تلقائياً.</small>
+        </label>
+      </details>
       <label class="form-row"><span>ملاحظات</span><input class="form-control" name="notes" value="{{ post.notes }}"></label>
       {% if can_backdate %}
-        <label class="form-row"><span>سبب التاريخ القديم</span><input class="form-control" name="backdate_reason" value="{{ post.backdate_reason }}"></label>
+        <div class="pay-backdate" {% if not show_backdate %}hidden{% endif %}>
+          <label class="form-row"><span>سبب التاريخ القديم</span><input class="form-control" name="backdate_reason" value="{{ post.backdate_reason }}" {% if not show_backdate %}disabled{% endif %}></label>
+        </div>
       {% endif %}
       <div id="allocation-preview">
         {% include "finance/payment_preview.html" %}
       </div>
       <div class="form-actions">
         <button class="line-btn" type="submit" name="action" value="preview">معاينة التوزيع</button>
-        <button class="gold-btn" type="submit" name="action" value="save">{% if from_student %}حفظ وطباعة إيصال القبض{% else %}حفظ الدفعة{% endif %}</button>
+        <button class="gold-btn pay-save" type="submit" name="action" value="save">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h9l3 3v3"/><path d="M6 18H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6v-7Z"/></svg>
+          حفظ الدفعة وطباعة إيصال القبض
+        </button>
       </div>
     </form>
+    {{ pay_catalog|json_script:"pay-catalog" }}
   </section>
   <script>
     (function () {
       var form = document.getElementById("payment-form");
       var box = document.getElementById("allocation-preview");
-      if (!form || !box) return;
+      var catalogNode = document.getElementById("pay-catalog");
+      if (!form || !box || !catalogNode) return;
+      var catalog = JSON.parse(catalogNode.textContent);
+      var studentSelect = document.getElementById("pay-student");
+      var installmentSelect = document.getElementById("pay-installment");
       var timer = null;
+      function fillSelect(select, rows, blank, textKey) {
+        var current = select.value;
+        var keep = false;
+        select.replaceChildren();
+        var empty = document.createElement("option");
+        empty.value = "";
+        empty.textContent = blank;
+        select.appendChild(empty);
+        rows.forEach(function (row) {
+          var option = document.createElement("option");
+          option.value = String(row.id);
+          option.textContent = row[textKey];
+          if (option.value === current) keep = true;
+          select.appendChild(option);
+        });
+        select.value = keep ? current : "";
+      }
+      function syncFamily() {
+        var id = (form.querySelector("[name='family']") || {}).value || "";
+        var row = catalog[id];
+        fillSelect(studentSelect, row ? row.students : [], "لجميع الأبناء حسب الأقدم", "name");
+        fillSelect(installmentSelect, row ? row.installments : [], "تسديد المستحق الأقدم تلقائياً", "label");
+        var title = document.getElementById("pay-family-name");
+        var badge = document.getElementById("pay-overdue");
+        if (!row) {
+          title.textContent = "اختر العائلة";
+          badge.hidden = true;
+          return;
+        }
+        title.textContent = row.name;
+        badge.hidden = false;
+        badge.textContent = "المتأخر " + row.overdue + " د.ل";
+      }
+      function setGroup(group, shown) {
+        if (!group) return;
+        group.hidden = !shown;
+        group.querySelectorAll("input").forEach(function (input) { input.disabled = !shown; });
+      }
+      function showMethod() {
+        var chosen = (form.querySelector("input[name='method']:checked") || {}).value;
+        setGroup(form.querySelector(".pay-cheque"), chosen === "cheque");
+        setGroup(form.querySelector(".pay-transfer"), chosen === "bank_transfer");
+      }
+      function syncDate() {
+        var field = form.querySelector(".pay-backdate");
+        if (!field) return;
+        var entered = (form.querySelector("[name='payment_date']") || {}).value;
+        var today = form.dataset.today;
+        var limit = Number(form.dataset.backdateDays || "0");
+        var old = false;
+        if (entered && today) {
+          var days = (Date.parse(today) - Date.parse(entered)) / 86400000;
+          old = days > limit;
+        }
+        field.hidden = !old;
+        field.querySelectorAll("input").forEach(function (input) { input.disabled = !old; });
+      }
       function refresh() {
         var data = new FormData(form);
         var params = new URLSearchParams();
@@ -111,19 +176,15 @@
         window.clearTimeout(timer);
         timer = window.setTimeout(refresh, 300);
       });
-      form.addEventListener("change", refresh);
-      var methods = form.querySelector(".pay-methods");
-      if (methods) {
-        var cheque = form.querySelector(".pay-cheque");
-        var transfer = form.querySelector(".pay-transfer");
-        function showMethod() {
-          var chosen = (form.querySelector("input[name='method']:checked") || {}).value;
-          if (cheque) cheque.hidden = chosen !== "cheque";
-          if (transfer) transfer.hidden = chosen !== "bank_transfer";
-        }
-        methods.addEventListener("change", showMethod);
-        showMethod();
-      }
+      form.addEventListener("change", function (event) {
+        var name = event.target && event.target.name;
+        if (name === "family") syncFamily();
+        if (name === "method") showMethod();
+        if (name === "payment_date") syncDate();
+        refresh();
+      });
+      showMethod();
+      syncDate();
     })();
   </script>
 {% endblock %}

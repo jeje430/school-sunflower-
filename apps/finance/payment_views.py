@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET
 
 from apps.academics.audit import write_audit
 from apps.academics.models import SchoolSetting
+from apps.academics.profile import apply_digits, format_when, school_today
 from apps.accounts.forms import GuardianCreateForm
 from apps.accounts.models import User
 from apps.students.models import Family, Student
@@ -22,11 +23,12 @@ from .balances import (
     backdate_limit_days,
     cheques_count_only_when_cleared,
     family_balance,
+    open_installments,
     receipt_number_format,
     setting_value,
 )
 from .billing import current_academic_year
-from .models import Installment, Payment, ReminderLog
+from .models import Payment, ReminderLog
 from .reminders import covered_by_pending, recently_contacted, whatsapp_url
 from .payments import (
     PaymentError,
@@ -53,6 +55,37 @@ def _staff(request):
 
 def _families():
     return Family.objects.order_by("family_name", "father_name", "id")
+
+
+def _installment_choices(family):
+    choices = []
+    for item, _room in open_installments(family):
+        choices.append(
+            {
+                "id": item.pk,
+                "label": (
+                    f"{item.invoice.student.given_name} — "
+                    f"{format_when(item.due_date)} — {apply_digits(item.amount)}"
+                ),
+            }
+        )
+    return choices
+
+
+def _cashier_catalog(families):
+    catalog = {}
+    for family in families:
+        balance = family_balance(family)
+        catalog[str(family.pk)] = {
+            "name": f"{family.father_name} {family.family_name}".strip(),
+            "overdue": apply_digits(balance.overdue_amount),
+            "students": [
+                {"id": student.pk, "name": student.full_name}
+                for student in family.children.order_by("given_name", "id")
+            ],
+            "installments": _installment_choices(family),
+        }
+    return catalog
 
 
 def _save_payment_settings(request):
@@ -91,28 +124,33 @@ def _save_payment_settings(request):
 
 
 def _form_context(request, error="", preview=None, credit=None):
+    families = list(_families())
     family_id = request.POST.get("family") or request.GET.get("family") or ""
-    family = Family.objects.filter(pk=family_id).first() if str(family_id).isdigit() else None
+    family = next((item for item in families if str(item.pk) == str(family_id)), None)
     students = family.children.order_by("given_name", "id") if family else Student.objects.none()
-    installments = []
-    if family:
-        installments = Installment.objects.filter(invoice__family=family, amount__gt=0).select_related(
-            "invoice__student", "invoice__academic_year"
-        )
+    installments = [item for item, _room in open_installments(family)] if family else []
+    entered = parse_date(request.POST.get("payment_date") or "")
+    too_old = bool(entered and (school_today() - entered).days > backdate_limit_days())
+    balance = family_balance(family) if family else None
     return {
         "active": "fees",
         "error": error,
-        "families": _families(),
+        "families": families,
+        "family": family,
         "students": students,
         "installments": installments,
         "methods": Payment.Method.choices,
         "selected_family": family_id,
         "selected_student": request.POST.get("student") or request.GET.get("student") or "",
-        "from_student": bool(request.GET.get("student") or request.POST.get("after") == "pdf"),
         "preview": preview or [],
         "credit": credit,
         "can_backdate": request.user.role == User.Role.ADMIN,
+        "show_backdate": request.user.role == User.Role.ADMIN and too_old,
         "backdate_days": backdate_limit_days(),
+        "today": school_today().isoformat(),
+        "payment_date": request.POST.get("payment_date") or school_today().isoformat(),
+        "overdue": apply_digits(balance.overdue_amount) if balance else "",
+        "pay_catalog": _cashier_catalog(families),
         "post": request.POST,
         "alerts": bounced_cheques(),
     }
