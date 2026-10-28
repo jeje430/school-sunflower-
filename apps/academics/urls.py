@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import official_views, profile_views, report_center, settings_views, views
+from . import official_views, report_center, views
 
 app_name = "academics"
 
@@ -13,7 +13,5 @@ urlpatterns = [
     path("withdrawals/", report_center.withdrawals_report, name="report_withdrawals"),
     path("coverage/", report_center.coverage_report, name="report_coverage"),
     path("years/", views.school_years, name="years"),
-    path("settings/", settings_views.school_settings, name="settings"),
-    path("profile/", profile_views.school_profile, name="profile"),
     path("monthly/", official_views.monthly_sheet, name="monthly_sheet"),
 ]

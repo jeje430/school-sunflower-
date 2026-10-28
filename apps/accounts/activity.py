@@ -141,8 +141,9 @@ ACTION_LABELS = {
 LOGIN_ACTIONS = ("login_success", "login_failure", "login_locked")
 PAGE_SIZE = 50
 EXPORT_LIMIT = 5000
-ONLINE_KEY = "staff_online_minutes"
-HISTORY_KEY = "login_history_days"
+# قيم ثابتة في الخلفية. لا تُضبط من الواجهة.
+ONLINE_MINUTES = 5
+LOGIN_HISTORY_DAYS = 90
 
 
 def action_label(action):
@@ -179,23 +180,14 @@ def device_summary(request):
     return f"{browser} على {system}" if system else browser
 
 
-def _setting_int(key, default, low, high):
-    from apps.academics.models import SchoolSetting
-
-    row = SchoolSetting.objects.filter(key=key).first()
-    try:
-        value = int(row.value) if row is not None else default
-    except (TypeError, ValueError):
-        value = default
-    return min(max(value, low), high)
-
-
 def online_minutes():
-    return _setting_int(ONLINE_KEY, 5, 1, 120)
+    """نافذة «متصل الآن» بالدقائق. ثابتة."""
+    return ONLINE_MINUTES
 
 
 def login_history_days():
-    return _setting_int(HISTORY_KEY, 90, 7, 3650)
+    """أيام الاحتفاظ بسجل الدخول. ثابتة."""
+    return LOGIN_HISTORY_DAYS
 
 
 def purge_login_history():

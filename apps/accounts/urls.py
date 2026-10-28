@@ -21,7 +21,6 @@ urlpatterns = [
     path("attendance/absences/", attendance_views.absences, name="attendance_absences"),
     path("attendance/reports/", attendance_views.reports, name="attendance_reports"),
     path("attendance/settings/", attendance_views.settings_page, name="attendance_settings"),
-    path("activity/", activity_views.activity_page, name="activity"),
     path("activity/<int:pk>/", activity_views.activity_user, name="activity_user"),
     path("activity/<int:pk>/end/", activity_views.end_session, name="end_session"),
     path("activity/<int:pk>/disable/", activity_views.activity_disable, name="activity_disable"),

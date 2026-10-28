@@ -163,10 +163,10 @@ class GuardTests(TestCase):
 
     def test_registrar_gets_403_on_settings_and_price_override(self):
         self.client.force_login(self.registrar)
-        settings_page = self.client.get("/reports/settings/", **HOST)
+        settings_page = self.client.get("/settings/?tab=classes", **HOST)
         self.assertEqual(settings_page.status_code, 403)
         posted = self.client.post(
-            "/reports/settings/",
+            "/settings/",
             {"action": "add_class", "name": "صف ممنوع", "sort_order": "50"},
             **HOST,
         )
@@ -202,7 +202,7 @@ class GuardTests(TestCase):
     def test_audit_log_records_price_rule_and_override(self):
         self.client.force_login(self.admin)
         price = self.client.post(
-            "/reports/settings/",
+            "/settings/",
             {
                 "action": "save_prices",
                 "year": str(self.year.pk),
@@ -214,7 +214,7 @@ class GuardTests(TestCase):
         self.assertEqual(price.status_code, 302)
         rule = SiblingDiscountRule.objects.get(rule_type="lowest_class_price")
         edited = self.client.post(
-            "/reports/settings/",
+            "/settings/",
             {
                 "action": "save_rules",
                 f"active_{rule.pk}": "0",

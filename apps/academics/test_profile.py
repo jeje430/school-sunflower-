@@ -64,21 +64,21 @@ class SchoolProfileTests(TestCase):
         self.assertNotContains(page, "عباد الشمس")
         for user in (self.finance, self.registrar, self.teacher):
             self.client.force_login(user)
-            self.assertEqual(self.client.get("/reports/profile/", **HOST).status_code, 403)
+            self.assertEqual(self.client.get("/settings/", **HOST).status_code, 403)
         self.client.force_login(self.admin)
-        screen = self.client.get("/reports/profile/", **HOST)
+        screen = self.client.get("/settings/", **HOST)
         self.assertEqual(screen.status_code, 200)
         self.assertContains(screen, "بيانات المدرسة")
         self.assertContains(screen, "Africa/Tripoli")
         home = self.client.get("/welcome/", **HOST)
-        self.assertContains(home, "بيانات المدرسة")
+        self.assertContains(home, "الإعدادات العامة")
         self.client.force_login(self.finance)
-        self.assertNotContains(self.client.get("/welcome/", **HOST), "بيانات المدرسة")
+        self.assertNotContains(self.client.get("/welcome/", **HOST), "الإعدادات العامة")
 
     def test_save_is_audited_and_uploads_are_reencoded(self):
         self.client.force_login(self.admin)
         saved = self.client.post(
-            "/reports/profile/",
+            "/settings/",
             {
                 "name_ar": "مدرسة دوار الشمس",
                 "name_en": "SUNFLOWER SCHOOL",
@@ -117,7 +117,7 @@ class SchoolProfileTests(TestCase):
         self.assertNotIn(_png()[:8], str(audit.new_value).encode("utf-8", "ignore"))
 
         rejected = self.client.post(
-            "/reports/profile/",
+            "/settings/",
             {
                 "name_ar": "مدرسة دوار الشمس",
                 "name_en": "SUNFLOWER SCHOOL",
@@ -130,7 +130,7 @@ class SchoolProfileTests(TestCase):
         )
         self.assertContains(rejected, "SVG")
         bad = self.client.post(
-            "/reports/profile/",
+            "/settings/",
             {
                 "name_ar": "مدرسة دوار الشمس",
                 "name_en": "SUNFLOWER SCHOOL",
@@ -143,7 +143,7 @@ class SchoolProfileTests(TestCase):
         )
         self.assertContains(bad, "لا يطابق")
         huge = self.client.post(
-            "/reports/profile/",
+            "/settings/",
             {
                 "name_ar": "مدرسة دوار الشمس",
                 "name_en": "SUNFLOWER SCHOOL",

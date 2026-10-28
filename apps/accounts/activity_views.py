@@ -1,4 +1,4 @@
-"""شاشة نشاط الموظفين. المدير فقط، والعرض لا يطبع حمولة السجل."""
+"""سجل نشاط الموظفين وإدارة الجلسات. المدير فقط، والعرض لا يطبع حمولة السجل."""
 
 import csv
 from datetime import datetime, timedelta
@@ -14,25 +14,22 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from apps.academics.audit import write_audit
-from apps.academics.models import AuditLog, SchoolSetting
+from apps.academics.models import AuditLog
 
 from apps.academics.profile import format_when
 
 from .activity import (
     ACTION_LABELS,
     EXPORT_LIMIT,
-    HISTORY_KEY,
     LOGIN_ACTIONS,
-    ONLINE_KEY,
     PAGE_SIZE,
-    login_history_days,
     object_names,
     online_minutes,
     present,
     purge_login_history,
 )
 from .models import User
-from .security import CODE_LENGTH_KEY, REQUIRE_CHANGE_KEY, code_length, require_code_change
+from .security import require_code_change
 from .staff_views import STAFF_ROLES, is_last_active_admin
 
 ROLE_LABELS = {
@@ -105,11 +102,9 @@ def _staff_rows():
     return accounts
 
 
-@login_required
-def activity_page(request):
+def audit_context(request):
+    """بيانات تبويب «الأمان وسجل العمليات». تصدير CSV يعيد استجابة مباشرة."""
     purge_login_history()
-    if request.method == "POST" and request.POST.get("action") == "security":
-        return _save_security(request)
     params = _filters(request)
     rows = filtered_logs(params)
     if request.GET.get("export") == "csv":
@@ -123,59 +118,18 @@ def activity_page(request):
     start = (page - 1) * PAGE_SIZE
     shown = _present_page(rows[start : start + PAGE_SIZE])
     pages = max((total + PAGE_SIZE - 1) // PAGE_SIZE, 1)
-    return render(
-        request,
-        "accounts/activity.html",
-        {
-            "active": "activity",
-            "staff": _staff_rows(),
-            "feed": shown,
-            "params": params,
-            "page": page,
-            "pages": pages,
-            "total": total,
-            "actions": ACTION_LABELS,
-            "roles": ROLE_LABELS,
-            "users": User.objects.filter(role__in=STAFF_ROLES).order_by("email"),
-            "online_minutes": online_minutes(),
-            "code_length": code_length(),
-            "require_change": require_code_change(),
-            "history_days": login_history_days(),
-        },
-    )
-
-
-def _save_security(request):
-    online = (request.POST.get("online_minutes") or "").strip()
-    length = (request.POST.get("code_length") or "").strip()
-    history = (request.POST.get("history_days") or "").strip()
-    if not (online.isdigit() and 1 <= int(online) <= 120 and length.isdigit() and 6 <= int(length) <= 32 and history.isdigit() and 7 <= int(history) <= 3650):
-        messages.error(request, "راجع أرقام بطاقة الأمان.")
-        return redirect("accounts:activity")
-    require = "1" if request.POST.get("require_change") == "1" else "0"
-    for key, value in (
-        (ONLINE_KEY, str(int(online))),
-        (CODE_LENGTH_KEY, str(int(length))),
-        (REQUIRE_CHANGE_KEY, require),
-        (HISTORY_KEY, str(int(history))),
-    ):
-        SchoolSetting.objects.update_or_create(key=key, defaults={"value": value})
-    purge_login_history()
-    write_audit(
-        request.user,
-        "security_settings",
-        "school_settings",
-        "security",
-        new_value={
-            "online_minutes": int(online),
-            "code_length": int(length),
-            "require_change": require == "1",
-            "history_days": int(history),
-        },
-        request=request,
-    )
-    messages.success(request, "حُفظت إعدادات الأمان.")
-    return redirect("accounts:activity")
+    return {
+        "staff": _staff_rows(),
+        "feed": shown,
+        "params": params,
+        "page": page,
+        "pages": pages,
+        "total": total,
+        "actions": ACTION_LABELS,
+        "roles": ROLE_LABELS,
+        "users": User.objects.filter(role__in=STAFF_ROLES).order_by("email"),
+        "require_change": require_code_change(),
+    }
 
 
 def _csv(rows):
@@ -213,7 +167,7 @@ def activity_user(request, pk):
         request,
         "accounts/activity_user.html",
         {
-            "active": "activity",
+            "active": "settings",
             "account": account,
             "role_label": ROLE_LABELS.get(account.role, account.role),
             "feed": [present(row, names) for row in rows],

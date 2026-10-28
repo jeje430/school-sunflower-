@@ -1,15 +1,12 @@
-"""شاشة بيانات المدرسة. المدير فقط."""
+"""منطق حفظ بيانات المدرسة والشعار. يعاد استخدامه من مركز الإعدادات."""
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
 
 from apps.academics.audit import write_audit
 from apps.academics.models import AcademicYear, SchoolProfile, SchoolSetting
 from apps.finance.billing import CURRENT_YEAR_KEY
 
 from .profile import (
-    ZONES,
     ProfileError,
     clean_email,
     clean_text,
@@ -22,7 +19,7 @@ from .profile import (
 )
 
 
-def _year_id():
+def current_year_id():
     row = SchoolSetting.objects.filter(key=CURRENT_YEAR_KEY).first()
     return row.value if row else ""
 
@@ -52,80 +49,63 @@ def _save_year(year_id):
         SchoolSetting.objects.filter(key=CURRENT_YEAR_KEY).delete()
 
 
-@login_required
-def school_profile(request):
+def save_school_profile(request):
+    """يحفظ بيانات المدرسة والشعار. يعيد نص الخطأ، وفارغًا يعني النجاح."""
     row = SchoolProfile.objects.first() or get_profile()
-    error = ""
-    if request.method == "POST":
-        before = _snapshot(row, _year_id())
-        try:
-            name_ar = clean_text(request.POST.get("name_ar"), 120)
-            name_en = clean_text(request.POST.get("name_en"), 120)
-            if not name_ar or not name_en:
-                raise ProfileError("اسم المدرسة بالعربية والإنجليزية مطلوب.")
-            year_raw = (request.POST.get("academic_year") or "").strip()
-            if year_raw and not AcademicYear.objects.filter(pk=year_raw).exists():
-                raise ProfileError("السنة الدراسية غير موجودة.")
-            email = clean_email(request.POST.get("email"))
-            website = clean_website(request.POST.get("website"))
-            zone = clean_zone(request.POST.get("timezone"))
-            date_format = request.POST.get("date_format") or SchoolProfile.DateFormat.DMY
-            digits = request.POST.get("digits") or SchoolProfile.Digits.WESTERN
-            if date_format not in SchoolProfile.DateFormat.values:
-                raise ProfileError("صيغة التاريخ غير معروفة.")
-            if digits not in SchoolProfile.Digits.values:
-                raise ProfileError("إعداد الأرقام غير معروف.")
-            logo = request.FILES.get("logo")
-            stamp = request.FILES.get("stamp")
-            logo_name = store_image(logo) if logo else row.logo
-            stamp_name = store_image(stamp, private=True) if stamp else row.stamp
-        except ProfileError as exc:
-            error = exc.message
-        else:
-            if not row.pk:
-                row = SchoolProfile()
-            old_logo = row.logo
-            old_stamp = row.stamp
-            row.name_ar = name_ar
-            row.name_en = name_en
-            row.address = clean_text(request.POST.get("address"), 400)
-            row.phones = clean_text(request.POST.get("phones"), 200)
-            row.email = email
-            row.website = website
-            row.receipt_footer = clean_text(request.POST.get("receipt_footer"), 400)
-            row.timezone = zone
-            row.date_format = date_format
-            row.digits = digits
-            row.logo = logo_name or ""
-            row.stamp = stamp_name or ""
-            row.save()
-            if logo and old_logo and old_logo != row.logo:
-                delete_stored(old_logo)
-            if stamp and old_stamp and old_stamp != row.stamp:
-                delete_stamp(old_stamp)
-            _save_year(year_raw)
-            write_audit(
-                request.user,
-                "edit_school_profile",
-                "school_profile",
-                row.pk,
-                old_value=before,
-                new_value=_snapshot(row, year_raw),
-                request=request,
-            )
-            messages.success(request, "حُفظت بيانات المدرسة.")
-            return redirect("academics:profile")
-    return render(
-        request,
-        "academics/profile.html",
-        {
-            "active": "profile",
-            "profile": row,
-            "error": error,
-            "years": AcademicYear.objects.order_by("-start_year", "name"),
-            "current_year": _year_id(),
-            "zones": ZONES,
-            "date_formats": SchoolProfile.DateFormat.choices,
-            "digit_choices": SchoolProfile.Digits.choices,
-        },
+    before = _snapshot(row, current_year_id())
+    try:
+        name_ar = clean_text(request.POST.get("name_ar"), 120)
+        name_en = clean_text(request.POST.get("name_en"), 120)
+        if not name_ar or not name_en:
+            raise ProfileError("اسم المدرسة بالعربية والإنجليزية مطلوب.")
+        year_raw = (request.POST.get("academic_year") or "").strip()
+        if year_raw and not AcademicYear.objects.filter(pk=year_raw).exists():
+            raise ProfileError("السنة الدراسية غير موجودة.")
+        email = clean_email(request.POST.get("email"))
+        website = clean_website(request.POST.get("website"))
+        zone = clean_zone(request.POST.get("timezone"))
+        date_format = request.POST.get("date_format") or SchoolProfile.DateFormat.DMY
+        digits = request.POST.get("digits") or SchoolProfile.Digits.WESTERN
+        if date_format not in SchoolProfile.DateFormat.values:
+            raise ProfileError("صيغة التاريخ غير معروفة.")
+        if digits not in SchoolProfile.Digits.values:
+            raise ProfileError("إعداد الأرقام غير معروف.")
+        logo = request.FILES.get("logo")
+        stamp = request.FILES.get("stamp")
+        logo_name = store_image(logo) if logo else row.logo
+        stamp_name = store_image(stamp, private=True) if stamp else row.stamp
+    except ProfileError as exc:
+        return exc.message
+    if not row.pk:
+        row = SchoolProfile()
+    old_logo = row.logo
+    old_stamp = row.stamp
+    row.name_ar = name_ar
+    row.name_en = name_en
+    row.address = clean_text(request.POST.get("address"), 400)
+    row.phones = clean_text(request.POST.get("phones"), 200)
+    row.email = email
+    row.website = website
+    row.receipt_footer = clean_text(request.POST.get("receipt_footer"), 400)
+    row.timezone = zone
+    row.date_format = date_format
+    row.digits = digits
+    row.logo = logo_name or ""
+    row.stamp = stamp_name or ""
+    row.save()
+    if logo and old_logo and old_logo != row.logo:
+        delete_stored(old_logo)
+    if stamp and old_stamp and old_stamp != row.stamp:
+        delete_stamp(old_stamp)
+    _save_year(year_raw)
+    write_audit(
+        request.user,
+        "edit_school_profile",
+        "school_profile",
+        row.pk,
+        old_value=before,
+        new_value=_snapshot(row, year_raw),
+        request=request,
     )
+    messages.success(request, "حُفظت بيانات المدرسة.")
+    return ""

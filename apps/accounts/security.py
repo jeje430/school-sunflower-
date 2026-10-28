@@ -23,7 +23,8 @@ KNOWN_DEFAULTS = (
     "changeme",
 )
 GENERIC_LOGIN_ERROR = "بيانات الدخول غير صحيحة."
-CODE_LENGTH_KEY = "access_code_length"
+# طول رمز الدخول ثابت في الخلفية. لا يُضبط من الواجهة.
+ACCESS_CODE_LENGTH = 8
 REQUIRE_CHANGE_KEY = "require_code_change"
 
 
@@ -38,12 +39,8 @@ def _setting_value(key):
 
 
 def code_length():
-    """طول الرمز. الافتراض 8، والحد الأدنى 6."""
-    try:
-        length = int(_setting_value(CODE_LENGTH_KEY) or 8)
-    except (TypeError, ValueError):
-        length = 8
-    return min(max(length, 6), 32)
+    """طول الرمز ثابت: ثمانية أحرف."""
+    return ACCESS_CODE_LENGTH
 
 
 def require_code_change():

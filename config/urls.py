@@ -11,6 +11,7 @@ admin.site.site_title = settings.SCHOOL_NAME
 admin.site.index_title = "لوحة الإدارة المؤقتة"
 
 urlpatterns = [
+    path("settings/", include("apps.academics.settings_urls")),
     path("", include("apps.accounts.urls")),
     path("students/", include("apps.students.urls")),
     path("withdrawals/", include("apps.students.withdrawal_urls")),

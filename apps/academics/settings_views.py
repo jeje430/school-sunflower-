@@ -3,10 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
 
-from apps.accounts.views import forbid_unless_admin
 from apps.finance.balances import backdate_limit_days, receipt_number_format
 from apps.finance.payment_views import _save_payment_settings
 
@@ -33,16 +30,8 @@ def _setting_map():
     return {item.key: item.value for item in SchoolSetting.objects.filter(key__in=LIMIT_KEYS)}
 
 
-@login_required
-def school_settings(request):
-    blocked = forbid_unless_admin(request)
-    if blocked:
-        return blocked
-    error = ""
-    if request.method == "POST":
-        error = _handle(request)
-        if error == "":
-            return redirect("academics:settings")
+def classes_context(request):
+    """بيانات تبويب الفصول والسنوات: الصفوف وأسعارها وقواعد الخصم وإعدادات الدفع."""
     years = AcademicYear.objects.all()
     selected_id = request.GET.get("year", "")
     selected = years.filter(pk=selected_id).first() if str(selected_id).isdigit() else years.first()
@@ -55,28 +44,26 @@ def school_settings(request):
         for item in classes
         if item.is_active
     ]
-    return render(
-        request,
-        "academics/settings.html",
-        {
-            "active": "settings",
-            "error": error,
-            "classes": classes,
-            "years": years,
-            "selected": selected,
-            "fees": fees,
-            "price_rows": price_rows,
-            "rules": SiblingDiscountRule.objects.all(),
-            "rule_types": SiblingDiscountRule.RuleType.choices,
-            "limits": _setting_map(),
-            "backdate_days": backdate_limit_days(),
-            "receipt_format": receipt_number_format(),
-        },
-    )
+    return {
+        "classes": classes,
+        "years": years,
+        "selected": selected,
+        "fees": fees,
+        "price_rows": price_rows,
+        "rules": SiblingDiscountRule.objects.all(),
+        "rule_types": SiblingDiscountRule.RuleType.choices,
+        "limits": _setting_map(),
+        "backdate_days": backdate_limit_days(),
+        "receipt_format": receipt_number_format(),
+    }
 
 
-def _handle(request):
+def handle_settings_post(request):
     action = request.POST.get("action", "")
+    if action == "add_year":
+        from .views import _add_year
+
+        return _add_year(request)
     if action == "add_class":
         return _add_class(request)
     if action == "save_classes":

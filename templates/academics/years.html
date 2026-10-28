@@ -47,7 +47,7 @@
           {% csrf_token %}
           <input type="hidden" name="year" value="{{ selected.pk }}">
           {% if not rows %}
-            <p class="home-note">لا توجد صفوف بعد. أضفها من <a href="{% url 'academics:settings' %}">الإعدادات</a>.</p>
+            <p class="home-note">لا توجد صفوف بعد. أضفها من <a href="{% url 'settings:home' %}?tab=classes">الإعدادات العامة</a>.</p>
           {% endif %}
           {% for row in rows %}
             <article class="year-grade">

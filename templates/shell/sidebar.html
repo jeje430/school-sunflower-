@@ -20,9 +20,6 @@
   {% if "teacher" in user.role_names %}
     <a class="{% if active == 'classes' %}is-active{% endif %}" href="{% url 'grading:grading_my_classes' %}">صفوفي</a>
   {% endif %}
-  {% if user.role == "admin" %}
-    <a class="{% if active == 'years' %}is-active{% endif %}" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a>
-  {% endif %}
   {% if "admin" in user.role_names or "finance" in user.role_names %}
     <a class="{% if active == 'fees' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:invoices' %}">الرسوم</a>
   {% endif %}
@@ -32,9 +29,7 @@
   {% if user.role == "admin" %}
     <a class="{% if active == 'staff' %}is-active{% endif %}" href="{% url 'accounts:users' %}">المستخدمون</a>
     <a class="{% if active == 'guardians' %}is-active{% endif %}" href="{% url 'accounts:guardians' %}">أولياء الأمور</a>
-    <a class="{% if active == 'activity' %}is-active{% endif %}" href="{% url 'accounts:activity' %}">نشاط الموظفين</a>
-    <a class="{% if active == 'profile' %}is-active{% endif %}" href="{% url 'academics:profile' %}">بيانات المدرسة</a>
-    <a class="{% if active == 'settings' %}is-active{% endif %}" href="{% url 'academics:settings' %}">الإعدادات</a>
+    <a class="{% if active == 'settings' %}is-active{% endif %}" href="{% url 'settings:home' %}">الإعدادات العامة ⚙️</a>
   {% endif %}
 </nav>
 <form class="side-logout" method="post" action="{% url 'accounts:logout' %}">

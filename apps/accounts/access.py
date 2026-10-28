@@ -25,7 +25,6 @@ MATRIX = {
     ("accounts", "attendance_absences"): frozenset({ADMIN, REGISTRAR}),
     ("accounts", "attendance_reports"): frozenset({ADMIN, REGISTRAR}),
     ("accounts", "attendance_settings"): frozenset({ADMIN}),
-    ("accounts", "activity"): frozenset({ADMIN}),
     ("accounts", "activity_user"): frozenset({ADMIN}),
     ("accounts", "end_session"): frozenset({ADMIN}),
     ("accounts", "activity_disable"): frozenset({ADMIN}),
@@ -74,8 +73,6 @@ MATRIX = {
     ("withdrawals", "withdrawal_voucher"): frozenset({ADMIN, FINANCE}),
     ("academics", "report"): frozenset({ADMIN}),
     ("academics", "years"): frozenset({ADMIN}),
-    ("academics", "settings"): frozenset({ADMIN}),
-    ("academics", "profile"): frozenset({ADMIN}),
     ("academics", "monthly_sheet"): frozenset({ADMIN, EXAMS}),
     ("academics", "reports_center"): frozenset({ADMIN, FINANCE, REGISTRAR}),
     ("academics", "report_students"): frozenset({ADMIN, REGISTRAR}),
@@ -163,6 +160,7 @@ MATRIX = {
     ("parents", "attendance_student"): frozenset({GUARDIAN}),
     ("parents", "former"): frozenset({GUARDIAN}),
     ("parents", "refund_voucher"): frozenset({GUARDIAN}),
+    ("settings", "home"): frozenset({ADMIN}),
 }
 
 PUBLIC = frozenset({("accounts", "login"), ("parents", "login")})
@@ -182,6 +180,7 @@ def matrix_document():
     ]
     labels = {
         "welcome": "اللوحة",
+        "home": "الإعدادات العامة",
         "logout": "خروج",
         "password_change": "تغيير الرمز",
         "users": "المستخدمون",
@@ -194,7 +193,6 @@ def matrix_document():
         "attendance_absences": "غياب اليوم",
         "attendance_reports": "تقارير الحضور",
         "attendance_settings": "إعدادات الحضور",
-        "activity": "نشاط الموظفين",
         "activity_user": "نشاط موظف",
         "end_session": "إنهاء الجلسة",
         "activity_disable": "إيقاف من شاشة النشاط",
@@ -211,8 +209,6 @@ def matrix_document():
         "delete": "حذف طالب",
         "report": "الصحف",
         "years": "السنوات والصفوف",
-        "settings": "الإعدادات",
-        "profile": "بيانات المدرسة",
         "monthly_sheet": "التقييم الشهري",
         "grade_entry": "إدخال درجات الصحيفة",
         "reports_center": "التقارير",

@@ -1,4 +1,4 @@
-"""نشاط الموظفين: آخر ظهور، السجل، إنهاء الجلسة، وبطاقة الأمان."""
+"""نشاط الموظفين: آخر ظهور، السجل، إنهاء الجلسة، وتبويب الأمان."""
 
 from datetime import timedelta
 
@@ -12,6 +12,7 @@ from apps.accounts.activity import LOGIN_ACTIONS
 
 User = get_user_model()
 HOST = {"HTTP_HOST": "127.0.0.1"}
+SECURITY = "/settings/?tab=security"
 
 
 def _user(username, role):
@@ -52,7 +53,7 @@ class ActivityTests(TestCase):
         ):
             person = _user(name, role)
             self.client.force_login(person)
-            self.assertEqual(self.client.get("/activity/", **HOST).status_code, 403)
+            self.assertEqual(self.client.get(SECURITY, **HOST).status_code, 403)
         self.client.force_login(self.admin)
         secret = "SECRET-CODE-99"
         national = "119900112233"
@@ -65,7 +66,7 @@ class ActivityTests(TestCase):
             new_value={"password": secret, "national_id": national, "phone": "0919999999"},
             payload={"password": secret},
         )
-        page = self.client.get("/activity/", **HOST)
+        page = self.client.get(SECURITY, **HOST)
         self.assertContains(page, "الأمان")
         self.assertContains(page, "أرشف طالب")
         self.assertNotContains(page, secret)
@@ -73,11 +74,11 @@ class ActivityTests(TestCase):
         self.assertNotContains(page, "0919999999")
         self.finance.last_seen = timezone.now()
         self.finance.save(update_fields=["last_seen"])
-        online = self.client.get("/activity/", **HOST)
+        online = self.client.get(SECURITY, **HOST)
         self.assertContains(online, "متصل الآن")
         self.finance.last_seen = timezone.now() - timedelta(hours=3)
         self.finance.save(update_fields=["last_seen"])
-        away = self.client.get("/activity/", **HOST)
+        away = self.client.get(SECURITY, **HOST)
         self.assertContains(away, "غير متصل")
 
     def test_failed_logins_and_history_device(self):
@@ -98,7 +99,7 @@ class ActivityTests(TestCase):
             row_id=str(self.finance.pk),
         )
         AuditLog.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=2))
-        page = self.client.get("/activity/", **HOST)
+        page = self.client.get(SECURITY, **HOST)
         row = next(account for account in page.context["staff"] if account.pk == self.finance.pk)
         self.assertEqual(row.failed_24h, 1)
         detail = self.client.get(f"/activity/{self.finance.pk}/", **HOST)
@@ -134,7 +135,7 @@ class ActivityTests(TestCase):
             table_name="students",
             row_id="0",
         )
-        exported = self.client.get("/activity/?action=archive_student&export=csv", **HOST)
+        exported = self.client.get("/settings/?tab=security&action=archive_student&export=csv", **HOST)
         body = exported.content.decode("utf-8-sig")
         self.assertEqual(exported.content[:3], b"\xef\xbb\xbf", exported.content[:80])
         self.assertIn("أرشف طالب", body)
@@ -155,11 +156,7 @@ class ActivityTests(TestCase):
             row_id="9",
         )
         AuditLog.objects.filter(pk=old_payment.pk).update(created_at=timezone.now() - timedelta(days=200))
-        self.client.post(
-            "/activity/",
-            {"action": "security", "online_minutes": "5", "code_length": "8", "history_days": "90"},
-            **HOST,
-        )
+        self.client.get(SECURITY, **HOST)
         self.assertFalse(AuditLog.objects.filter(pk=old_login.pk).exists())
         self.assertTrue(AuditLog.objects.filter(pk=old_payment.pk).exists())
         self.assertIn("login_success", LOGIN_ACTIONS)

@@ -1,0 +1,347 @@
+{% extends "app_frame.html" %}
+{% load school_format %}
+
+{% block frame_title %}الإعدادات العامة{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "shell/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>الإعدادات العامة</h1>
+    </header>
+
+    <nav class="report-tabs" aria-label="أقسام الإعدادات">
+      {% for item in tabs %}
+        <a class="{% if item.active %}is-active{% endif %}" href="{% url 'settings:home' %}?tab={{ item.key }}">{{ item.label }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+
+    {% if tab == "school" %}
+      <form class="record-form settings-block" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-grid">
+          <label class="form-row"><span>الاسم بالعربية</span><input class="form-control" name="name_ar" value="{{ profile.name_ar }}" required></label>
+          <label class="form-row"><span>الاسم بالإنجليزية</span><input class="form-control" name="name_en" value="{{ profile.name_en }}" required></label>
+          <label class="form-row"><span>الشعار (PNG أو JPG، حتى 2 ميغابايت)</span><input class="form-control" type="file" name="logo" accept="image/png,image/jpeg"></label>
+          <label class="form-row"><span>الختم أو التوقيع (اختياري)</span><input class="form-control" type="file" name="stamp" accept="image/png,image/jpeg"></label>
+          <label class="form-row"><span>العنوان</span><textarea class="form-control" name="address" rows="2">{{ profile.address }}</textarea></label>
+          <label class="form-row"><span>الهواتف</span><textarea class="form-control" name="phones" rows="2">{{ profile.phones }}</textarea></label>
+          <label class="form-row"><span>البريد</span><input class="form-control" type="email" name="email" value="{{ profile.email }}"></label>
+          <label class="form-row"><span>الموقع</span><input class="form-control" name="website" value="{{ profile.website }}"></label>
+          <label class="form-row"><span>ذيل الإيصال</span><textarea class="form-control" name="receipt_footer" rows="2">{{ profile.receipt_footer }}</textarea></label>
+          <label class="form-row"><span>السنة الدراسية الحالية</span>
+            <select class="form-control" name="academic_year">
+              <option value="">—</option>
+              {% for year in years %}
+                <option value="{{ year.pk }}" {% if current_year == year.pk|stringformat:"s" %}selected{% endif %}>{{ year.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row"><span>المنطقة الزمنية</span>
+            <select class="form-control" name="timezone">
+              {% for zone in zones %}
+                <option value="{{ zone }}" {% if profile.timezone == zone %}selected{% endif %}>{{ zone }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row"><span>صيغة التاريخ</span>
+            <select class="form-control" name="date_format">
+              {% for key, label in date_formats %}
+                <option value="{{ key }}" {% if profile.date_format == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row"><span>الأرقام</span>
+            <select class="form-control" name="digits">
+              {% for key, label in digit_choices %}
+                <option value="{{ key }}" {% if profile.digits == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="gold-btn" type="submit">حفظ بيانات المدرسة</button>
+        </div>
+      </form>
+    {% endif %}
+
+    {% if tab == "classes" %}
+      <form class="record-form settings-block" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_year">
+        <h2>إضافة سنة دراسية</h2>
+        <div class="form-grid">
+          <label class="form-row"><span>اسم السنة</span><input class="form-control" name="name" placeholder="2026-2027"></label>
+          <label class="form-row"><span>سنة البداية</span><input class="form-control" name="start_year" inputmode="numeric" placeholder="2026"></label>
+        </div>
+        <div class="form-actions">
+          <button class="gold-btn" type="submit">إضافة السنة</button>
+        </div>
+      </form>
+
+      <form class="record-form settings-block" method="post">
+        {% csrf_token %}
+        <h2>إعدادات الدفع</h2>
+        <div class="form-grid">
+          <label class="form-row"><span>أقصى رجوع بالتاريخ بالأيام</span><input class="form-control" name="backdate_days" value="{{ backdate_days }}" inputmode="numeric"></label>
+          <label class="form-row"><span>صيغة رقم الإيصال</span><input class="form-control" name="receipt_format" value="{{ receipt_format }}"></label>
+        </div>
+        <div class="form-actions">
+          <button class="gold-btn" type="submit" name="action" value="save_payment_settings">حفظ إعدادات الدفع</button>
+        </div>
+      </form>
+
+      <section class="record-form settings-block">
+        <h2>إغلاق السنة وترفيع الطلاب</h2>
+        <p class="profile-note">مرة في السنة. الحضانة تنتقل إلى pre-KG ثم KG1 وKG2، ثم الفصول حتى ثالثة ثانوي، ثم التخرج. المتأخرات تبقى مطالباً بها.</p>
+        <a class="gold-btn" href="{% url 'students:year_rollover' %}">إغلاق السنة وترفيع الطلاب 🎓</a>
+      </section>
+
+      <form class="record-form settings-block" method="post">
+        {% csrf_token %}
+        <h2>صف جديد</h2>
+        <div class="form-grid">
+          <label class="form-row"><span>اسم الصف</span><input class="form-control" name="name"></label>
+          <label class="form-row"><span>الترتيب</span><input class="form-control" name="sort_order" inputmode="numeric"></label>
+        </div>
+        <div class="form-actions">
+          <button class="gold-btn" type="submit" name="action" value="add_class">إضافة الصف</button>
+        </div>
+      </form>
+
+      <form class="record-form settings-block" method="post">
+        {% csrf_token %}
+        <h2>الصفوف</h2>
+        {% for item in classes %}
+          <div class="year-section-add">
+            <input class="form-control" name="name_{{ item.pk }}" value="{{ item.name }}">
+            <input class="form-control" name="order_{{ item.pk }}" value="{{ item.sort_order }}" inputmode="numeric">
+            <label class="form-check">
+              <input type="checkbox" name="active_{{ item.pk }}" value="1" {% if item.is_active %}checked{% endif %}>
+              ظاهر
+            </label>
+          </div>
+        {% empty %}
+          <p class="home-note">لا توجد صفوف بعد.</p>
+        {% endfor %}
+        {% if classes %}
+          <div class="form-actions">
+            <button class="gold-btn" type="submit" name="action" value="save_classes">حفظ الصفوف</button>
+          </div>
+        {% endif %}
+      </form>
+
+      <form class="record-form settings-block" method="post">
+        {% csrf_token %}
+        <h2>سعر الصف في السنة</h2>
+        {% if years %}
+          <label class="form-row">
+            <span>السنة</span>
+            <select class="form-control" name="year" onchange="location.href='?tab=classes&year=' + this.value">
+              {% for year in years %}
+                <option value="{{ year.pk }}" {% if selected and selected.pk == year.pk %}selected{% endif %}>{{ year.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          {% if selected %}
+            <input type="hidden" name="year" value="{{ selected.pk }}">
+            {% for item in price_rows %}
+              <label class="form-row">
+                <span>{{ item.name }}</span>
+                <input class="form-control" name="price_{{ item.pk }}" value="{{ item.amount }}">
+              </label>
+            {% endfor %}
+            <div class="form-actions">
+              <button class="gold-btn" type="submit" name="action" value="save_prices">حفظ الأسعار</button>
+            </div>
+          {% endif %}
+        {% else %}
+          <p class="home-note">أضف سنة دراسية أولًا.</p>
+        {% endif %}
+      </form>
+
+      <form class="record-form settings-block" method="post">
+        {% csrf_token %}
+        <h2>حدود نموذج الإخوة</h2>
+        <div class="form-grid">
+          <label class="form-row">
+            <span>أقل عدد</span>
+            <input class="form-control" name="min_siblings_on_form" value="{{ limits.min_siblings_on_form }}" inputmode="numeric">
+          </label>
+          <label class="form-row">
+            <span>أعلى عدد</span>
+            <input class="form-control" name="max_siblings_on_form" value="{{ limits.max_siblings_on_form }}" inputmode="numeric">
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="gold-btn" type="submit" name="action" value="save_limits">حفظ الحدود</button>
+        </div>
+      </form>
+
+      <form class="record-form settings-block" method="post">
+        {% csrf_token %}
+        <h2>قواعد خصم الإخوة</h2>
+        {% for rule in rules %}
+          <article class="year-grade">
+            <p>{{ rule.get_rule_type_display }}</p>
+            <div class="year-section-add">
+              <label>أقل عدد <input class="form-control" name="min_{{ rule.pk }}" value="{{ rule.min_siblings }}" inputmode="numeric"></label>
+              <label>الأولوية <input class="form-control" name="priority_{{ rule.pk }}" value="{{ rule.priority }}" inputmode="numeric"></label>
+              {% if rule.rule_type != "lowest_class_price" %}
+                <label>القيمة <input class="form-control" name="value_{{ rule.pk }}" value="{{ rule.value|default:'' }}" inputmode="decimal"></label>
+              {% endif %}
+              <label>الحالة
+                <select class="form-control" name="active_{{ rule.pk }}">
+                  <option value="1" {% if rule.is_active %}selected{% endif %}>مفعّلة</option>
+                  <option value="0" {% if not rule.is_active %}selected{% endif %}>موقوفة</option>
+                </select>
+              </label>
+            </div>
+          </article>
+        {% empty %}
+          <p class="home-note">لا توجد قواعد بعد.</p>
+        {% endfor %}
+        {% if rules %}
+          <div class="form-actions">
+            <button class="gold-btn" type="submit" name="action" value="save_rules">حفظ القواعد</button>
+          </div>
+        {% endif %}
+      </form>
+
+      <form class="record-form settings-block" method="post">
+        {% csrf_token %}
+        <h2>قاعدة جديدة</h2>
+        <div class="form-grid">
+          <label class="form-row"><span>أقل عدد إخوة</span><input class="form-control" name="min_siblings" inputmode="numeric"></label>
+          <label class="form-row">
+            <span>النوع</span>
+            <select class="form-control" name="rule_type">
+              {% for value, label in rule_types %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row"><span>القيمة (للنسبة أو المبلغ)</span><input class="form-control" name="value" inputmode="decimal"></label>
+          <label class="form-row"><span>الأولوية</span><input class="form-control" name="priority" value="0" inputmode="numeric"></label>
+        </div>
+        <div class="form-actions">
+          <button class="gold-btn" type="submit" name="action" value="add_rule">إضافة القاعدة</button>
+        </div>
+      </form>
+    {% endif %}
+
+    {% if tab == "security" %}
+      <form class="panel" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="require_change">
+        <h2>سياسة الأمان</h2>
+        <label for="require_change">
+          <input id="require_change" name="require_change" type="checkbox" value="1" {% if require_change %}checked{% endif %}>
+          طلب تغيير الرمز عند أول دخول
+        </label>
+        <button class="line-btn" type="submit">حفظ السياسة</button>
+      </form>
+
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>الدور</th>
+              <th>الحالة</th>
+              <th>الاتصال</th>
+              <th>آخر دخول</th>
+              <th>آخر نشاط</th>
+              <th>فشل خلال 24 ساعة</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for account in staff %}
+              <tr>
+                <td><a href="{% url 'accounts:activity_user' account.pk %}">{{ account.get_full_name|default:account.email }}</a></td>
+                <td>{{ account.role_label }}</td>
+                <td>{% if account.is_active %}مفعّل{% else %}موقوف{% endif %}</td>
+                <td>{% if account.online_now %}متصل الآن{% else %}غير متصل{% endif %}</td>
+                <td>{% if account.last_login %}{{ account.last_login|school_date }}{% else %}—{% endif %}</td>
+                <td>{% if account.last_seen %}{{ account.last_seen|school_date }}{% else %}—{% endif %}</td>
+                <td>{{ account.failed_24h }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <form class="roster-tools" method="get">
+        <input type="hidden" name="tab" value="security">
+        <label for="user">المستخدم</label>
+        <select class="form-control" id="user" name="user">
+          <option value="">الكل</option>
+          {% for account in users %}
+            <option value="{{ account.pk }}" {% if params.user == account.pk|stringformat:"s" %}selected{% endif %}>{{ account.email }}</option>
+          {% endfor %}
+        </select>
+        <label for="role">الدور</label>
+        <select class="form-control" id="role" name="role">
+          <option value="">الكل</option>
+          {% for key, label in roles.items %}
+            <option value="{{ key }}" {% if params.role == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <label for="action">الإجراء</label>
+        <select class="form-control" id="action" name="action">
+          <option value="">الكل</option>
+          {% for key, label in actions.items %}
+            <option value="{{ key }}" {% if params.action == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <label for="date_from">من</label>
+        <input class="form-control" id="date_from" name="date_from" type="date" value="{{ params.date_from }}">
+        <label for="date_to">إلى</label>
+        <input class="form-control" id="date_to" name="date_to" type="date" value="{{ params.date_to }}">
+        <button class="gold-btn" type="submit">تصفية</button>
+        <a class="line-btn" href="?tab=security&user={{ params.user }}&role={{ params.role }}&action={{ params.action }}&date_from={{ params.date_from }}&date_to={{ params.date_to }}&export=csv">تصدير</a>
+      </form>
+
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead>
+            <tr>
+              <th>الوقت</th>
+              <th>المستخدم</th>
+              <th>الدور</th>
+              <th>الإجراء</th>
+              <th>التفاصيل</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in feed %}
+              <tr>
+                <td>{{ item.when|school_date }}</td>
+                <td>{{ item.user }}</td>
+                <td>{{ item.role }}</td>
+                <td>{{ item.action }}</td>
+                <td>{{ item.obj }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">لا توجد عمليات.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if pages > 1 %}
+        <p>
+          {% if page > 1 %}
+            <a href="?tab=security&user={{ params.user }}&role={{ params.role }}&action={{ params.action }}&date_from={{ params.date_from }}&date_to={{ params.date_to }}&page={{ page|add:"-1" }}">السابق</a>
+          {% endif %}
+          {{ page }} / {{ pages }}
+          {% if page < pages %}
+            <a href="?tab=security&user={{ params.user }}&role={{ params.role }}&action={{ params.action }}&date_from={{ params.date_from }}&date_to={{ params.date_to }}&page={{ page|add:"1" }}">التالي</a>
+          {% endif %}
+        </p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

@@ -7,7 +7,6 @@
 | `accounts:login` | تسجيل الدخول | عام |
 | `parents:login` | دخول ولي الأمر | عام |
 | `academics:monthly_sheet` | التقييم الشهري | admin، exams_coordinator |
-| `academics:profile` | بيانات المدرسة | admin |
 | `academics:report` | الصحف | admin |
 | `academics:report_collections` | كشف المقبوضات والخزينة | admin، finance |
 | `academics:report_coverage` | تغطية المعلمين | admin، exams_coordinator |
@@ -15,9 +14,7 @@
 | `academics:report_students` | تقرير الطلاب والقيد | admin، registrar |
 | `academics:report_withdrawals` | تقرير الانسحاب | admin، finance، registrar |
 | `academics:reports_center` | التقارير | admin، finance، registrar |
-| `academics:settings` | الإعدادات | admin |
 | `academics:years` | السنوات والصفوف | admin |
-| `accounts:activity` | نشاط الموظفين | admin |
 | `accounts:activity_disable` | إيقاف من شاشة النشاط | admin |
 | `accounts:activity_user` | نشاط موظف | admin |
 | `accounts:attendance` | الحضور | admin، registrar |
@@ -118,6 +115,7 @@
 | `parents:sheet_pdf` | PDF الصحيفة | guardian |
 | `parents:sheet_png` | صورة الصحيفة | guardian |
 | `parents:sheets` | الصحيفة الشهرية | guardian |
+| `settings:home` | الإعدادات العامة | admin |
 | `students:archive` | أرشفة | admin |
 | `students:create` | إضافة طالب | admin، registrar |
 | `students:delete` | حذف طالب | admin |
