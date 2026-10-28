@@ -9,13 +9,10 @@
 | `academics:monthly_sheet` | التقييم الشهري | admin، exams_coordinator |
 | `academics:profile` | بيانات المدرسة | admin |
 | `academics:report` | الصحف | admin |
-| `academics:report_aging` | أعمار المتأخرات | admin، finance |
-| `academics:report_attendance` | تقرير الحضور | admin، registrar |
-| `academics:report_collections` | تقرير التحصيل | admin، finance |
+| `academics:report_collections` | كشف المقبوضات والخزينة | admin، finance |
 | `academics:report_coverage` | تغطية المعلمين | admin، exams_coordinator |
-| `academics:report_expenses` | تقرير المصروفات | admin، finance |
-| `academics:report_payments` | سجل الدفعات | admin، finance |
-| `academics:report_students` | تقرير الطلاب | admin، registrar |
+| `academics:report_staff` | كشف الكادر والمعلمين | admin، registrar |
+| `academics:report_students` | تقرير الطلاب والقيد | admin، registrar |
 | `academics:report_withdrawals` | تقرير الانسحاب | admin، finance، registrar |
 | `academics:reports_center` | التقارير | admin، finance، registrar |
 | `academics:settings` | الإعدادات | admin |

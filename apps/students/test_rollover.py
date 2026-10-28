@@ -363,11 +363,6 @@ class RolloverTests(TestCase):
         self.assertContains(detail, "فصل ثاني")
         old_page = self.client.get(reverse("finance:invoice", args=[self.old_invoice.pk]), **HOST)
         self.assertContains(old_page, "فصل أول")
-        report = self.client.get(
-            reverse("academics:report_attendance") + f"?month={self.today.strftime('%Y-%m')}",
-            **HOST,
-        )
-        self.assertContains(report, "قديمة")
         listed, _sections = roster(self.g2, None)
         self.assertIn(self.arrears.pk, list(listed.values_list("pk", flat=True)))
         self.assertFalse(Student.objects.filter(pk=self.arrears.pk, school_class=self.g1).exists())

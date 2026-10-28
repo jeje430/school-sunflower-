@@ -1,0 +1,32 @@
+{% extends "reports/hub.html" %}
+
+{% block report %}
+  <form method="get" class="roster-tools report-filters">
+    <label>الصف
+      <select name="class">
+        <option value="">الكل</option>
+        {% for item in classes %}
+          <option value="{{ item.pk }}" {% if filter_class == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>الحالة
+      <select name="status">
+        <option value="">الكل</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}" {% if filter_status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>الجنسية
+      <select name="origin">
+        <option value="">الكل</option>
+        {% for value, label in origins %}
+          <option value="{{ value }}" {% if filter_origin == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="gold-btn" type="submit">تصفية</button>
+  </form>
+  {% include "reports/_table.html" %}
+{% endblock %}

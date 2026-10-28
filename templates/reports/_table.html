@@ -1,8 +1,14 @@
-<p>عدد الصفوف: {{ total_rows }}</p>
-<p>
-  <a href="?{{ kept }}{% if kept %}&amp;{% endif %}format=csv">تصدير</a>
-  <a href="?{{ kept }}{% if kept %}&amp;{% endif %}format=pdf">PDF</a>
-</p>
+<p class="report-count">عدد الصفوف: {{ total_rows }}</p>
+{% if export_pdf_label or export_csv_label %}
+  <p class="report-exports">
+    {% if export_pdf_label %}
+      <a class="gold-btn" href="?{{ kept }}{% if kept %}&amp;{% endif %}format=pdf">{{ export_pdf_label }}</a>
+    {% endif %}
+    {% if export_csv_label %}
+      <a class="gold-btn" href="?{{ kept }}{% if kept %}&amp;{% endif %}format=csv">{{ export_csv_label }}</a>
+    {% endif %}
+  </p>
+{% endif %}
 <div class="table-scroll">
   <table class="roster-table">
     <thead>

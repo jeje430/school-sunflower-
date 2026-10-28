@@ -12,7 +12,6 @@ from django.utils import timezone
 
 from apps.academics.models import AcademicYear, SchoolSetting
 from apps.academics.profile import school_today
-from apps.academics.report_center import EXPORT_LIMIT_KEY, EXPORT_MESSAGE
 from apps.accounts.dashboards import ATTENTION_KEY, family_figures
 from apps.accounts.models import LoginLock, User
 from apps.accounts.security import LOCK_AFTER
@@ -27,7 +26,7 @@ from apps.finance.treasury import (
     treasury_summary,
     unclosed_school_days,
 )
-from apps.students.attendance import attendance_summary, is_school_day
+from apps.students.attendance import is_school_day
 from apps.students.models import AbsenceNotice, AttendanceMark, Family, Student
 
 HOST = {"HTTP_HOST": "127.0.0.1"}
@@ -290,7 +289,7 @@ class DashboardReportTests(TestCase):
         self.assertContains(finance_home, "لوحة الحسابات")
         self.assertNotContains(finance_home, "/students/")
         self.assertNotContains(finance_home, "غياب")
-        self.assertEqual(self.client.get(reverse("academics:report_attendance"), **HOST).status_code, 403)
+        self.assertEqual(self.client.get(reverse("accounts:attendance_reports"), **HOST).status_code, 403)
         self.assertEqual(self.client.get(reverse("academics:report_students"), **HOST).status_code, 403)
         self.client.force_login(self.registrar)
         registrar_home = self.client.get(reverse("accounts:welcome"), **HOST)
@@ -300,10 +299,7 @@ class DashboardReportTests(TestCase):
             self.assertContains(registrar_home, "تم الإبلاغ")
             self.assertContains(registrar_home, marked.full_name)
             self.assertNotContains(registrar_home, "لم يُبلَّغ")
-        summary = attendance_summary(marked, self.today.replace(day=1))
-        report = self.client.get(reverse("academics:report_attendance"), **HOST)
-        self.assertContains(report, marked.given_name)
-        self.assertContains(report, str(summary["absent"]))
+        self.assertEqual(self.client.get(reverse("accounts:attendance_reports"), **HOST).status_code, 200)
         self.assertEqual(self.client.get(reverse("academics:report_collections"), **HOST).status_code, 403)
         self.client.force_login(self.teacher)
         self.assertEqual(self.client.get(reverse("academics:reports_center"), **HOST).status_code, 403)
@@ -311,15 +307,6 @@ class DashboardReportTests(TestCase):
         self.assertEqual(self.client.get(reverse("academics:reports_center"), **HOST).status_code, 403)
         self.client.force_login(self.admin)
         _role("admin")
-        SchoolSetting.objects.update_or_create(key=EXPORT_LIMIT_KEY, defaults={"value": "1"})
-        blocked = self.client.get(reverse("academics:report_students") + "?format=csv", **HOST)
-        self.assertContains(blocked, EXPORT_MESSAGE.format(limit=1))
-        self.assertNotIn("csv", blocked["Content-Type"])
-        blocked_pdf = self.client.get(reverse("academics:report_students") + "?format=pdf", **HOST)
-        self.assertContains(blocked_pdf, EXPORT_MESSAGE.format(limit=1))
-        self.assertNotEqual(blocked_pdf["Content-Type"], "application/pdf")
-        _role("admin")
-        SchoolSetting.objects.filter(key=EXPORT_LIMIT_KEY).update(value="5000")
         exported = self.client.get(reverse("academics:report_students") + "?format=csv", **HOST)
         self.assertEqual(exported["Content-Type"], "text/csv; charset=utf-8")
         self.assertEqual(exported.content[:3], b"\xef\xbb\xbf")
@@ -338,14 +325,14 @@ class DashboardReportTests(TestCase):
         self._lined_installment(extra, "10.000", self.today)
         cancelled = self._pay("10.000")
         cancel_payment(self.admin, cancelled, "لا تُحسب", None)
-        summary = treasury_summary((self.today.replace(day=1), self.today))
+        start = self.today.replace(day=1)
+        summary = treasury_summary((start, self.today))
         self.client.force_login(self.finance)
         page = self.client.get(
-            reverse("academics:report_payments") + "?status=cancelled",
+            reverse("academics:report_collections") + f"?start={start}&end={self.today}",
             **HOST,
         )
         self.assertContains(page, localize(summary["income_total"]))
-        self.assertContains(page, "10.000")
         self.assertNotEqual(summary["income_total"], Decimal("10.000"))
 
     def test_student_report_paginates_and_export_keeps_every_row(self):

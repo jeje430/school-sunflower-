@@ -78,7 +78,6 @@ ACTION_LABELS = {
     "close_day": "أقفل الصندوق",
     "reopen_day": "أعاد فتح يوم",
     "overdue_attention": "عدّل حد تنبيه المتأخرات",
-    "report_export_limit": "عدّل حد تصدير التقارير",
     "open_rollover": "فتح مسودة سنة",
     "copy_rollover": "نسخ إعدادات السنة",
     "save_promotion": "حفظ قرارات الترفيع",

@@ -1,0 +1,25 @@
+{% extends "reports/hub.html" %}
+
+{% block report %}
+  <div class="kpi-row report-kpis">
+    <article class="kpi-card">
+      <span>إجمالي المقبوضات في الفترة المحددة</span>
+      <strong>{{ total }}</strong>
+      <em>د.ل LYD</em>
+    </article>
+  </div>
+  <form method="get" class="roster-tools report-filters">
+    <label>من تاريخ <input type="date" name="start" value="{{ start|date:'Y-m-d' }}"></label>
+    <label>إلى تاريخ <input type="date" name="end" value="{{ end|date:'Y-m-d' }}"></label>
+    <label>طريقة الدفع
+      <select name="method">
+        <option value="">الكل</option>
+        {% for value, label in methods %}
+          <option value="{{ value }}" {% if filter_method == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="gold-btn" type="submit">عرض التقرير</button>
+  </form>
+  {% include "reports/_table.html" %}
+{% endblock %}

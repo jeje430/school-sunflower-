@@ -1,0 +1,19 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}مركز التقارير{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>مركز التقارير</h1>
+    </header>
+    <nav class="report-tabs" aria-label="أنواع التقارير">
+      {% for tab in tabs %}
+        <a class="{% if tab.active %}is-active{% endif %}" href="{% url tab.url_name %}">{{ tab.label }}</a>
+      {% endfor %}
+    </nav>
+    {% block report %}{% endblock %}
+  </section>
+{% endblock %}
