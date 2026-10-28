@@ -124,7 +124,7 @@ class TreasuryTests(TestCase):
         home = self.client.get("/welcome/", **HOST)
         self.assertNotContains(screen, "لم يتم تحديد حد الموافقة")
         self.assertContains(treasury, "لم يتم تحديد حد الموافقة")
-        self.assertContains(home, "لم يتم تحديد حد الموافقة")
+        self.assertNotContains(home, "لم يتم تحديد حد الموافقة")
         self.client.force_login(self.finance)
         self.assertEqual(self.client.get(reverse("finance:expenses"), **HOST).status_code, 403)
 

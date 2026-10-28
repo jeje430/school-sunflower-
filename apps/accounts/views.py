@@ -196,6 +196,7 @@ def welcome(request):
             {"active": "dashboard", **teacher_tasks(request.user), **_clock(now)},
         )
     from apps.accounts.dashboards import admin_context, finance_context, registrar_context, save_attention_amount
+    from apps.finance.billing import current_academic_year
     from apps.finance.treasury import TreasuryError, threshold_unset
 
     if role == User.Role.FINANCE:
@@ -244,6 +245,7 @@ def welcome(request):
     context = {
         "active": "dashboard",
         "now": now,
+        "academic_year": current_academic_year(),
         "threshold_unset": threshold_unset(),
         "attention_error": attention_error,
         **_clock(now),

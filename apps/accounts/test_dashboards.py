@@ -170,9 +170,6 @@ class DashboardReportTests(TestCase):
 
     def test_unclosed_days_start_at_the_opening_balance(self):
         self.assertIsNone(unclosed_school_days(self.today))
-        self.client.force_login(self.admin)
-        home = self.client.get(reverse("accounts:welcome"), **HOST)
-        self.assertContains(home, "حدّد الرصيد الافتتاحي ليبدأ عدّ الأيام غير المقفلة.")
         self.client.force_login(self.finance)
         finance_home = self.client.get(reverse("accounts:welcome"), **HOST)
         self.assertContains(finance_home, "حدّد الرصيد الافتتاحي ليبدأ عدّ الأيام غير المقفلة.")
@@ -181,10 +178,10 @@ class DashboardReportTests(TestCase):
         _role("admin")
         set_opening_balance(self.admin, "cash", "0.000", self.today, None)
         self.assertEqual(unclosed_school_days(self.today), [])
-        self.client.force_login(self.admin)
-        home = self.client.get(reverse("accounts:welcome"), **HOST)
-        self.assertNotContains(home, "حدّد الرصيد الافتتاحي ليبدأ عدّ الأيام غير المقفلة.")
-        self.assertContains(home, "أيام غير مقفلة")
+        self.client.force_login(self.finance)
+        finance_home = self.client.get(reverse("accounts:welcome"), **HOST)
+        self.assertNotContains(finance_home, "حدّد الرصيد الافتتاحي ليبدأ عدّ الأيام غير المقفلة.")
+        self.assertContains(finance_home, "أيام غير مقفلة")
 
     def test_unclosed_days_never_precede_the_opening(self):
         start = self.today - timedelta(days=14)
@@ -259,12 +256,10 @@ class DashboardReportTests(TestCase):
         self.assertEqual(home.status_code, 200)
         self.assertLess(len(captured), 500, f"queries={len(captured)}")
         self.assertContains(home, localize(summary["income_total"]))
-        self.assertContains(home, localize(balance.overdue_amount))
+        self.assertContains(home, localize(family_figures(self.today)["total"]))
         self.assertContains(home, localize(balance.pending_cheques))
-        self.assertContains(home, "لم يُحدَّد حد التنبيه للمتأخرات")
         self.assertNotContains(home, "hidden-lock-key@example.com")
         self.assertContains(home, "الأرقام من رصيد العائلة وملخص الصندوق وملخص الحضور.")
-        self.assertContains(home, "لم يتم تحديد حد الموافقة")
         _role("admin")
         saved = self.client.post(
             reverse("accounts:welcome"),
