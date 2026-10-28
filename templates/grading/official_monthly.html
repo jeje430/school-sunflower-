@@ -29,7 +29,7 @@
       <label class="form-row">
         <span>الشهر</span>
         <select class="form-control" name="month" onchange="this.form.submit()">
-          <option value="">أكتوبر / نوفمبر</option>
+          <option value="">اختر الشهر</option>
           {% for item in months %}
             <option value="{{ item.pk }}" {% if month and month.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
           {% endfor %}

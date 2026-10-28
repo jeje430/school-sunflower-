@@ -240,9 +240,10 @@ def class_roster(school_class, year):
 
 
 def official_month(year, month_id):
-    if not str(month_id or "").isdigit():
+    """شهر من السنة المختارة. لا يُقفل الاختيار على أكتوبر/نوفمبر."""
+    if year is None or not str(month_id or "").isdigit():
         return None
-    return GradingMonth.objects.filter(academic_year=year, pk=int(month_id), name__in=[name for name, *_rest in MONTHS]).first()
+    return GradingMonth.objects.filter(academic_year=year, pk=int(month_id)).first()
 
 
 def entry_choices(school_class, year):
@@ -483,7 +484,7 @@ def publish_class(user, school_class, year, month, request):
     if not user.has_role(User.Role.ADMIN, User.Role.EXAMS):
         raise OfficialError("اعتماد الصحيفة للمدير ومنسقة الامتحانات.")
     if month is None or month.academic_year_id != year.pk:
-        raise OfficialError("اختر أكتوبر أو نوفمبر.")
+        raise OfficialError("اختر شهراً من السنة الدراسية النشطة.")
     sections = list(ClassSection.objects.filter(year=year, school_class=school_class))
     if not sections:
         raise OfficialError("لا شعبة لهذا الصف.")

@@ -132,3 +132,27 @@ class OfficialSheetTests(TestCase):
         )
         self.assertContains(published, "بوابة ولي الأمر")
         self.assertTrue(ReportSnapshot.objects.filter(student=self.student, month=month, is_current=True).exists())
+
+    def test_grade_entry_year_switch_and_month_flexibility(self):
+        from apps.academics.models import AcademicYear, GradingTerm
+
+        old_year = AcademicYear.objects.create(
+            name="2024-2025", start_year=2024, start_date=date(2024, 9, 1), end_date=date(2025, 6, 30)
+        )
+        term = GradingTerm.objects.create(academic_year=self.year, name="الثاني", position=1)
+        GradingMonth.objects.create(
+            academic_year=self.year,
+            term=term,
+            name="مارس",
+            start_date=date(2027, 3, 1),
+            end_date=date(2027, 3, 31),
+        )
+        self.client.force_login(self.admin)
+        page = self.client.get(f"/grades/entry/?school_class={self.school_class.pk}", **HOST)
+        self.assertContains(page, "السنة الدراسية")
+        self.assertContains(page, "الشهر / الفترة")
+        self.assertContains(page, "مارس")
+        archived = self.client.get(f"/grades/entry/?year={old_year.pk}&school_class={self.school_class.pk}", **HOST)
+        self.assertContains(archived, "سنة مؤرشفة")
+        self.assertContains(archived, old_year.name)
+        self.assertFalse(GradingMonth.objects.filter(academic_year=old_year).exists())

@@ -3,9 +3,8 @@
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 
-from apps.academics.models import GradingMonth, SchoolClass
+from apps.academics.models import AcademicYear, GradingMonth, SchoolClass
 from apps.academics.official import (
-    MONTHS,
     RATING_WORDS,
     OfficialError,
     class_roster,
@@ -27,22 +26,48 @@ def _classes():
     return SchoolClass.objects.filter(is_active=True).order_by("sort_order", "id")
 
 
+def _years():
+    return AcademicYear.objects.order_by("-start_year", "-id")
+
+
+def _selected_year(raw):
+    """السنة المختارة، وإلا السنة الدراسية النشطة. الدرجات تبقى مربوطة بسنتها."""
+    if str(raw or "").isdigit():
+        row = AcademicYear.objects.filter(pk=int(raw)).first()
+        if row is not None:
+            return row
+    return current_academic_year()
+
+
 def _selected_class(year, raw):
     if year is None or not str(raw or "").isdigit():
         return None
     return SchoolClass.objects.filter(pk=int(raw), is_active=True).first()
 
 
+def _months(year):
+    if year is None:
+        return []
+    return list(GradingMonth.objects.filter(academic_year=year).order_by("start_date", "id"))
+
+
 def grade_entry(request):
-    year = current_academic_year()
+    current = current_academic_year()
+    year = _selected_year(request.POST.get("year") or request.GET.get("year"))
     school_class = _selected_class(year, request.POST.get("school_class") or request.GET.get("school_class"))
     error = ""
-    if school_class is not None and request.user.has_role(User.Role.ADMIN, User.Role.EXAMS):
+    if (
+        school_class is not None
+        and year is not None
+        and current is not None
+        and year.pk == current.pk
+        and request.user.has_role(User.Role.ADMIN, User.Role.EXAMS)
+    ):
         try:
             prepare_official(year, school_class)
         except OfficialError as exc:
             error = exc.message
-    months = [] if year is None else list(GradingMonth.objects.filter(academic_year=year, name__in=[name for name, *_rest in MONTHS]))
+    months = _months(year)
     month = official_month(year, request.POST.get("month") or request.GET.get("month"))
     choices = [] if school_class is None or year is None else entry_choices(school_class, year)
     selected = (request.POST.get("subject") or request.GET.get("subject") or "").strip()
@@ -67,7 +92,7 @@ def grade_entry(request):
                 error = exc.message
             else:
                 return redirect(
-                    f"{request.path}?school_class={school_class.pk}&month={month.pk}&subject={choice['key']}"
+                    f"{request.path}?year={year.pk}&school_class={school_class.pk}&month={month.pk}&subject={choice['key']}"
                 )
     lines = [] if choice is None or month is None else entry_lines(roster, month, choice)
     return render(
@@ -76,6 +101,8 @@ def grade_entry(request):
         {
             "active": "grade_entry",
             "year": year,
+            "current_year": current,
+            "years": _years(),
             "classes": _classes(),
             "school_class": school_class,
             "months": months,
@@ -99,7 +126,7 @@ def monthly_sheet(request):
             prepare_official(year, school_class)
         except OfficialError as exc:
             error = exc.message
-    months = [] if year is None else list(GradingMonth.objects.filter(academic_year=year, name__in=[name for name, *_rest in MONTHS]).order_by("start_date", "id"))
+    months = _months(year)
     month = official_month(year, request.POST.get("month") or request.GET.get("month"))
     roster = [] if school_class is None or year is None else class_roster(school_class, year)
     if request.method == "POST" and request.POST.get("action") == "publish":

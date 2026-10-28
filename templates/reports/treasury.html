@@ -9,6 +9,10 @@
     </article>
   </div>
   <form method="get" class="roster-tools report-filters">
+    <label class="roster-search">
+      <span>🔍 بحث</span>
+      <input type="search" name="q" value="{{ filter_q }}" placeholder="رقم الإيصال أو اسم الطالب أو اسم العائلة">
+    </label>
     <label>من تاريخ <input type="date" name="start" value="{{ start|date:'Y-m-d' }}"></label>
     <label>إلى تاريخ <input type="date" name="end" value="{{ end|date:'Y-m-d' }}"></label>
     <label>طريقة الدفع
@@ -19,7 +23,7 @@
         {% endfor %}
       </select>
     </label>
-    <button class="gold-btn" type="submit">عرض التقرير</button>
+    <button class="gold-btn" type="submit">بحث وتصفية</button>
   </form>
   {% include "reports/_table.html" %}
 {% endblock %}

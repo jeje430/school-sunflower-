@@ -347,3 +347,40 @@ class DashboardReportTests(TestCase):
         text = exported.content.decode("utf-8")
         self.assertIn("سجل00", text)
         self.assertIn("سجل25", text)
+
+    def test_report_center_search_covers_every_tab(self):
+        student = self._student("بحثية", "SEAT-777", national_id="1199000011")
+        self._lined_installment(student, "50.000", self.today)
+        payment = self._pay("50.000")
+        receipt_number = payment.receipt.number
+        self.teacher.first_name = "معلممميز"
+        self.teacher.last_name = "الفريد"
+        self.teacher.phone = "0915550101"
+        self.teacher.save()
+        self.client.force_login(self.admin)
+
+        by_seat = self.client.get(reverse("academics:report_students") + "?q=SEAT-777", **HOST)
+        self.assertContains(by_seat, "بحثية")
+        by_national = self.client.get(reverse("academics:report_students") + "?q=1199000011", **HOST)
+        self.assertContains(by_national, "بحثية")
+        by_parent_phone = self.client.get(reverse("academics:report_students") + "?q=0913222222", **HOST)
+        self.assertContains(by_parent_phone, "بحثية")
+        no_student = self.client.get(reverse("academics:report_students") + "?q=ZZZ-NOPE", **HOST)
+        self.assertNotContains(no_student, "بحثية")
+
+        period = f"start={self.today.replace(day=1)}&end={self.today}"
+        by_receipt = self.client.get(reverse("academics:report_collections") + f"?q={receipt_number}&{period}", **HOST)
+        self.assertContains(by_receipt, receipt_number)
+        by_family = self.client.get(reverse("academics:report_collections") + f"?q=التقرير&{period}", **HOST)
+        self.assertContains(by_family, receipt_number)
+        no_receipt = self.client.get(reverse("academics:report_collections") + f"?q=NO-RECEIPT&{period}", **HOST)
+        self.assertNotContains(no_receipt, receipt_number)
+
+        by_staff_name = self.client.get(reverse("academics:report_staff") + "?q=معلممميز", **HOST)
+        self.assertContains(by_staff_name, "معلممميز")
+        by_staff_phone = self.client.get(reverse("academics:report_staff") + "?q=0915550101", **HOST)
+        self.assertContains(by_staff_phone, "معلممميز")
+        by_staff_role = self.client.get(reverse("academics:report_staff") + "?q=موظف مالية", **HOST)
+        self.assertContains(by_staff_role, self.finance.username)
+        no_staff = self.client.get(reverse("academics:report_staff") + "?q=لا-يوجد-أحد", **HOST)
+        self.assertNotContains(no_staff, "معلممميز")

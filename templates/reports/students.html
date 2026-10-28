@@ -2,6 +2,10 @@
 
 {% block report %}
   <form method="get" class="roster-tools report-filters">
+    <label class="roster-search">
+      <span>🔍 بحث</span>
+      <input type="search" name="q" value="{{ filter_q }}" placeholder="اسم الطالب أو رقم الجلوس أو الهوية أو هاتف ولي الأمر">
+    </label>
     <label>الصف
       <select name="class">
         <option value="">الكل</option>
@@ -26,7 +30,7 @@
         {% endfor %}
       </select>
     </label>
-    <button class="gold-btn" type="submit">تصفية</button>
+    <button class="gold-btn" type="submit">بحث وتصفية</button>
   </form>
   {% include "reports/_table.html" %}
 {% endblock %}

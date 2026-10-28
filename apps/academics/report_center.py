@@ -94,11 +94,15 @@ def _period(request):
 
 def _kept(request):
     parts = []
-    for key in ("start", "end", "class", "section", "status", "origin", "method", "reason", "month"):
+    for key in ("q", "role", "start", "end", "class", "section", "status", "origin", "method", "reason", "month"):
         value = (request.GET.get(key) or "").strip()
         if value:
             parts.append(f"{key}={value}")
     return "&".join(parts)
+
+
+def _term(request):
+    return (request.GET.get("q") or "").strip()
 
 
 def _libyan():
@@ -118,6 +122,19 @@ def _students_table(request):
         rows = rows.filter(_libyan())
     elif origin == "foreign":
         rows = rows.exclude(_libyan())
+    term = _term(request)
+    if term:
+        rows = rows.filter(
+            Q(given_name__icontains=term)
+            | Q(father_name__icontains=term)
+            | Q(grandfather_name__icontains=term)
+            | Q(family_name__icontains=term)
+            | Q(seat_number__icontains=term)
+            | Q(national_id__icontains=term)
+            | Q(father_phone__icontains=term)
+            | Q(mother_phone__icontains=term)
+            | Q(second_phone__icontains=term)
+        )
     table = []
     for student in rows.order_by("school_class__name", "section__name", "given_name", "id"):
         table.append(
@@ -155,6 +172,7 @@ def students_report(request):
             "filter_class": (request.GET.get("class") or "").strip(),
             "filter_status": (request.GET.get("status") or "").strip(),
             "filter_origin": (request.GET.get("origin") or "").strip(),
+            "filter_q": _term(request),
             "export_pdf_label": "🖨 طباعة كشف رسمي PDF",
             "export_csv_label": "📊 تصدير Excel",
         },
@@ -170,6 +188,14 @@ def _treasury_table(request, start, end):
     method = (request.GET.get("method") or "").strip()
     if method in Payment.Method.values:
         rows = rows.filter(method=method)
+    term = _term(request)
+    if term:
+        rows = rows.filter(
+            Q(receipt__number__icontains=term)
+            | Q(family__father_name__icontains=term)
+            | Q(family__family_name__icontains=term)
+            | Q(family__children__given_name__icontains=term)
+        ).distinct()
     table = []
     for payment in rows.order_by("payment_date", "id"):
         receipt = getattr(payment, "receipt", None)
@@ -212,6 +238,7 @@ def collections_report(request):
             "total": summary["income_total"],
             "methods": Payment.Method.choices,
             "filter_method": method,
+            "filter_q": _term(request),
             "export_pdf_label": "🖨 طباعة كشف الخزينة PDF",
         },
     )
@@ -222,6 +249,19 @@ def _staff_table(request):
     accounts = User.objects.filter(role__in=STAFF_ROLES)
     if role in STAFF_ROLES:
         accounts = accounts.filter(role=role)
+    term = _term(request)
+    if term:
+        matched_roles = [value for value, label in STAFF_ROLE_CHOICES if term in label]
+        query = (
+            Q(first_name__icontains=term)
+            | Q(last_name__icontains=term)
+            | Q(username__icontains=term)
+            | Q(email__icontains=term)
+            | Q(phone__icontains=term)
+        )
+        if matched_roles:
+            query |= Q(role__in=matched_roles)
+        accounts = accounts.filter(query)
     accounts = list(accounts.order_by("role", "first_name", "username"))
     year = current_academic_year()
     assignments = TeacherAssignment.objects.filter(
@@ -266,6 +306,7 @@ def staff_report(request):
             "tabs": _tab_bar(request.user, "staff"),
             "roles": STAFF_ROLE_CHOICES,
             "filter_role": role,
+            "filter_q": _term(request),
             "export_csv_label": "📊 تصدير Excel",
         },
     )

@@ -7,44 +7,57 @@
     <header class="roster-head"><h1>رصد درجات المواد</h1></header>
     {% include "grading/_grade_tabs.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    <form method="get" class="roll-filters">
-      <label class="form-row">
+    {% if year and current_year and year.pk != current_year.pk %}
+      <p class="profile-note">📚 سنة مؤرشفة ({{ year.name }}): تُعرض الدرجات المحفوظة كما كانت، والرصد الجديد يكون على السنة الدراسية النشطة.</p>
+    {% endif %}
+    <form method="get" class="entry-filters">
+      <label>
+        <span>السنة الدراسية</span>
+        <select name="year" onchange="this.form.submit()">
+          {% for item in years %}
+            <option value="{{ item.pk }}" {% if year and year.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
         <span>الصف</span>
-        <select class="form-control" name="school_class" onchange="this.form.submit()">
+        <select name="school_class" onchange="this.form.submit()">
           <option value="">اختر الصف</option>
           {% for item in classes %}
             <option value="{{ item.pk }}" {% if school_class and school_class.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
           {% endfor %}
         </select>
       </label>
-      <label class="form-row">
-        <span>الشهر</span>
-        <select class="form-control" name="month" onchange="this.form.submit()">
-          <option value="">أكتوبر / نوفمبر</option>
-          {% for item in months %}
-            <option value="{{ item.pk }}" {% if month and month.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label class="form-row">
+      <label>
         <span>المادة</span>
-        <select class="form-control" name="subject" onchange="this.form.submit()">
+        <select name="subject" onchange="this.form.submit()">
           <option value="">اختر المادة</option>
           {% for item in choices %}
             <option value="{{ item.key }}" {% if choice and choice.key == item.key %}selected{% endif %}>{{ item.name }}</option>
           {% endfor %}
         </select>
       </label>
+      <label>
+        <span>الشهر / الفترة</span>
+        <select name="month" onchange="this.form.submit()">
+          <option value="">اختر الشهر</option>
+          {% for item in months %}
+            <option value="{{ item.pk }}" {% if month and month.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="gold-btn" type="submit">عرض رصد الدرجات</button>
     </form>
     {% if choice and month %}
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="action" value="save">
+        <input type="hidden" name="year" value="{{ year.pk }}">
         <input type="hidden" name="school_class" value="{{ school_class.pk }}">
         <input type="hidden" name="month" value="{{ month.pk }}">
         <input type="hidden" name="subject" value="{{ choice.key }}">
         <p class="profile-note">
-          {{ choice.name }}
+          {{ year.name }} — {{ school_class.name }} — {{ month.name }} — {{ choice.name }}
           {% if choice.maximum %}— الدرجة النهائية {{ choice.maximum }}{% endif %}
         </p>
         <div class="table-scroll">
