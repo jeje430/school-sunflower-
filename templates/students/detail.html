@@ -103,6 +103,23 @@
       </p>
     {% endif %}
 
+    {% if can_issue_code %}
+      <h2>دخول ولي الأمر</h2>
+      {% if student.family.parent_email %}
+        <p class="profile-note">البريد: {{ student.family.parent_email }}</p>
+        <form method="post" action="{% url 'accounts:guardians' %}">
+          {% csrf_token %}
+          <input type="hidden" name="family_id" value="{{ student.family_id }}">
+          <input type="hidden" name="full_name" value="{{ student.family.father_name }} {{ student.family.family_name }}">
+          <input type="hidden" name="relation" value="father">
+          <input type="hidden" name="email" value="{{ student.family.parent_email }}">
+          <button class="gold-btn" type="submit">توليد رمز الدخول</button>
+        </form>
+      {% else %}
+        <p class="profile-note">لا يوجد بريد ولي الأمر في بيانات العائلة.</p>
+      {% endif %}
+    {% endif %}
+
     <h2>سجل القيد</h2>
     <ul class="parent-list">
       {% for row in enrollments %}

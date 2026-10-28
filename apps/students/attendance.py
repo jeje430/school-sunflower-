@@ -128,17 +128,69 @@ def edit_problem(user, day, today=None, reason=""):
     return "تعديل هذا اليوم للمدير فقط."
 
 
-def roster(school_class, section):
+def roster(school_class, section, whole_class=False):
     from apps.academics.models import ClassSection
 
     sections = ClassSection.objects.filter(school_class=school_class).order_by("name", "id")
     students = Student.objects.filter(status=Student.Status.ACTIVE, school_class=school_class)
     if sections.exists():
-        if section is None:
+        if section is None and not whole_class:
             students = students.none()
-        else:
+        elif section is not None:
             students = students.filter(section=section)
     return students.select_related("school_class", "section").order_by("given_name", "id"), sections
+
+
+def absence_streaks(students, day):
+    """أيام الغياب المتتالية حتى اليوم. اليوم بلا علامة لا يقطع السلسلة السابقة."""
+    students = list(students)
+    if not students:
+        return {}
+    start = day - timedelta(days=45)
+    found = {}
+    marks = AttendanceMark.objects.filter(student__in=students, day__gte=start, day__lte=day).values_list(
+        "student_id", "day", "status"
+    )
+    for student_id, mark_day, status in marks:
+        found.setdefault(student_id, {})[mark_day] = status
+    names = set(school_day_names())
+    holidays = list(Holiday.objects.filter(start_date__lte=day, end_date__gte=start))
+
+    def school(cursor):
+        if DAY_ORDER[cursor.weekday()] not in names:
+            return False
+        return not any(item.start_date <= cursor <= item.end_date for item in holidays)
+
+    streaks = {}
+    for student in students:
+        marks_for = found.get(student.pk, {})
+        streak = 0
+        cursor = day
+        for _ in range(50):
+            if cursor < start:
+                break
+            if not school(cursor):
+                cursor -= timedelta(days=1)
+                continue
+            status = marks_for.get(cursor)
+            if status == AttendanceMark.Status.ABSENT:
+                streak += 1
+                cursor -= timedelta(days=1)
+                continue
+            if cursor == day and status is None:
+                cursor -= timedelta(days=1)
+                continue
+            break
+        streaks[student.pk] = streak
+    return streaks
+
+
+def sync_monthly_absence(student, day):
+    """عدد أيام الغياب في الشهر يُكتب على الصحيفة إن كانت موجودة."""
+    from apps.academics.models import MonthlyReport
+
+    count = attendance_summary(student, day)["absent"]
+    MonthlyReport.objects.filter(student=student, year=day.year, month=day.month).update(absence_days=count)
 
 
 def _payload(mark):
@@ -206,6 +258,7 @@ def save_register(user, day, students, posted, request, edit_reason=""):
             new_value=after,
             request=request,
         )
+        sync_monthly_absence(student, day)
         changed += 1
     return changed
 

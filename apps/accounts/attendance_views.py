@@ -14,6 +14,7 @@ from apps.accounts.models import User
 from apps.finance.receipts import _ensure_font, draw_rtl
 from apps.students.attendance import (
     DAY_LABELS,
+    DAY_ORDER,
     DAYS_KEY,
     DEFAULT_DAYS,
     THRESHOLD_KEY,
@@ -22,6 +23,7 @@ from apps.students.attendance import (
     absence_link,
     absence_template,
     absence_threshold,
+    absence_streaks,
     attendance_summary,
     edit_window_days,
     mark_notified,
@@ -70,13 +72,22 @@ def register(request):
     sections = []
     marks = {}
     if school_class is not None:
-        students, sections = roster(school_class, section)
+        asked_section = (request.POST.get("section") or request.GET.get("section") or "").strip()
+        students, sections = roster(school_class, section, whole_class=not asked_section)
         students = list(students)
         marks = {
             mark.student_id: mark
             for mark in AttendanceMark.objects.filter(student__in=students, day=day).select_related("reason")
         }
-        rows = [{"student": student, "mark": marks.get(student.pk)} for student in students]
+        streaks = absence_streaks(students, day)
+        rows = [
+            {
+                "student": student,
+                "mark": marks.get(student.pk),
+                "streak": streaks.get(student.pk, 0),
+            }
+            for student in students
+        ]
     else:
         rows = []
     if request.method == "POST" and request.POST.get("action") == "save":
@@ -108,6 +119,7 @@ def register(request):
             "rows": rows,
             "reasons": ExcuseReason.objects.all(),
             "statuses": AttendanceMark.Status.choices,
+            "day_label": DAY_LABELS[DAY_ORDER[day.weekday()]],
             "is_admin": request.user.role == User.Role.ADMIN,
         },
     )

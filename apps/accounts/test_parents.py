@@ -507,11 +507,15 @@ class ParentPortalTests(TestCase):
 
     def test_duplicate_guardian_email_is_rejected_and_staff_screen_stays_staff_only(self):
         self.client.force_login(self.admin)
+        _role("admin")
+        self.family.parent_email = "family.parent@example.com"
+        self.family.save(update_fields=["parent_email"])
         page = self.client.get(f"/fees/families/{self.family.pk}/", **HOST)
-        self.assertContains(page, "إنشاء حساب ولي الأمر")
+        self.assertContains(page, "توليد رمز الدخول")
+        self.assertContains(page, "family.parent@example.com")
         self.client.force_login(self.finance)
         hidden = self.client.get(f"/fees/families/{self.family.pk}/", **HOST)
-        self.assertNotContains(hidden, "إنشاء حساب ولي الأمر")
+        self.assertNotContains(hidden, "توليد رمز الدخول")
         self.client.force_login(self.admin)
         duplicate = self.client.post(
             "/guardians/",

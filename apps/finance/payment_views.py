@@ -11,7 +11,6 @@ from django.views.decorators.http import require_GET
 from apps.academics.audit import write_audit
 from apps.academics.models import SchoolSetting
 from apps.academics.profile import apply_digits, school_today
-from apps.accounts.forms import GuardianCreateForm
 from apps.accounts.models import User
 from apps.students.models import Family
 
@@ -323,6 +322,5 @@ def family_page(request, pk):
             "can_open_student": request.user.has_role(User.Role.ADMIN, User.Role.REGISTRAR),
             "can_add_guardian": can_add_guardian,
             "guardians": family.guardians.select_related("user") if can_add_guardian else [],
-            "guardian_form": GuardianCreateForm(initial={"family_id": family.pk}) if can_add_guardian else None,
         },
     )

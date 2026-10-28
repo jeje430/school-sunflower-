@@ -315,6 +315,7 @@ def student_detail(request, pk):
             "enrollments": student.enrollments.select_related("academic_year", "school_class", "section").order_by(
                 "academic_year__start_year", "id"
             ),
+            "can_issue_code": request.user.role == User.Role.ADMIN and student.family_id is not None,
             "can_reenroll": not enrolled_now and year is not None,
             "reenroll_year": year,
             "reenroll_years": AcademicYear.objects.all(),

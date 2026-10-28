@@ -8,7 +8,7 @@ from urllib.parse import unquote
 from django.db import connection
 from django.test import TestCase
 
-from apps.academics.models import AcademicYear, AuditLog, ClassSection, Holiday, SchoolClass, SchoolSetting
+from apps.academics.models import AcademicYear, AuditLog, ClassSection, Holiday, MonthlyReport, SchoolClass, SchoolSetting
 from apps.academics.profile import format_when
 from apps.accounts.models import GuardianProfile, User
 from apps.students.attendance import attendance_summary
@@ -245,6 +245,36 @@ class AttendanceTests(TestCase):
         own = self.client.get(f"/parents/attendance/{self.child.pk}/", **HOST)
         self.assertContains(own, format_when(TODAY))
         self.assertNotContains(own, "STAFF-NOTE-SECRET")
+
+    def test_repeat_absence_badge_and_the_month_sheet_reads_attendance(self):
+        _role("admin")
+        for offset in (3, 4, 5):
+            AttendanceMark.objects.create(
+                student=self.child,
+                day=TODAY - timedelta(days=offset),
+                status=AttendanceMark.Status.ABSENT,
+                note="",
+            )
+        MonthlyReport.objects.create(student=self.child, year=TODAY.year, month=TODAY.month, absence_days=0)
+        self.client.force_login(self.registrar)
+        page = self.client.get(
+            f"/attendance/?day={TODAY.isoformat()}&school_class={self.nursery.pk}",
+            **HOST,
+        )
+        self.assertContains(page, "غياب متكرر (3+ أيام)")
+        self.assertContains(page, "● حاضر")
+        self.assertContains(page, "حفظ حضور اليوم")
+        self.assertNotContains(page, "سبب العذر")
+        self.assertNotContains(page, "أيام الدراسة")
+        saved = self._save(self.registrar, TODAY, self.nursery, self.section, {f"status-{self.child.pk}": "absent"})
+        self.assertEqual(saved.status_code, 302)
+        _role("admin")
+        report = MonthlyReport.objects.get(student=self.child, year=TODAY.year, month=TODAY.month)
+        self.assertEqual(report.absence_days, 4)
+        self.client.force_login(self.admin)
+        sheet = self.client.get(f"/reports/?student={self.child.pk}&period={TODAY.strftime('%Y-%m')}", **HOST)
+        self.assertContains(sheet, "عدد أيام الغياب")
+        self.assertContains(sheet, ">4<")
 
     def test_finance_and_teachers_cannot_open_attendance_and_admin_saves_settings(self):
         self.client.force_login(self.finance)

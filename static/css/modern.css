@@ -1569,3 +1569,55 @@ html:has(.page-parent),
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+.roll-filters {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.roll-toggle {
+  height: 42px;
+  min-width: 7.5rem;
+  border-radius: 999px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 800;
+  padding: 0 0.9rem;
+}
+
+.roll-toggle.is-absent {
+  border-color: #fecdd3;
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.repeat-badge {
+  display: inline-flex;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+  font-weight: 800;
+}
+
+.roll-note.is-alert {
+  border-color: #d97706;
+  background: #fffbeb;
+}
+
+.absence-count {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 1.6rem;
+  color: #0f172a;
+}
+
+@media (min-width: 720px) {
+  .roll-filters {
+    grid-template-columns: minmax(12rem, 16rem) minmax(12rem, 18rem);
+  }
+}

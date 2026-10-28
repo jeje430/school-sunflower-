@@ -71,6 +71,7 @@ def monthly_report(request):
             student=student, year=period[0], month=period[1]
         ).first()
 
+    counted = _recorded_absence(student, period)
     error = ""
     if request.method == "POST":
         if student is None or period is None:
@@ -78,25 +79,21 @@ def monthly_report(request):
             rows = _lines_for(None)
         else:
             rows = _posted_rows(request)
-            absence = _absence(request.POST.get("absence_days", ""))
-            if absence is None:
-                error = "أيام الغياب رقم صحيح، أو اتركها فارغة."
+            report = _save_report(
+                student=student,
+                period=period,
+                rows=rows,
+                absence=counted,
+                notes=request.POST.get("notes", "").strip(),
+                publish=request.POST.get("action") == "publish",
+            )
+            if report.status == MonthlyReport.Status.PUBLISHED:
+                messages.success(request, "نُشرت الصحيفة. إشعار البريد لولي الأمر يُرسل لاحقًا.")
             else:
-                report = _save_report(
-                    student=student,
-                    period=period,
-                    rows=rows,
-                    absence=absence,
-                    notes=request.POST.get("notes", "").strip(),
-                    publish=request.POST.get("action") == "publish",
-                )
-                if report.status == MonthlyReport.Status.PUBLISHED:
-                    messages.success(request, "نُشرت الصحيفة. إشعار البريد لولي الأمر يُرسل لاحقًا.")
-                else:
-                    messages.success(request, "حُفظت الصحيفة كمسودة.")
-                return redirect(
-                    f"{request.path}?student={student.pk}&period={period[0]}-{period[1]:02d}"
-                )
+                messages.success(request, "حُفظت الصحيفة كمسودة.")
+            return redirect(
+                f"{request.path}?student={student.pk}&period={period[0]}-{period[1]:02d}"
+            )
     else:
         rows = _lines_for(report)
 
@@ -110,7 +107,7 @@ def monthly_report(request):
             "student_id": str(student.pk) if student else "",
             "period": f"{period[0]}-{period[1]:02d}" if period else "",
             "rows": rows,
-            "absence_days": report.absence_days if report else "",
+            "absence_days": counted if student is not None and period is not None else "",
             "notes": report.notes if report else "",
             "report": report,
             "error": error,
@@ -333,6 +330,16 @@ def _add_section(request, year, class_id):
     )
     messages.success(request, f"أُضيفت الشعبة {name}.")
     return ""
+
+
+def _recorded_absence(student, period):
+    if student is None or period is None:
+        return 0
+    from datetime import date
+
+    from apps.students.attendance import attendance_summary
+
+    return attendance_summary(student, date(period[0], period[1], 1))["absent"]
 
 
 def _absence(value):

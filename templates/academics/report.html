@@ -64,8 +64,9 @@
 
         <div class="sheet-notes">
           <label>
-            <span>أيام الغياب</span>
-            <input name="absence_days" value="{{ absence_days }}" inputmode="numeric">
+            <span>عدد أيام الغياب</span>
+            <strong class="absence-count">{% if absence_days != "" %}{{ absence_days }}{% else %}—{% endif %}</strong>
+            <p class="profile-note">من سجل الحضور لهذا الشهر، بلا إدخال يدوي.</p>
           </label>
           <label>
             <span>ملاحظات الإدارة</span>

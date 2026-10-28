@@ -101,17 +101,19 @@
             <p class="profile-note">لا يوجد ولي أمر لهذه العائلة.</p>
           {% endfor %}
         </div>
-        <form class="guardian-form" method="post" action="{% url 'accounts:guardians' %}">
-          {% csrf_token %}
-          {{ guardian_form.family_id }}
-          <label for="id_full_name">الاسم</label>
-          {{ guardian_form.full_name }}
-          <label for="id_relation">القرابة</label>
-          {{ guardian_form.relation }}
-          <label for="id_email">البريد</label>
-          {{ guardian_form.email }}
-          <button class="gold-btn" type="submit">إنشاء حساب ولي الأمر</button>
-        </form>
+        {% if family.parent_email %}
+          <p class="profile-note">بريد ولي الأمر: {{ family.parent_email }}</p>
+          <form class="guardian-form" method="post" action="{% url 'accounts:guardians' %}">
+            {% csrf_token %}
+            <input type="hidden" name="family_id" value="{{ family.pk }}">
+            <input type="hidden" name="full_name" value="{{ family.father_name }} {{ family.family_name }}">
+            <input type="hidden" name="relation" value="father">
+            <input type="hidden" name="email" value="{{ family.parent_email }}">
+            <button class="gold-btn" type="submit">توليد رمز الدخول</button>
+          </form>
+        {% else %}
+          <p class="profile-note">لا يوجد بريد ولي الأمر في بيانات العائلة.</p>
+        {% endif %}
       </section>
     {% endif %}
   </section>
