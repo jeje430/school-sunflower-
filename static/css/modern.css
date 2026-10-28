@@ -1698,6 +1698,48 @@ html:has(.page-parent),
   padding: 0 1rem;
 }
 
+.official-paper {
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #111111;
+  border-radius: 0;
+  padding: 1rem;
+  margin: 1rem auto;
+  max-width: 52rem;
+}
+
+.official-head {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 0.6rem;
+  text-align: center;
+  align-items: start;
+}
+
+.official-head p,
+.official-meta {
+  margin: 0.15rem 0;
+}
+
+.official-paper table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.35rem 0 0.9rem;
+}
+
+.official-paper th,
+.official-paper td {
+  border: 1px solid #111111;
+  padding: 0.35rem 0.4rem;
+  text-align: center;
+  background: #ffffff;
+}
+
+.official-paper h2 {
+  font-size: 1rem;
+  margin: 0.4rem 0;
+}
+
 .leave-letter {
   max-width: 40rem;
   margin: 1.5rem auto;

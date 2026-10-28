@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | `accounts:login` | تسجيل الدخول | عام |
 | `parents:login` | دخول ولي الأمر | عام |
+| `academics:monthly_sheet` | التقييم الشهري | admin، exams_coordinator |
 | `academics:profile` | بيانات المدرسة | admin |
 | `academics:report` | الصحف | admin |
 | `academics:report_aging` | أعمار المتأخرات | admin، finance |
@@ -72,6 +73,7 @@
 | `finance:treasury_pdf` | PDF الصندوق | admin، finance |
 | `finance:treasury_reopen` | إعادة فتح يوم | admin |
 | `finance:treasury_transfer` | تحويل خزينة | admin، finance |
+| `grades:grade_entry` | إدخال درجات الصحيفة | admin، exams_coordinator، registrar، teacher |
 | `grading:grading_assignment_confirm` | تأكيد توزيع | admin |
 | `grading:grading_assignment_confirm_all` | تأكيد كل التوزيعات | admin |
 | `grading:grading_assignment_copy` | نسخ التوزيعات | admin |

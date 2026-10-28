@@ -5,8 +5,8 @@
 {% block workspace_content %}
   <section class="home">
     <header class="roster-head"><h1>الصحيفة الشهرية</h1></header>
-    {% if user.role == "admin" %}
-      <p><a href="{% url 'grading:grading_sheet_template' %}">قالب الصحيفة</a></p>
+    {% if "admin" in user.role_names or "exams_coordinator" in user.role_names %}
+      <p><a href="{% url 'academics:monthly_sheet' %}">التقييم الشهري</a></p>
     {% endif %}
     {% if user.role == "admin" or user.role == "registrar" %}
       <p><a href="{% url 'grading:grading_sheet_pending' %}">لم يطّلعوا</a></p>

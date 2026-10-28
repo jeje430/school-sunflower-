@@ -1,0 +1,82 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}إدخال الدرجات{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head"><h1>إدخال الدرجات</h1></header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    <form method="get" class="roll-filters">
+      <label class="form-row">
+        <span>الصف</span>
+        <select class="form-control" name="school_class" onchange="this.form.submit()">
+          <option value="">اختر الصف</option>
+          {% for item in classes %}
+            <option value="{{ item.pk }}" {% if school_class and school_class.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="form-row">
+        <span>الشهر</span>
+        <select class="form-control" name="month" onchange="this.form.submit()">
+          <option value="">أكتوبر / نوفمبر</option>
+          {% for item in months %}
+            <option value="{{ item.pk }}" {% if month and month.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="form-row">
+        <span>المادة</span>
+        <select class="form-control" name="subject" onchange="this.form.submit()">
+          <option value="">اختر المادة</option>
+          {% for item in choices %}
+            <option value="{{ item.key }}" {% if choice and choice.key == item.key %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </form>
+    {% if choice and month %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save">
+        <input type="hidden" name="school_class" value="{{ school_class.pk }}">
+        <input type="hidden" name="month" value="{{ month.pk }}">
+        <input type="hidden" name="subject" value="{{ choice.key }}">
+        <p class="profile-note">
+          {{ choice.name }}
+          {% if choice.maximum %}— الدرجة النهائية {{ choice.maximum }}{% endif %}
+        </p>
+        <div class="table-scroll">
+          <table class="roster-table">
+            <thead>
+              <tr><th>الطالب</th><th>الدرجة</th><th>ملاحظة</th></tr>
+            </thead>
+            <tbody>
+              {% for line in lines %}
+                <tr>
+                  <td>{{ line.student.full_name }}</td>
+                  <td>
+                    {% if choice.kind == "rating" %}
+                      <select class="form-control" name="grade-{{ line.student.pk }}">
+                        <option value=""></option>
+                        {% for word in ratings %}
+                          <option value="{{ word }}" {% if line.grade == word %}selected{% endif %}>{{ word }}</option>
+                        {% endfor %}
+                      </select>
+                    {% else %}
+                      <input class="form-control" name="grade-{{ line.student.pk }}" value="{{ line.grade }}" inputmode="decimal" {% if choice.maximum %}max="{{ choice.maximum }}"{% endif %}>
+                    {% endif %}
+                  </td>
+                  <td><input class="form-control" name="note-{{ line.student.pk }}" value="{{ line.note }}" maxlength="200"></td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="3">لا طلاب نشطون في هذا الصف.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <button class="gold-btn" type="submit">حفظ الدرجات 💾</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

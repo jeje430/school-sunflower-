@@ -574,6 +574,7 @@ class Mark(models.Model):
     month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="marks")
     state = models.CharField("الحالة", max_length=20, choices=State.choices)
     value = models.DecimalField("الدرجة", max_digits=8, decimal_places=3, null=True, blank=True)
+    note = models.TextField("ملاحظة", blank=True, default="")
     rating_label = models.ForeignKey(
         "RatingLabel",
         null=True,
@@ -709,6 +710,7 @@ class EvaluationMark(models.Model):
     item = models.ForeignKey(EvaluationItem, on_delete=models.PROTECT, related_name="marks")
     month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="evaluation_marks")
     rating_label = models.ForeignKey(RatingLabel, null=True, blank=True, on_delete=models.PROTECT, related_name="evaluation_marks")
+    note = models.TextField("ملاحظة", blank=True, default="")
 
     class Meta:
         db_table = "evaluation_marks"

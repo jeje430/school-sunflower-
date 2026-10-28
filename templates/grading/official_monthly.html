@@ -1,0 +1,156 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}التقييم الشهري{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>التقييم الشهري</h1>
+      {% if school_class and month %}
+        <div class="form-actions">
+          <a class="line-btn" href="?school_class={{ school_class.pk }}&month={{ month.pk }}&export=pdf">🖨️ طباعة الصحائف المجمعة PDF</a>
+          <a class="line-btn" href="#notify">📲 إشعار أولياء الأمور عبر واتساب</a>
+        </div>
+      {% endif %}
+    </header>
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    {% if notice %}<p class="profile-note">{{ notice }}</p>{% endif %}
+    <form method="get" class="roll-filters">
+      <label class="form-row">
+        <span>الصف</span>
+        <select class="form-control" name="school_class" onchange="this.form.submit()">
+          <option value="">اختر الصف</option>
+          {% for item in classes %}
+            <option value="{{ item.pk }}" {% if school_class and school_class.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="form-row">
+        <span>الشهر</span>
+        <select class="form-control" name="month" onchange="this.form.submit()">
+          <option value="">أكتوبر / نوفمبر</option>
+          {% for item in months %}
+            <option value="{{ item.pk }}" {% if month and month.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </form>
+    {% if school_class and month %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="publish">
+        <input type="hidden" name="school_class" value="{{ school_class.pk }}">
+        <input type="hidden" name="month" value="{{ month.pk }}">
+        <button class="gold-btn" type="submit">🚀 اعتماد ونشر للبوابة</button>
+      </form>
+    {% endif %}
+    {% for paper in papers %}
+      <article class="official-paper">
+        <header class="official-head">
+          <div>
+            <strong>{{ paper.school_ar }}</strong>
+            <p>{{ paper.school_en }}</p>
+          </div>
+          <div>
+            <strong>{{ paper.title }}</strong>
+            <p>للسنة {{ paper.year_label }}</p>
+          </div>
+          <div>
+            <p>{{ paper.libya.0 }}</p>
+            <p>{{ paper.libya.1 }}</p>
+            <p>{{ paper.school_ar }}</p>
+          </div>
+        </header>
+        <p class="official-meta">الطالب/ة: {{ paper.student_name }} | الصف: {{ paper.class_name }}</p>
+        <h2>{{ paper.ministry_title }}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>المواد الدراسية</th><th>الدرجة النهائية</th>
+              {% for name in paper.months %}<th>{{ name }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in paper.ministry %}
+              <tr>
+                <td>{{ row.name }}</td><td>{{ row.final }}</td>
+                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+              </tr>
+            {% endfor %}
+            <tr>
+              <td>المجموع العام</td><td>{{ paper.ministry_total_final }}</td>
+              {% for cell in paper.ministry_totals %}<td>{{ cell }}</td>{% endfor %}
+            </tr>
+          </tbody>
+        </table>
+        <h2>{{ paper.international_title }}</h2>
+        <table dir="ltr">
+          <thead>
+            <tr>
+              <th>Subject</th><th>Final Grade</th>
+              {% for name in paper.english_months %}<th>{{ name }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in paper.international %}
+              <tr>
+                <td>{{ row.name }}</td><td>{{ row.final }}</td>
+                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <h2>{{ paper.behavior_title }}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              {% for name in paper.months %}<th>{{ name }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in paper.behavior %}
+              <tr>
+                <td>{{ row.name }}</td>
+                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <h2>{{ paper.sign_title }}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              {% for name in paper.signs %}<th>{{ name }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for name in paper.months %}
+              <tr>
+                <td>{{ name }}</td><td></td><td></td><td></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </article>
+    {% endfor %}
+    <section id="notify">
+      <h2>إشعار أولياء الأمور</h2>
+      {% if not month %}
+        <p>اختر الصف والشهر لإظهار روابط واتساب.</p>
+      {% else %}
+        <ul class="parent-list">
+          {% for row in links %}
+            <li>
+              {{ row.student.full_name }}
+              {% if row.link %}<a href="{{ row.link }}" target="_blank" rel="noopener">واتساب</a>{% else %}لا رقم واتساب{% endif %}
+            </li>
+          {% empty %}
+            <li>لا طلاب في هذا الصف.</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  </section>
+{% endblock %}

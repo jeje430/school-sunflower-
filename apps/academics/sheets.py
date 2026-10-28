@@ -368,8 +368,8 @@ def _issue(student, section, month, template, stats, user, approver_name, approv
 
 @transaction.atomic
 def publish_section(user, section, month, request):
-    if not user.has_role(User.Role.ADMIN, User.Role.REGISTRAR):
-        raise SheetError("نشر الصحيفة للمدير والتسجيل.")
+    if not user.has_role(User.Role.ADMIN, User.Role.REGISTRAR, User.Role.EXAMS):
+        raise SheetError("نشر الصحيفة للمدير والتسجيل ومنسقة الامتحانات.")
     template = load_template()
     if template is None:
         raise SheetError("قالب الصحيفة غير محفوظ.")

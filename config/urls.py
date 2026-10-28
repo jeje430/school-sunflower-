@@ -15,6 +15,7 @@ urlpatterns = [
     path("students/", include("apps.students.urls")),
     path("withdrawals/", include("apps.students.withdrawal_urls")),
     path("reports/", include("apps.academics.urls")),
+    path("grades/", include("apps.academics.grade_urls")),
     path("grading/", include("apps.academics.grading_urls")),
     path("fees/", include("apps.finance.urls")),
     path("parents/", include("apps.accounts.parent_urls")),

@@ -1,0 +1,134 @@
+"""شاشات إدخال ورقة التقييم الشهري ومعاينتها."""
+
+from django.http import HttpResponse
+from django.shortcuts import redirect, render
+
+from apps.academics.models import GradingMonth, SchoolClass
+from apps.academics.official import (
+    MONTHS,
+    RATING_WORDS,
+    OfficialError,
+    class_roster,
+    entry_choices,
+    entry_lines,
+    official_month,
+    paper_for,
+    prepare_official,
+    publish_class,
+    save_entry,
+    whatsapp_links,
+)
+from apps.academics.official_pdf import render_papers
+from apps.accounts.models import User
+from apps.finance.billing import current_academic_year
+
+
+def _classes():
+    return SchoolClass.objects.filter(is_active=True).order_by("sort_order", "id")
+
+
+def _selected_class(year, raw):
+    if year is None or not str(raw or "").isdigit():
+        return None
+    return SchoolClass.objects.filter(pk=int(raw), is_active=True).first()
+
+
+def grade_entry(request):
+    year = current_academic_year()
+    school_class = _selected_class(year, request.POST.get("school_class") or request.GET.get("school_class"))
+    error = ""
+    if school_class is not None and request.user.has_role(User.Role.ADMIN, User.Role.EXAMS):
+        try:
+            prepare_official(year, school_class)
+        except OfficialError as exc:
+            error = exc.message
+    months = [] if year is None else list(GradingMonth.objects.filter(academic_year=year, name__in=[name for name, *_rest in MONTHS]))
+    month = official_month(year, request.POST.get("month") or request.GET.get("month"))
+    choices = [] if school_class is None or year is None else entry_choices(school_class, year)
+    selected = (request.POST.get("subject") or request.GET.get("subject") or "").strip()
+    choice = next((row for row in choices if row["key"] == selected), None)
+    roster = [] if school_class is None or year is None else class_roster(school_class, year)
+    if request.method == "POST" and request.POST.get("action") == "save":
+        if choice is None or month is None:
+            error = error or "اختر الصف والشهر والمادة."
+        else:
+            posted = []
+            for enrollment in roster:
+                posted.append(
+                    (
+                        enrollment.student_id,
+                        request.POST.get(f"grade-{enrollment.student_id}") or "",
+                        request.POST.get(f"note-{enrollment.student_id}") or "",
+                    )
+                )
+            try:
+                save_entry(request.user, roster, month, choice, posted, request)
+            except OfficialError as exc:
+                error = exc.message
+            else:
+                return redirect(
+                    f"{request.path}?school_class={school_class.pk}&month={month.pk}&subject={choice['key']}"
+                )
+    lines = [] if choice is None or month is None else entry_lines(roster, month, choice)
+    return render(
+        request,
+        "grading/official_entry.html",
+        {
+            "active": "grade_entry",
+            "year": year,
+            "classes": _classes(),
+            "school_class": school_class,
+            "months": months,
+            "month": month,
+            "choices": choices,
+            "choice": choice,
+            "lines": lines,
+            "ratings": RATING_WORDS,
+            "error": error,
+        },
+    )
+
+
+def monthly_sheet(request):
+    year = current_academic_year()
+    school_class = _selected_class(year, request.POST.get("school_class") or request.GET.get("school_class"))
+    error = ""
+    notice = ""
+    if school_class is not None and year is not None:
+        try:
+            prepare_official(year, school_class)
+        except OfficialError as exc:
+            error = exc.message
+    months = [] if year is None else list(GradingMonth.objects.filter(academic_year=year, name__in=[name for name, *_rest in MONTHS]).order_by("start_date", "id"))
+    month = official_month(year, request.POST.get("month") or request.GET.get("month"))
+    roster = [] if school_class is None or year is None else class_roster(school_class, year)
+    if request.method == "POST" and request.POST.get("action") == "publish":
+        try:
+            publish_class(request.user, school_class, year, month, request)
+        except OfficialError as exc:
+            error = exc.message
+        else:
+            notice = "اعتُمدت الصحيفة وظهرت في بوابة ولي الأمر."
+    papers = [paper_for(row.student, school_class, year) for row in roster] if school_class is not None and year is not None else []
+    if request.GET.get("export") == "pdf" and papers:
+        payload = render_papers(papers)
+        response = HttpResponse(payload, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="monthly-{school_class.pk}.pdf"'
+        return response
+    links = whatsapp_links(roster, month) if month is not None and roster else []
+    return render(
+        request,
+        "grading/official_monthly.html",
+        {
+            "active": "monthly",
+            "year": year,
+            "classes": _classes(),
+            "school_class": school_class,
+            "months": months,
+            "month": month,
+            "papers": papers,
+            "links": links,
+            "error": error,
+            "notice": notice,
+        },
+    )
