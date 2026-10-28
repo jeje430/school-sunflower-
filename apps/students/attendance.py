@@ -185,6 +185,45 @@ def absence_streaks(students, day):
     return streaks
 
 
+def month_absence_register(students, year, month):
+    """غياب الشهر من العلامات المحفوظة: العدد والتواريخ والملاحظات."""
+    start, end = month_bounds(year, month)
+    marks = (
+        AttendanceMark.objects.filter(
+            student__in=students,
+            day__gte=start,
+            day__lte=end,
+            status=AttendanceMark.Status.ABSENT,
+        )
+        .select_related("reason")
+        .order_by("day", "id")
+    )
+    grouped = {}
+    for mark in marks:
+        bucket = grouped.setdefault(mark.student_id, {"dates": [], "notes": []})
+        bucket["dates"].append(mark.day)
+        note = (mark.note or "").strip()
+        if note and note not in bucket["notes"]:
+            bucket["notes"].append(note)
+        if mark.reason_id and mark.reason.name not in bucket["notes"]:
+            bucket["notes"].append(mark.reason.name)
+    rows = []
+    for student in students:
+        found = grouped.get(student.pk, {"dates": [], "notes": []})
+        count = len(found["dates"])
+        rows.append(
+            {
+                "student": student,
+                "count": count,
+                "dates": found["dates"],
+                "notes": " — ".join(found["notes"]),
+                "repeat": count >= 3,
+                "review_day": None if not found["dates"] else found["dates"][-1],
+            }
+        )
+    return rows
+
+
 def sync_monthly_absence(student, day):
     """عدد أيام الغياب في الشهر يُكتب على الصحيفة إن كانت موجودة."""
     from apps.academics.models import MonthlyReport

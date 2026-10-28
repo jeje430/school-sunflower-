@@ -1576,21 +1576,87 @@ html:has(.page-parent),
   margin-bottom: 1rem;
 }
 
-.roll-toggle {
-  height: 42px;
-  min-width: 7.5rem;
-  border-radius: 999px;
-  border: 1px solid #a7f3d0;
-  background: #ecfdf5;
-  color: #047857;
-  font-weight: 800;
-  padding: 0 0.9rem;
+.roll-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
 }
 
-.roll-toggle.is-absent {
-  border-color: #fecdd3;
-  background: #fff1f2;
-  color: #be123c;
+.roll-tabs a {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.roll-tabs a.is-on {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.roll-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.roll-radio {
+  position: relative;
+  display: inline-flex;
+}
+
+.roll-radio input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.roll-radio span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.5rem;
+  height: 42px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 800;
+}
+
+.roll-radio input:checked + span {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.roll-radio.is-absent input:checked + span {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+
+.roll-radio input:focus-visible + span {
+  outline: 2px solid #0f172a;
+  outline-offset: 2px;
+}
+
+.roll-note:disabled {
+  background: #f8fafc;
+  color: #94a3b8;
 }
 
 .repeat-badge {

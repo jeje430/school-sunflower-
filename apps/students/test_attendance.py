@@ -263,9 +263,32 @@ class AttendanceTests(TestCase):
         )
         self.assertContains(page, "غياب متكرر (3+ أيام)")
         self.assertContains(page, "● حاضر")
+        self.assertContains(page, "غائب")
         self.assertContains(page, "حفظ حضور اليوم")
+        self.assertContains(page, "رصد الحضور اليومي")
+        self.assertNotContains(page, "سبب التعديل")
         self.assertNotContains(page, "سبب العذر")
         self.assertNotContains(page, "أيام الدراسة")
+        month = self.client.get(
+            f"/attendance/?tab=month&school_class={self.nursery.pk}&month=2026-10",
+            **HOST,
+        )
+        self.assertContains(month, "كشف وسجل الغياب الشهري")
+        self.assertContains(month, "إجمالي أيام الغياب هذا الشهر")
+        self.assertContains(month, "يوسف")
+        self.assertContains(month, "⚠️ غياب متكرر")
+        self.assertContains(month, "تصدير كشف الغياب Excel")
+        book = self.client.get(
+            f"/attendance/?tab=month&school_class={self.nursery.pk}&month=2026-10&export=xlsx",
+            **HOST,
+        )
+        self.assertTrue(book.content.startswith(b"PK"))
+        self.assertIn("يوسف", book.content.decode("utf-8", "ignore"))
+        printed = self.client.get(
+            f"/attendance/?tab=month&school_class={self.nursery.pk}&month=2026-10&export=pdf",
+            **HOST,
+        )
+        self.assertTrue(printed.content.startswith(b"%PDF"))
         saved = self._save(self.registrar, TODAY, self.nursery, self.section, {f"status-{self.child.pk}": "absent"})
         self.assertEqual(saved.status_code, 302)
         _role("admin")

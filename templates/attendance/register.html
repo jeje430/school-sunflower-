@@ -1,4 +1,5 @@
 {% extends "app_frame.html" %}
+{% load school_format %}
 {% block frame_title %}الحضور{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
@@ -6,39 +7,52 @@
   <section class="panel">
     <header class="roster-head">
       <div>
-        <h1>حضور اليوم</h1>
-        <p class="family-phone">{{ day_label }} — الكل حاضر حتى يُعلَّم الغياب.</p>
+        <h1>{% if tab == "month" %}كشف وسجل الغياب الشهري{% else %}حضور اليوم{% endif %}</h1>
+        {% if tab != "month" %}<p class="family-phone">{{ day_label }} — الكل حاضر حتى يُعلَّم الغياب.</p>{% endif %}
       </div>
     </header>
-    <form class="roll-filters" method="get">
-      <label class="form-row">
-        <span>التاريخ</span>
-        <input class="form-control" type="date" name="day" value="{{ day|date:'Y-m-d' }}" onchange="this.form.submit()">
-      </label>
-      <label class="form-row">
-        <span>الصف</span>
-        <select class="form-control" name="school_class" onchange="this.form.submit()">
-          <option value="">اختر الصف</option>
-          {% for item in classes %}
-            <option value="{{ item.pk }}" {% if school_class and item.pk == school_class.pk %}selected{% endif %}>{{ item.name }}</option>
-          {% endfor %}
-        </select>
-      </label>
-    </form>
-    {% if school_class and students %}
-      <form method="post" id="roll-form">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="save">
-        <input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}">
-        <input type="hidden" name="school_class" value="{{ school_class.pk }}">
+    <nav class="roll-tabs" aria-label="شاشات الحضور">
+      <a class="{% if tab != 'month' %}is-on{% endif %}" href="{% url 'accounts:attendance' %}?day={{ day|date:'Y-m-d' }}{% if school_class %}&amp;school_class={{ school_class.pk }}{% endif %}">رصد الحضور اليومي</a>
+      <a class="{% if tab == 'month' %}is-on{% endif %}" href="{% url 'accounts:attendance' %}?tab=month{% if school_class %}&amp;school_class={{ school_class.pk }}{% endif %}{% if month %}&amp;month={{ month }}{% endif %}">كشف وسجل الغياب الشهري</a>
+    </nav>
+
+    {% if tab == "month" %}
+      <form class="roll-filters" method="get">
+        <input type="hidden" name="tab" value="month">
+        <label class="form-row">
+          <span>الصف</span>
+          <select class="form-control" name="school_class" onchange="this.form.submit()">
+            <option value="">اختر الصف</option>
+            {% for item in classes %}
+              <option value="{{ item.pk }}" {% if school_class and item.pk == school_class.pk %}selected{% endif %}>{{ item.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="form-row">
+          <span>الشهر</span>
+          <select class="form-control" name="month" onchange="this.form.submit()">
+            {% for value, label in month_choices %}
+              <option value="{{ value }}" {% if month == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </form>
+      {% if school_class %}
+        <div class="form-actions">
+          <a class="gold-btn" href="{% url 'accounts:attendance' %}?tab=month&amp;school_class={{ school_class.pk }}&amp;month={{ month }}&amp;export=xlsx">تصدير كشف الغياب Excel</a>
+          <a class="line-btn" href="{% url 'accounts:attendance' %}?tab=month&amp;school_class={{ school_class.pk }}&amp;month={{ month }}&amp;export=pdf">PDF</a>
+        </div>
+        <p class="family-phone">{{ month_label }}{% if school_class %} — {{ school_class.name }}{% endif %}</p>
         <div class="table-scroll">
-          <table class="roster-table roll-table">
+          <table class="roster-table">
             <thead>
               <tr>
                 <th>رقم</th>
                 <th>اسم الطالب</th>
-                <th>حالة الحضور</th>
-                <th>ملاحظات / السبب</th>
+                <th>إجمالي أيام الغياب هذا الشهر</th>
+                <th>تواريخ أيام الغياب</th>
+                <th>الملاحظات / الأعذار</th>
+                <th>إجراء</th>
               </tr>
             </thead>
             <tbody>
@@ -47,49 +61,124 @@
                   <td>{{ forloop.counter }}</td>
                   <td>
                     <strong>{{ row.student.full_name }}</strong>
-                    {% if row.streak >= 3 %}
-                      <div class="repeat-badge">⚠️ غياب متكرر (3+ أيام)</div>
-                    {% endif %}
+                    {% if row.repeat %}<div class="repeat-badge">⚠️ غياب متكرر</div>{% endif %}
                   </td>
+                  <td>{{ row.count }}</td>
                   <td>
-                    <input type="hidden" name="status-{{ row.student.pk }}" value="{% if row.mark and row.mark.status == 'absent' %}absent{% else %}present{% endif %}">
-                    <button class="roll-toggle {% if row.mark and row.mark.status == 'absent' %}is-absent{% endif %}" type="button">
-                      {% if row.mark and row.mark.status == 'absent' %}غائب{% else %}● حاضر{% endif %}
-                    </button>
+                    {% for item in row.dates %}{{ item|school_date }}{% if not forloop.last %}، {% endif %}{% empty %}—{% endfor %}
                   </td>
+                  <td>{% if row.notes %}{{ row.notes }}{% else %}—{% endif %}</td>
                   <td>
-                    <input class="form-control roll-note {% if row.streak >= 3 %}is-alert{% endif %}" name="note-{{ row.student.pk }}" value="{{ row.mark.note|default:'' }}" placeholder="{% if row.streak >= 3 %}سبب الغياب{% else %}ملاحظة{% endif %}">
+                    {% if row.review_day %}
+                      <a href="{% url 'accounts:attendance' %}?day={{ row.review_day|date:'Y-m-d' }}&amp;school_class={{ school_class.pk }}">مراجعة</a>
+                    {% else %}—{% endif %}
                   </td>
                 </tr>
+              {% empty %}
+                <tr><td class="empty-row" colspan="6">لا طلاب نشطون في هذا الصف.</td></tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
+      {% endif %}
+    {% else %}
+      <form class="roll-filters" method="get">
         <label class="form-row">
-          <span>سبب التعديل إن كان اليوم أقدم من المهلة</span>
-          <input class="form-control" name="edit_reason">
+          <span>التاريخ</span>
+          <input class="form-control" type="date" name="day" value="{{ day|date:'Y-m-d' }}" onchange="this.form.submit()">
         </label>
-        <div class="form-actions">
-          <button class="gold-btn" type="submit">حفظ حضور اليوم 💾</button>
-        </div>
+        <label class="form-row">
+          <span>الصف</span>
+          <select class="form-control" name="school_class" onchange="this.form.submit()">
+            <option value="">اختر الصف</option>
+            {% for item in classes %}
+              <option value="{{ item.pk }}" {% if school_class and item.pk == school_class.pk %}selected{% endif %}>{{ item.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
       </form>
-    {% elif school_class %}
-      <p>لا طلاب نشطون في هذا الصف.</p>
+      {% if school_class and students %}
+        <form method="post" id="roll-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save">
+          <input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}">
+          <input type="hidden" name="school_class" value="{{ school_class.pk }}">
+          <div class="table-scroll">
+            <table class="roster-table roll-table">
+              <thead>
+                <tr>
+                  <th>رقم</th>
+                  <th>اسم الطالب</th>
+                  <th>حالة الحضور</th>
+                  <th>ملاحظات / السبب</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in rows %}
+                  <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                      <strong>{{ row.student.full_name }}</strong>
+                      {% if row.streak >= 3 %}
+                        <div class="repeat-badge">⚠️ غياب متكرر (3+ أيام)</div>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div class="roll-pair">
+                        <label class="roll-radio">
+                          <input type="radio" name="status-{{ row.student.pk }}" value="present" {% if not row.mark or row.mark.status != 'absent' %}checked{% endif %}>
+                          <span>● حاضر</span>
+                        </label>
+                        <label class="roll-radio is-absent">
+                          <input type="radio" name="status-{{ row.student.pk }}" value="absent" {% if row.mark and row.mark.status == 'absent' %}checked{% endif %}>
+                          <span>غائب</span>
+                        </label>
+                      </div>
+                    </td>
+                    <td>
+                      <input class="form-control roll-note {% if row.streak >= 3 and row.mark and row.mark.status == 'absent' %}is-alert{% endif %}" name="note-{{ row.student.pk }}" value="{{ row.mark.note|default:'' }}" placeholder="{% if row.mark and row.mark.status == 'absent' %}سبب الغياب{% else %}ملاحظة{% endif %}" {% if not row.mark or row.mark.status != 'absent' %}disabled{% endif %}>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if needs_reason %}
+            <label class="form-row">
+              <span>سبب التعديل</span>
+              <input class="form-control" name="edit_reason">
+            </label>
+          {% endif %}
+          <div class="form-actions">
+            <button class="gold-btn" type="submit">حفظ حضور اليوم 💾</button>
+          </div>
+        </form>
+      {% elif school_class %}
+        <p>لا طلاب نشطون في هذا الصف.</p>
+      {% endif %}
     {% endif %}
   </section>
-  <script>
-    (function () {
-      var form = document.getElementById("roll-form");
-      if (!form) return;
-      form.addEventListener("click", function (event) {
-        var button = event.target.closest(".roll-toggle");
-        if (!button) return;
-        var hidden = button.parentElement.querySelector("input[type=hidden]");
-        var absent = hidden.value !== "absent";
-        hidden.value = absent ? "absent" : "present";
-        button.classList.toggle("is-absent", absent);
-        button.textContent = absent ? "غائب" : "● حاضر";
-      });
-    }());
-  </script>
+  {% if tab != "month" %}
+    <script>
+      (function () {
+        var form = document.getElementById("roll-form");
+        if (!form) return;
+        function apply(row) {
+          var chosen = row.querySelector("input[type=radio]:checked");
+          var note = row.querySelector(".roll-note");
+          if (!chosen || !note) return;
+          var absent = chosen.value === "absent";
+          note.disabled = !absent;
+          note.placeholder = absent ? "سبب الغياب" : "ملاحظة";
+        }
+        form.addEventListener("change", function (event) {
+          if (event.target.type !== "radio") return;
+          apply(event.target.closest("tr"));
+        });
+        form.addEventListener("submit", function () {
+          form.querySelectorAll("tbody tr").forEach(apply);
+        });
+      }());
+    </script>
+  {% endif %}
 {% endblock %}

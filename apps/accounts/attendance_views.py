@@ -27,6 +27,7 @@ from apps.students.attendance import (
     attendance_summary,
     edit_window_days,
     mark_notified,
+    month_absence_register,
     month_bounds,
     roster,
     save_register,
@@ -64,7 +65,26 @@ def _selected_day(request):
     return parsed or school_today()
 
 
+MONTH_NAMES = (
+    "",
+    "يناير",
+    "فبراير",
+    "مارس",
+    "أبريل",
+    "مايو",
+    "يونيو",
+    "يوليو",
+    "أغسطس",
+    "سبتمبر",
+    "أكتوبر",
+    "نوفمبر",
+    "ديسمبر",
+)
+
+
 def register(request):
+    if (request.GET.get("tab") or "") == "month" and request.method != "POST":
+        return _month_register(request)
     school_class = _selected_class(request)
     section = _selected_section(request, school_class)
     day = _selected_day(request)
@@ -120,9 +140,57 @@ def register(request):
             "reasons": ExcuseReason.objects.all(),
             "statuses": AttendanceMark.Status.choices,
             "day_label": DAY_LABELS[DAY_ORDER[day.weekday()]],
+            "needs_reason": (school_today() - day).days > edit_window_days(),
+            "tab": "day",
             "is_admin": request.user.role == User.Role.ADMIN,
         },
     )
+
+
+def _month_register(request):
+    school_class = _selected_class(request)
+    section = _selected_section(request, school_class)
+    year, month = _month(request.GET.get("month") or "")
+    students = []
+    rows = []
+    if school_class is not None:
+        asked_section = (request.GET.get("section") or "").strip()
+        students, _sections = roster(school_class, section, whole_class=not asked_section)
+        students = list(students)
+        rows = month_absence_register(students, year, month)
+    if school_class is not None and request.GET.get("export") == "xlsx":
+        return _absence_xlsx(rows, year, month)
+    if school_class is not None and request.GET.get("export") == "pdf":
+        return _absence_pdf(rows, year, month)
+    today = school_today()
+    return render(
+        request,
+        "attendance/register.html",
+        {
+            "active": "attendance",
+            "classes": _classes(),
+            "school_class": school_class,
+            "section": section,
+            "day": today,
+            "day_label": DAY_LABELS[DAY_ORDER[today.weekday()]],
+            "students": students,
+            "rows": rows,
+            "tab": "month",
+            "month": f"{year:04d}-{month:02d}",
+            "month_label": f"{MONTH_NAMES[month]} {year}",
+            "month_choices": _month_choices(today),
+            "needs_reason": False,
+            "is_admin": request.user.role == User.Role.ADMIN,
+        },
+    )
+
+
+def _month_choices(today):
+    choices = []
+    for year in (today.year, today.year - 1):
+        for number in range(1, 13):
+            choices.append((f"{year}-{number:02d}", f"{MONTH_NAMES[number]} {year}"))
+    return choices
 
 
 def absences(request):
@@ -343,6 +411,127 @@ def _csv(summaries, start):
             summary["late"],
             summary["excused"],
         ])
+    return response
+
+
+def _absence_lines(rows):
+    lines = []
+    for index, row in enumerate(rows, start=1):
+        dates = "، ".join(item.isoformat() for item in row["dates"]) or "—"
+        lines.append([
+            str(index),
+            row["student"].full_name,
+            str(row["count"]),
+            dates,
+            row["notes"] or "—",
+        ])
+    return lines
+
+
+def _absence_xlsx(rows, year, month):
+    import zipfile
+    from xml.sax.saxutils import escape
+
+    headers = ["رقم", "اسم الطالب", "إجمالي أيام الغياب", "تواريخ أيام الغياب", "الملاحظات"]
+    shared = []
+    lookup = {}
+
+    def ref(value):
+        text = "" if value is None else str(value)
+        if text not in lookup:
+            lookup[text] = len(shared)
+            shared.append(text)
+        return lookup[text]
+
+    sheet_rows = []
+    for r_index, row in enumerate([headers] + _absence_lines(rows), start=1):
+        cells = []
+        for c_index, value in enumerate(row):
+            column = chr(ord("A") + c_index)
+            cells.append(f'<c r="{column}{r_index}" t="s"><v>{ref(value)}</v></c>')
+        sheet_rows.append(f'<row r="{r_index}">{"".join(cells)}</row>')
+    sheet = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f"<sheetData>{''.join(sheet_rows)}</sheetData></worksheet>"
+    )
+    strings = "".join(f'<si><t xml:space="preserve">{escape(item)}</t></si>' for item in shared)
+    shared_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        f'count="{len(shared)}" uniqueCount="{len(shared)}">{strings}</sst>'
+    )
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/sharedStrings.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
+        "</Types>"
+    )
+    rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+        'Target="xl/workbook.xml"/>'
+        "</Relationships>"
+    )
+    workbook = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        f'<sheets><sheet name="{MONTH_NAMES[month]} {year}" sheetId="1" r:id="rId1"/></sheets></workbook>'
+    )
+    workbook_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+        'Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" '
+        'Target="sharedStrings.xml"/>'
+        "</Relationships>"
+    )
+    buffer = BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as book:
+        book.writestr("[Content_Types].xml", content_types)
+        book.writestr("_rels/.rels", rels)
+        book.writestr("xl/workbook.xml", workbook)
+        book.writestr("xl/_rels/workbook.xml.rels", workbook_rels)
+        book.writestr("xl/worksheets/sheet1.xml", sheet)
+        book.writestr("xl/sharedStrings.xml", shared_xml)
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = f'attachment; filename="absences-{year:04d}-{month:02d}.xlsx"'
+    return response
+
+
+def _absence_pdf(rows, year, month):
+    _ensure_font()
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    width, height = A4
+    y = height - 16 * mm
+    draw_rtl(pdf, f"كشف الغياب — {MONTH_NAMES[month]} {year}", width - 12 * mm, y, 14)
+    y -= 10 * mm
+    for line in _absence_lines(rows):
+        if y < 20 * mm:
+            pdf.showPage()
+            y = height - 16 * mm
+        draw_rtl(pdf, " — ".join(line), width - 12 * mm, y, 11)
+        y -= 8 * mm
+    pdf.save()
+    response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="absences-{year:04d}-{month:02d}.pdf"'
     return response
 
 
