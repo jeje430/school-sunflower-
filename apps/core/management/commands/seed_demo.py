@@ -27,7 +27,8 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS("امتلأت قاعدة التجربة."))
             self.stdout.write(
                 f"السنة {summary['year']}: عائلات {summary['families']}، طلاب {summary['students']}، "
-                f"دفعات {summary['payments']}، إيصالات {summary['receipts']}."
+                f"دفعات {summary['payments']}، إيصالات {summary['receipts']}، حضور {summary['attendance']}، "
+                f"درجات {summary['marks']}، إسناد {summary['assignments']}."
             )
             self.stdout.write(
                 f"متأخرة: عائلة {summary['overdue_name']} — {summary['overdue_amount']} د.ل."
@@ -35,9 +36,12 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"صك بانتظار التحصيل: عائلة {summary['cheque_name']} — {summary['pending']} د.ل."
             )
-            self.stdout.write(f"دخول المدير: {summary['admin']} / {summary['admin_password']}")
-            self.stdout.write(f"دخول الحسابات: {summary['finance']} / {summary['finance_password']}")
-            self.stdout.write("الرمزان يُعرضان هذه المرة فقط. الدخول بالبريد والرمز، ويبقى الرمز حتى يصدر المدير رمزًا جديدًا.")
+            self.stdout.write("")
+            self.stdout.write(self.style.SUCCESS("حسابات الدخول (بريد + رمز):"))
+            for label, email, code in summary["accounts"]:
+                self.stdout.write(f"  {label}: {email} / {code}")
+            self.stdout.write("")
+            self.stdout.write("الرموز تُعرض هذه المرة فقط. الدخول بالبريد والرمز، ويبقى الرمز حتى يصدر المدير رمزًا جديدًا.")
             return
         before = school_counts()
         ensure_demo_database()
