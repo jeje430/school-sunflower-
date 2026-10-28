@@ -13,7 +13,7 @@
       <h1>الطلاب</h1>
       <div class="roster-actions">
         <a class="gold-btn" href="{% url 'students:create' %}">+ إضافة طالب</a>
-        <a class="line-btn" href="?export=1{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if clearance %}&amp;clearance={{ clearance }}{% endif %}">تصدير Excel</a>
+        <a class="line-btn" href="?export=1{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if origin %}&amp;origin={{ origin }}{% endif %}">تصدير Excel</a>
       </div>
     </header>
 
@@ -52,11 +52,11 @@
         </select>
       </label>
       <label class="roster-filter">
-        <span>التخليص</span>
-        <select name="clearance" onchange="this.form.submit()">
+        <span>الجنسية</span>
+        <select name="origin" onchange="this.form.submit()">
           <option value="">الكل</option>
-          <option value="settled" {% if clearance == "settled" %}selected{% endif %}>مخلّص</option>
-          <option value="due" {% if clearance == "due" %}selected{% endif %}>غير مخلّص</option>
+          <option value="libyan" {% if origin == "libyan" %}selected{% endif %}>ليبي</option>
+          <option value="foreign" {% if origin == "foreign" %}selected{% endif %}>أجنبي</option>
         </select>
       </label>
     </form>
@@ -138,11 +138,11 @@
     {% if page.paginator.num_pages > 1 %}
       <nav class="roster-pager" aria-label="صفحات الطلاب">
         {% if page.has_previous %}
-          <a href="?page={{ page.previous_page_number }}&amp;per={{ per }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if clearance %}&amp;clearance={{ clearance }}{% endif %}">السابق</a>
+          <a href="?page={{ page.previous_page_number }}&amp;per={{ per }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if origin %}&amp;origin={{ origin }}{% endif %}">السابق</a>
         {% endif %}
         <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
         {% if page.has_next %}
-          <a href="?page={{ page.next_page_number }}&amp;per={{ per }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if clearance %}&amp;clearance={{ clearance }}{% endif %}">التالي</a>
+          <a href="?page={{ page.next_page_number }}&amp;per={{ per }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if origin %}&amp;origin={{ origin }}{% endif %}">التالي</a>
         {% endif %}
       </nav>
     {% endif %}

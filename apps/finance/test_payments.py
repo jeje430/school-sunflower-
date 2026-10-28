@@ -219,7 +219,7 @@ class PaymentTests(TestCase):
         before = self.client.get("/students/?status=all", **HOST)
         self.assertContains(before, "غير مخلّص")
         self._pay("10.000", installment_id=Installment.objects.get(invoice__academic_year=self.year).pk)
-        after = self.client.get("/students/?status=all&clearance=settled", **HOST)
+        after = self.client.get("/students/?status=all", **HOST)
         self.assertContains(after, "يوسف")
         balance = student_balance(student)
         self.assertEqual(balance.for_year(self.year.pk).remaining, Decimal("0.000"))

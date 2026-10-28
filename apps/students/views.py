@@ -81,8 +81,12 @@ def _search(students, query):
     return students.filter(pk__in=found)
 
 
+def _libyan_query():
+    return Q(nationality__icontains="ليبي") | Q(nationality__icontains="libyan") | Q(nationality__iexact="libya")
+
+
 def _filtered_students(request):
-    """بحث بالاسم أو رقم الجلوس أو هاتف الأب أو الأم، مع السنة والصف والحالة والتخليص."""
+    """بحث بالاسم أو رقم الجلوس أو هاتف الأب أو الأم، مع السنة والصف والحالة والجنسية."""
     students = Student.objects.select_related("school_class")
     grade = request.GET.get("grade", "").strip()
     if not grade.isdigit() or not SchoolClass.objects.filter(pk=grade).exists():
@@ -96,7 +100,7 @@ def _filtered_students(request):
     else:
         status = Student.Status.ACTIVE
         students = students.filter(status=status)
-    clearance = _choice(request.GET.get("clearance"), ("settled", "due"))
+    origin = _choice(request.GET.get("origin"), ("libyan", "foreign"))
     year = request.GET.get("year", "").strip()
     query = request.GET.get("q", "").strip()
     if grade:
@@ -117,14 +121,14 @@ def _filtered_students(request):
     if query:
         students = _search(students, query)
     owing = _owing(students)
-    if clearance == "settled":
-        students = students.exclude(pk__in=owing)
-    elif clearance == "due":
-        students = students.filter(pk__in=owing)
+    if origin == "libyan":
+        students = students.filter(_libyan_query())
+    elif origin == "foreign":
+        students = students.exclude(_libyan_query())
     filters = {
         "grade": grade,
         "status": status,
-        "clearance": clearance,
+        "origin": origin,
         "year": year,
         "query": query,
         "owing": owing,
