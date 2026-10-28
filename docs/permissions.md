@@ -43,8 +43,10 @@
 | `finance:expense_approve` | اعتماد مصروف | admin |
 | `finance:expense_cancel` | إلغاء مصروف | admin |
 | `finance:expense_categories` | تصنيفات المصروف | admin |
-| `finance:expense_file` | مرفق مصروف | admin، finance |
-| `finance:expenses` | المصروفات | admin، finance |
+| `finance:expense_file` | مرفق مصروف | admin |
+| `finance:expenses` | المصروفات وحساب المدرسة | admin |
+| `finance:expenses_csv` | كشف المصروفات Excel | admin |
+| `finance:expenses_pdf` | كشف المصروفات PDF | admin |
 | `finance:family` | صفحة العائلة | admin، finance |
 | `finance:fee_items` | أسعار ورسوم الصفوف | admin |
 | `finance:fee_types` | أنواع الرسوم | admin |

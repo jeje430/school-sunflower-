@@ -1,41 +1,66 @@
 {% extends "app_frame.html" %}
 {% load school_format %}
-{% block frame_title %}المصروفات{% endblock %}
+{% block frame_title %}المصروفات وحساب المدرسة{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="roster">
     <header class="roster-head">
-      <h1>المصروفات</h1>
+      <h1>المصروفات وحساب المدرسة</h1>
       <div class="roster-actions">
         <button class="gold-btn" type="button" id="open-expense">+ تسجيل مصروف جديد</button>
-        {% if can_approve %}<a class="line-btn" href="{% url 'finance:expense_categories' %}">التصنيفات</a>{% endif %}
+        <a class="line-btn" href="{% url 'finance:expenses_pdf' %}?year={% if year %}{{ year.pk }}{% endif %}&month={{ month }}">🖨️ طباعة كشف المصروفات PDF</a>
+        <a class="line-btn" href="{% url 'finance:expenses_csv' %}?year={% if year %}{{ year.pk }}{% endif %}&month={{ month }}">تصدير Excel</a>
+        <a class="line-btn" href="{% url 'finance:expense_categories' %}">التصنيفات</a>
       </div>
     </header>
-    {% include "finance/threshold_banner.html" %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     <div class="kpi-row">
       <article class="kpi-card">
-        <span>مصروفات الشهر</span>
-        <strong>{{ kpis.month_expense }}</strong>
+        <span>إجمالي المقبوضات</span>
+        <strong>{{ summary.income_total }}</strong>
         <em>د.ل</em>
       </article>
       <article class="kpi-card">
-        <span>مقبوضات الشهر</span>
-        <strong>{{ kpis.month_income }}</strong>
+        <span>إجمالي المصروفات</span>
+        <strong>{{ summary.expense_total }}</strong>
         <em>د.ل</em>
       </article>
       <article class="kpi-card">
-        <span>صافي الرصيد</span>
-        <strong>{{ kpis.month_net }}</strong>
+        <span>صافي الرصيد (السيولة)</span>
+        <strong>{{ summary.net }}</strong>
         <em>د.ل</em>
       </article>
     </div>
+    <form method="get" class="entry-filters">
+      <label>
+        <span>السنة الدراسية</span>
+        <select name="year" onchange="this.form.submit()">
+          <option value="">كل السنوات</option>
+          {% for item in years %}
+            <option value="{{ item.pk }}" {% if year and year.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        <span>الشهر</span>
+        <select name="month" onchange="this.form.submit()">
+          <option value="">كل الأشهر</option>
+          {% for item in months %}
+            <option value="{{ item.value }}" {% if month == item.value %}selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="gold-btn" type="submit">عرض</button>
+    </form>
+    <p class="profile-note">📚 السجل محفوظ لكل سنة دراسية على حِدة؛ اختر السنة لعرض أرشيف مصروفاتها كاملًا في أي وقت.</p>
     <dialog class="expense-modal" id="expense-modal"{% if error %} open{% endif %}>
       <form method="post" enctype="multipart/form-data" class="stack-form">
         {% csrf_token %}
         <h2>تسجيل مصروف جديد</h2>
         {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-        <label>التصنيف
+        <label>التاريخ <input class="form-control" type="date" name="expense_date" value="{{ today|date:'Y-m-d' }}" required></label>
+        <label>بند المصروف / التصنيف
           <select class="form-control" name="category" required>
             <option value="">اختر</option>
             {% for category in categories %}
@@ -43,16 +68,15 @@
             {% endfor %}
           </select>
         </label>
-        <label>المبلغ <input class="form-control" name="amount" inputmode="decimal" required></label>
+        <label>المبلغ بالدينار الليبي <input class="form-control" name="amount" inputmode="decimal" required></label>
         <label>البيان <input class="form-control" name="description" required></label>
-        <label>الطريقة
+        <label>الجهة / المستلم <input class="form-control" name="payee" required></label>
+        <label>طريقة الصرف
           <select class="form-control" name="method">
             {% for value, label in methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
           </select>
         </label>
-        <label>التاريخ <input class="form-control" type="date" name="expense_date" required></label>
-        <label>الجهة <input class="form-control" name="payee" required></label>
-        <label>رقم المرجع <input class="form-control" name="reference_number"></label>
+        <label>رقم المرجع (للتحويل أو الصك) <input class="form-control" name="reference_number"></label>
         <label>سبب تاريخ قديم <input class="form-control" name="backdate_reason"></label>
         <label>مرفق <input class="form-control" type="file" name="attachment" accept="image/png,image/jpeg,application/pdf"></label>
         <div class="form-actions">
@@ -63,36 +87,36 @@
     </dialog>
     <div class="table-scroll">
       <table class="roster-table">
-        <thead><tr><th>التاريخ</th><th>التصنيف</th><th>الجهة</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th></th></tr></thead>
+        <thead><tr><th>التاريخ</th><th>التصنيف</th><th>البيان / الجهة</th><th>طريقة الصرف</th><th>المبلغ</th><th>إجراء</th></tr></thead>
         <tbody>
           {% for row in rows %}
             <tr>
               <td>{{ row.expense_date|school_date }}</td>
               <td>{{ row.category.name }}</td>
-              <td>{{ row.payee }}</td>
-              <td>{{ row.amount }}</td>
+              <td>{{ row.description }}<br><small>{{ row.payee }}</small></td>
               <td>{{ row.get_method_display }}</td>
-              <td><span class="status-pill">{{ row.display_status }}</span></td>
+              <td>{{ row.amount }}</td>
               <td>
-                {% if row.attachment %}<a href="{% url 'finance:expense_file' row.pk %}">المرفق</a>{% endif %}
+                <span class="status-pill">{{ row.display_status }}</span>
+                {% if row.attachment %}<a class="pay-quiet" href="{% url 'finance:expense_file' row.pk %}">المرفق</a>{% endif %}
                 {% if can_approve and row.status == "pending_approval" %}
                   <form method="post" action="{% url 'finance:expense_approve' row.pk %}">{% csrf_token %}<button class="line-btn" type="submit">اعتماد</button></form>
                 {% endif %}
                 {% if can_approve and row.status != "cancelled" %}
                   <form method="post" action="{% url 'finance:expense_cancel' row.pk %}">{% csrf_token %}
-                    <input class="form-control" name="reason" placeholder="سبب الإلغاء">
+                    <input class="form-control" name="reason" placeholder="سبب الإلغاء" required>
                     <button class="line-btn" type="submit">إلغاء</button>
                   </form>
                 {% endif %}
-                {% if row.status == "cancelled" %}<span>ملغى</span>{% endif %}
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="7">لا توجد مصروفات.</td></tr>
+            <tr><td colspan="6">لا توجد مصروفات في هذه الفترة.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+    <p class="profile-note">🔒 سجل المصروفات غير قابل للتعديل أو الحذف حفظًا للأثر المالي؛ التصحيح يكون بإلغاء السطر مع ذكر السبب.</p>
   </section>
 {% endblock %}
 {% block extra_js %}

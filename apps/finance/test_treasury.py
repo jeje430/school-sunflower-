@@ -122,11 +122,11 @@ class TreasuryTests(TestCase):
         screen = self.client.get(reverse("finance:expenses"), **HOST)
         treasury = self.client.get(reverse("finance:treasury"), **HOST)
         home = self.client.get("/welcome/", **HOST)
-        self.assertContains(screen, "لم يتم تحديد حد الموافقة")
+        self.assertNotContains(screen, "لم يتم تحديد حد الموافقة")
         self.assertContains(treasury, "لم يتم تحديد حد الموافقة")
         self.assertContains(home, "لم يتم تحديد حد الموافقة")
         self.client.force_login(self.finance)
-        self.assertNotContains(self.client.get(reverse("finance:expenses"), **HOST), "لم يتم تحديد حد الموافقة")
+        self.assertEqual(self.client.get(reverse("finance:expenses"), **HOST).status_code, 403)
 
     def test_cancel_keeps_the_row_out_of_the_total(self):
         expense = self._expense("12.000")
@@ -287,9 +287,7 @@ class TreasuryTests(TestCase):
         self.assertTrue(body.startswith((b"\x89PNG", b"\xff\xd8\xff")))
         guessed = self.client.get(f"/media/expenses/{saved.attachment}", **HOST)
         self.assertEqual(guessed.status_code, 404)
-        self.client.force_login(self.finance)
-        self.assertEqual(self.client.get(reverse("finance:expense_file", args=[saved.pk]), **HOST).status_code, 200)
-        for user in (self.guardian, self.registrar, self.teacher):
+        for user in (self.finance, self.guardian, self.registrar, self.teacher):
             self.client.force_login(user)
             self.assertEqual(
                 self.client.get(reverse("finance:expense_file", args=[saved.pk]), **HOST).status_code,
@@ -343,3 +341,41 @@ class TreasuryTests(TestCase):
         self.assertEqual(summary["expenses_by_category"][0]["name"], "إيجار")
         with self.assertRaises(ValidationError):
             self.category.delete()
+
+    def test_unified_dashboard_cards_filter_and_exports(self):
+        self._pay("100.000")
+        self._expense("30.000")
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("finance:expenses"), **HOST)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "المصروفات وحساب المدرسة")
+        self.assertContains(page, "إجمالي المقبوضات")
+        self.assertContains(page, "إجمالي المصروفات")
+        self.assertContains(page, "صافي الرصيد")
+        self.assertContains(page, "100,000")
+        self.assertContains(page, "30,000")
+        self.assertNotContains(page, "لم يتم تحديد حد الموافقة")
+        self.assertContains(page, self.today.strftime("%Y-%m"))
+        filtered = self.client.get(
+            reverse("finance:expenses") + f"?month={self.today.strftime('%Y-%m')}",
+            **HOST,
+        )
+        self.assertContains(filtered, "30,000")
+        empty = self.client.get(reverse("finance:expenses") + "?month=2019-01", **HOST)
+        self.assertNotContains(empty, "30,000")
+        _role("admin")
+        current = AcademicYear.objects.create(
+            name=f"{self.today.year}-{self.today.year + 1}",
+            start_year=self.today.year,
+        )
+        by_year = self.client.get(reverse("finance:expenses") + f"?year={current.pk}", **HOST)
+        self.assertContains(by_year, "30,000")
+        csv_file = self.client.get(reverse("finance:expenses_csv"), **HOST)
+        self.assertEqual(csv_file.content[:3], b"\xef\xbb\xbf")
+        self.assertIn("إيجار".encode(), csv_file.content)
+        pdf = self.client.get(reverse("finance:expenses_pdf"), **HOST)
+        self.assertTrue(pdf.content.startswith(b"%PDF"))
+        self.client.force_login(self.finance)
+        self.assertEqual(self.client.get(reverse("finance:expenses"), **HOST).status_code, 403)
+        self.assertEqual(self.client.get(reverse("finance:expenses_csv"), **HOST).status_code, 403)
+        self.assertEqual(self.client.get(reverse("finance:expenses_pdf"), **HOST).status_code, 403)

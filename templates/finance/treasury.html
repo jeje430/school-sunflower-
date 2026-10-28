@@ -26,23 +26,11 @@
       <article class="home-stat"><span>المصرف</span><strong>{{ summary.bank_balance }}</strong></article>
       <article class="home-stat"><span>النتيجة</span><strong>{{ summary.net }}</strong></article>
     </div>
-    <p>الدخل: نقدًا {{ summary.income.cash }} — تحويل {{ summary.income.bank_transfer }} — صكوك محصّلة {{ summary.income.cheque }}</p>
-    <p>قيد التحصيل {{ summary.pending_cheques }} — مرتجعة {{ summary.bounced_cheques }} — المصروف {{ summary.expense_total }}</p>
     <ul>
       {% for row in summary.expenses_by_category %}
         <li>{{ row.name }}: {{ row.total }}</li>
       {% endfor %}
     </ul>
-    <h2>إقفال الصندوق</h2>
-    <p>المتوقع ليوم {{ close_on|school_date }}: {{ expected }}</p>
-    <form method="post" action="{% url 'finance:treasury_close' %}" class="stack-form">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="close">
-      <label>اليوم <input class="form-control" type="date" name="day" value="{{ close_on|date:'Y-m-d' }}" required></label>
-      <label>المعدود <input class="form-control" name="counted" inputmode="decimal" required></label>
-      <label>ملاحظة الفرق <input class="form-control" name="note"></label>
-      <button class="gold-btn" type="submit">إقفال اليوم</button>
-    </form>
     <h2>تحويل بين الحسابين</h2>
     <form method="post" action="{% url 'finance:treasury_transfer' %}" class="stack-form">
       {% csrf_token %}
@@ -85,14 +73,6 @@
         <label>السبب <input class="form-control" name="reason" required></label>
         <button class="line-btn" type="submit">تسجيل التسوية</button>
       </form>
-      <h2>إعادة فتح يوم</h2>
-      <form method="post" action="{% url 'finance:treasury_reopen' %}" class="stack-form">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="reopen">
-        <label>اليوم <input class="form-control" type="date" name="day" required></label>
-        <label>السبب <input class="form-control" name="reason" required></label>
-        <button class="line-btn" type="submit">إعادة الفتح</button>
-      </form>
     {% endif %}
     <h2>الأرصدة الافتتاحية</h2>
     <ul>{% for row in openings %}<li>{{ row.get_account_display }}: {{ row.amount }} من {{ row.as_of|school_date }}</li>{% empty %}<li>لم يُسجَّل افتتاحي.</li>{% endfor %}</ul>
@@ -100,7 +80,5 @@
     <ul>{% for row in adjustments %}<li>{{ row.adjustment_date|school_date }} {{ row.get_account_display }} {{ row.amount }} — {{ row.reason }}</li>{% empty %}<li>لا تسويات.</li>{% endfor %}</ul>
     <h2>التحويلات</h2>
     <ul>{% for row in transfers %}<li>{{ row.transfer_date|school_date }} {{ row.get_direction_display }} {{ row.amount }}</li>{% empty %}<li>لا تحويلات.</li>{% endfor %}</ul>
-    <h2>الإقفالات</h2>
-    <ul>{% for row in closings %}<li>{{ row.day|school_date }} المتوقع {{ row.expected_cash }} المعدود {{ row.counted_cash }} الفرق {{ row.difference }} {% if row.note %}— {{ row.note }}{% endif %}</li>{% empty %}<li>لا إقفالات.</li>{% endfor %}</ul>
   </section>
 {% endblock %}

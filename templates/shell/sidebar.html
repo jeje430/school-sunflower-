@@ -25,8 +25,9 @@
   {% endif %}
   {% if "admin" in user.role_names or "finance" in user.role_names %}
     <a class="{% if active == 'fees' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:invoices' %}">الرسوم</a>
-    <a class="{% if active == 'expenses' %}is-active{% endif %}" href="{% url 'finance:expenses' %}">المصروفات</a>
-    <a class="{% if active == 'treasury' %}is-active{% endif %}" href="{% url 'finance:treasury' %}">الصندوق</a>
+  {% endif %}
+  {% if user.role == "admin" %}
+    <a class="{% if active == 'expenses' %}is-active{% endif %}" href="{% url 'finance:expenses' %}">المصروفات وحساب المدرسة 💼</a>
   {% endif %}
   {% if user.role == "admin" %}
     <a class="{% if active == 'staff' %}is-active{% endif %}" href="{% url 'accounts:users' %}">المستخدمون</a>
