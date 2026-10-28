@@ -11,7 +11,7 @@
       <h1>{{ student.full_name }}</h1>
       <div class="roster-actions">
         {% if can_edit %}
-          <a class="gold-btn" href="{% url 'students:update' student.pk %}">تعديل</a>
+          <a class="gold-btn" href="{% url 'students:update' student.pk %}">تعديل البيانات</a>
         {% endif %}
         {% if can_archive %}
           {% if student.status == "archived" %}

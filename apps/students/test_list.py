@@ -9,7 +9,7 @@ from django.test import TestCase
 from apps.academics.models import AcademicYear, AuditLog, SchoolClass
 from apps.accounts.models import User
 from apps.students.forms import StudentForm
-from apps.students.models import Student
+from apps.students.models import Family, Student
 
 HOST = {"HTTP_HOST": "127.0.0.1"}
 
@@ -125,6 +125,41 @@ class StudentListTests(TestCase):
         page = self.client.get(f"/students/{self.student.pk}/edit/", **HOST)
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "الرقم الوطني")
+
+    def test_list_keeps_pay_and_view_and_detail_holds_the_rest(self):
+        family = Family.objects.create(
+            father_name="محمد",
+            grandfather_name="علي",
+            family_name="حسن",
+            mother_name="عائشة",
+            father_phone="0912000001",
+            address="طرابلس",
+        )
+        self.student.family = family
+        self.student.save(update_fields=["family"])
+        self.client.force_login(self.admin)
+        page = self.client.get("/students/", **HOST)
+        self.assertContains(page, "دفع مبلغ")
+        self.assertContains(page, ">عرض</a>")
+        self.assertNotContains(page, "عرض التفاصيل")
+        self.assertNotContains(page, "تسجيل دفعة")
+        self.assertNotContains(page, f"/students/{self.student.pk}/edit/")
+        self.assertNotContains(page, f"/students/{self.student.pk}/archive/")
+        self.assertNotContains(page, f"/students/{self.student.pk}/delete/")
+        detail = self.client.get(f"/students/{self.student.pk}/", **HOST)
+        self.assertContains(detail, "تعديل البيانات")
+        self.assertContains(detail, "أرشفة")
+        self.assertContains(detail, "حذف")
+        self.assertContains(detail, "رجوع")
+        self.client.force_login(self.registrar)
+        roster = self.client.get("/students/", **HOST)
+        self.assertContains(roster, ">عرض</a>")
+        self.assertNotContains(roster, "دفع مبلغ")
+        registrar = self.client.get(f"/students/{self.student.pk}/", **HOST)
+        self.assertContains(registrar, "تعديل البيانات")
+        self.assertContains(registrar, "رجوع")
+        self.assertNotContains(registrar, f"/students/{self.student.pk}/archive/")
+        self.assertNotContains(registrar, f"/students/{self.student.pk}/delete/")
 
     def test_empty_school_has_an_arabic_empty_state(self):
         Student.objects.all().delete()

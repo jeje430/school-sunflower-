@@ -101,22 +101,13 @@
               <td>{{ student.get_status_display }}</td>
               <td>
                 <div class="row-actions">
-                  <a href="{% url 'students:detail' student.pk %}">عرض التفاصيل</a>
-                  <a href="{% url 'students:update' student.pk %}">تعديل</a>
                   {% if can_record_payment and student.family_id %}
                     <a class="pay-link" href="{% url 'finance:payment_create' %}?family={{ student.family_id }}&amp;student={{ student.pk }}">
                       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h9l3 3v15H6V3Z"/><path d="M15 3v3h3M8 11h8M8 15h5"/></svg>
-                      تسجيل دفعة
+                      دفع مبلغ
                     </a>
                   {% endif %}
-                  {% if can_archive %}
-                    {% if student.status == "archived" %}
-                      <a href="{% url 'students:restore' student.pk %}">استعادة</a>
-                    {% else %}
-                      <a href="{% url 'students:archive' student.pk %}">أرشفة</a>
-                    {% endif %}
-                    <a href="{% url 'students:delete' student.pk %}">حذف</a>
-                  {% endif %}
+                  <a class="pay-quiet" href="{% url 'students:detail' student.pk %}">عرض</a>
                 </div>
               </td>
             </tr>
