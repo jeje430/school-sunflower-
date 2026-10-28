@@ -9,7 +9,7 @@ from django.test import TestCase
 from apps.academics.models import AcademicYear, AuditLog, SchoolClass
 from apps.accounts.models import User
 from apps.students.forms import StudentForm
-from apps.students.models import Family, Student
+from apps.students.models import Enrollment, Family, Student
 
 HOST = {"HTTP_HOST": "127.0.0.1"}
 
@@ -148,9 +148,12 @@ class StudentListTests(TestCase):
         self.assertNotContains(page, f"/students/{self.student.pk}/delete/")
         detail = self.client.get(f"/students/{self.student.pk}/", **HOST)
         self.assertContains(detail, "تعديل البيانات")
-        self.assertContains(detail, "أرشفة")
-        self.assertContains(detail, "حذف")
+        self.assertContains(detail, "أرشفة الطالب")
+        self.assertContains(detail, "المطلوب")
+        self.assertContains(detail, "خالص بالكامل")
         self.assertContains(detail, "رجوع")
+        self.assertNotContains(detail, "بند اختياري")
+        self.assertNotContains(detail, f"/students/{self.student.pk}/delete/")
         self.client.force_login(self.registrar)
         roster = self.client.get("/students/", **HOST)
         self.assertContains(roster, ">عرض</a>")
@@ -170,6 +173,12 @@ class StudentListTests(TestCase):
     def test_admin_delete_is_audited(self):
         self.client.force_login(self.admin)
         pk = self.student.pk
+        self.assertTrue(self.student.enrollments.filter(status=Enrollment.Status.ACTIVE).exists())
+        blocked = self.client.post(f"/students/{pk}/delete/", **HOST)
+        self.assertEqual(blocked.status_code, 302)
+        self.assertTrue(Student.objects.filter(pk=pk).exists())
+        _role("admin")
+        Enrollment.objects.filter(student_id=pk).delete()
         deleted = self.client.post(f"/students/{pk}/delete/", **HOST)
         self.assertEqual(deleted.status_code, 302)
         self.assertFalse(Student.objects.filter(pk=pk).exists())

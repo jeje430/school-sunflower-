@@ -7,8 +7,8 @@
 {% block workspace_content %}
   <section class="panel empty-panel">
     <h1>حذف {{ student.full_name }}</h1>
-    {% if has_invoice %}
-      <p>لهذا الطالب فاتورة. الحذف ممنوع، والسجل المالي يبقى. يمكن للمدير أرشفة الطالب.</p>
+    {% if delete_block %}
+      <p>{{ delete_block }}</p>
       <p><a class="line-btn" href="{% url 'students:archive' student.pk %}">أرشفة</a>
       <a class="line-btn" href="{% url 'students:list' %}">رجوع</a></p>
     {% else %}

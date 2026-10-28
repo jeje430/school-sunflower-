@@ -18,19 +18,42 @@
       <form method="post" action="{% url 'students:year_rollover_sequence' %}" class="home-panel">
         {% csrf_token %}
         <h2>ترتيب الصفوف</h2>
-        {% for item in classes %}
-          <label>{{ item.name }}
-            <input name="position-{{ item.pk }}" inputmode="numeric" value="{% for step in steps %}{% if step.school_class_id == item.pk %}{{ step.position }}{% endif %}{% endfor %}">
-          </label>
-          <label><input type="checkbox" name="final-{{ item.pk }}" value="1" {% for step in steps %}{% if step.school_class_id == item.pk and step.is_final %}checked{% endif %}{% endfor %}> تخرج</label>
-        {% endfor %}
-        <button class="gold-btn" type="submit">حفظ الترتيب</button>
+        <div class="ladder">
+          {% for row in ladder %}
+            <div class="ladder-row">
+              <strong>{{ row.item.name }}</strong>
+              <span class="ladder-to">ينتقل تلقائياً إلى</span>
+              <div class="ladder-next">
+                <select name="next-{{ row.item.pk }}" required>
+                  {% for choice in classes %}
+                    {% if choice.pk != row.item.pk %}
+                      <option value="{{ choice.pk }}" {% if row.next == choice.pk|stringformat:"s" %}selected{% endif %}>{{ choice.name }}</option>
+                    {% endif %}
+                  {% endfor %}
+                  <option value="final" {% if row.is_final %}selected{% endif %}>مرحلة تخرج نهائية</option>
+                </select>
+                {% if row.is_final %}<span class="grad-badge">مرحلة تخرج نهائية</span>{% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <button class="gold-btn" type="submit">حفظ تسلسل الترفيع</button>
       </form>
       <form method="post" action="{% url 'students:year_rollover_sequence' %}" class="home-panel">
         {% csrf_token %}
         <h2>سياسة المتأخرات عند إعادة القيد</h2>
-        <label><input type="radio" name="policy" value="warn" {% if policy == "warn" %}checked{% endif %}> تنبيه فقط</label>
-        <label><input type="radio" name="policy" value="block" {% if policy == "block" %}checked{% endif %}> منع حتى سبب تجاوز</label>
+        <div class="policy-cards">
+          <label class="policy-card">
+            <input type="radio" name="policy" value="warn" {% if policy == "warn" %}checked{% endif %}>
+            <strong>تنبيه فقط</strong>
+            <span>يظهر المتبقي من السنوات السابقة ولا يمنع إعادة القيد.</span>
+          </label>
+          <label class="policy-card">
+            <input type="radio" name="policy" value="block" {% if policy == "block" %}checked{% endif %}>
+            <strong>منع حتى سبب تجاوز</strong>
+            <span>لا يُعاد القيد إذا بقي مبلغ من سنة سابقة إلا إذا كُتب سبب التجاوز.</span>
+          </label>
+        </div>
         <button class="gold-btn" type="submit">حفظ السياسة</button>
       </form>
       {% if not draft %}

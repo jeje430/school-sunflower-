@@ -250,8 +250,7 @@ def next_step(school_class):
     return nxt.school_class, "next"
 
 
-def save_class_sequence(user, posted, request):
-    classes = list(SchoolClass.objects.filter(is_active=True).order_by("sort_order", "id"))
+def _rows_from_positions(classes, posted):
     rows = []
     seen = set()
     finals = 0
@@ -269,6 +268,51 @@ def save_class_sequence(user, posted, request):
         rows.append((item, position, is_final))
     if finals > 1:
         raise RolloverError("صف تخرج واحد فقط.")
+    return rows
+
+
+def _rows_from_next(classes, posted):
+    """يبني الترتيب من «الصف التالي» وصف تخرج واحد في آخر السلسلة."""
+    by_id = {item.pk: item for item in classes}
+    nxt = {}
+    finals = []
+    for item in classes:
+        raw = (posted.get(f"next-{item.pk}") or "").strip()
+        if raw == "final":
+            finals.append(item)
+            nxt[item.pk] = None
+            continue
+        if not raw.isdigit() or int(raw) not in by_id or int(raw) == item.pk:
+            raise RolloverError(f"اختر الصف التالي لـ {item.name}.")
+        nxt[item.pk] = int(raw)
+    if len(finals) != 1:
+        raise RolloverError("صف تخرج واحد فقط.")
+    pointed = {target for target in nxt.values() if target}
+    starts = [item for item in classes if item.pk not in pointed]
+    if len(starts) != 1:
+        raise RolloverError("التسلسل يجب أن يبدأ من صف واحد بلا تفرع.")
+    order = []
+    seen = set()
+    current = starts[0].pk
+    while current is not None:
+        if current in seen:
+            raise RolloverError("تسلسل الصفوف يدور على نفسه.")
+        seen.add(current)
+        order.append(by_id[current])
+        current = nxt[current]
+    if len(order) != len(classes):
+        raise RolloverError("أكمل تسلسل كل الصفوف بلا تفرع.")
+    if order[-1].pk != finals[0].pk:
+        raise RolloverError("صف التخرج يكون آخر التسلسل.")
+    return [(item, index, item.pk == finals[0].pk) for index, item in enumerate(order, start=1)]
+
+
+def save_class_sequence(user, posted, request):
+    classes = list(SchoolClass.objects.filter(is_active=True).order_by("sort_order", "id"))
+    if any(str(key).startswith("next-") for key in posted):
+        rows = _rows_from_next(classes, posted)
+    else:
+        rows = _rows_from_positions(classes, posted)
     with transaction.atomic():
         for item, _position, _final in rows:
             ClassStep.objects.update_or_create(

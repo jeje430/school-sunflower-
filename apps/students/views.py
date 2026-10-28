@@ -16,7 +16,7 @@ from apps.academics.audit import write_audit
 from apps.academics.models import AcademicYear, SchoolClass
 
 from .forms import StudentForm
-from .models import Student
+from .models import Enrollment, Student
 from .normalize import normalize_arabic
 from .siblings import enroll, form_bounds, price_preview
 
@@ -296,6 +296,7 @@ def student_detail(request, pk):
             "cleared_label": _cleared_label(student, _owing(Student.objects.filter(pk=student.pk))),
             "can_edit": True,
             "can_archive": request.user.role == User.Role.ADMIN,
+            "can_delete": request.user.role == User.Role.ADMIN and not _delete_block(student),
             "balance": balance,
             "payments": payments,
             "can_record_payment": request.user.has_role(User.Role.ADMIN, User.Role.FINANCE),
@@ -304,6 +305,15 @@ def student_detail(request, pk):
             ),
         },
     )
+
+
+def _delete_block(student):
+    """الحذف يُمنع إذا بقي قيد نشط أو فاتورة. الأرشفة هي الطريق والسجل المالي يبقى."""
+    if student.enrollments.filter(status=Enrollment.Status.ACTIVE).exists():
+        return "لهذا الطالب قيد نشط. الحذف ممنوع، والأرشفة تُبقي السجل."
+    if student.invoices.exists():
+        return "لهذا الطالب فاتورة. الحذف ممنوع، والسجل المالي يبقى. يمكن للمدير أرشفة الطالب."
+    return ""
 
 
 def _snapshot(student):
@@ -389,10 +399,10 @@ def student_delete(request, pk):
     if blocked:
         return blocked
     student = get_object_or_404(Student, pk=pk)
-    has_invoice = student.invoices.exists()
+    reason = _delete_block(student)
     if request.method == "POST":
-        if has_invoice:
-            messages.error(request, "لا يُحذف طالب له فاتورة. الأرشفة فقط، والسجلات المالية تبقى.")
+        if reason:
+            messages.error(request, reason)
             return redirect("students:detail", pk=pk)
         name = student.full_name
         before = _snapshot(student)
@@ -415,7 +425,7 @@ def student_delete(request, pk):
     return render(
         request,
         "students/confirm_delete.html",
-        {"active": "students", "student": student, "has_invoice": has_invoice},
+        {"active": "students", "student": student, "delete_block": reason},
     )
 
 

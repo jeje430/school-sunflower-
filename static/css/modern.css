@@ -1325,3 +1325,136 @@ html:has(.page-parent),
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.profile-money {
+  margin-top: 0.6rem;
+}
+
+.profile-money .due-badge,
+.profile-money .clear-badge {
+  display: inline-flex;
+  margin-top: 0.45rem;
+  border-radius: 999px;
+  padding: 0.28rem 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.profile-money .due-badge {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.profile-money .clear-badge {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.profile-note {
+  margin: 0 0 1rem;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.ladder {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.4rem 0 0.9rem;
+}
+
+.ladder-row {
+  display: grid;
+  gap: 0.35rem;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.75rem 0.9rem;
+}
+
+.ladder-to {
+  color: #b45309;
+  font-weight: 800;
+}
+
+.ladder-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ladder-next select {
+  min-width: 12rem;
+  height: 42px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 0 0.7rem;
+}
+
+.grad-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  padding: 0.28rem 0.7rem;
+  font-weight: 800;
+}
+
+.policy-cards {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.4rem 0 0.9rem;
+}
+
+.policy-card {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+}
+
+.policy-card:has(input:checked) {
+  border-color: #d97706;
+  background: #fffbeb;
+}
+
+.policy-card input {
+  width: 18px;
+  height: 18px;
+  accent-color: #d97706;
+}
+
+.policy-card strong {
+  color: #0f172a;
+}
+
+.policy-card span {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 720px) {
+  .ladder-row {
+    grid-template-columns: minmax(7rem, 0.7fr) auto minmax(14rem, 1.3fr);
+  }
+
+  .policy-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 800px) {
+  .profile-money {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

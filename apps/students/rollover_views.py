@@ -40,11 +40,37 @@ def _date(raw):
         return None
 
 
+def _ladder(classes, steps):
+    by_class = {step.school_class_id: step for step in steps}
+    ordered_steps = sorted(steps, key=lambda step: (step.position, step.pk))
+    ordered = sorted(
+        classes,
+        key=lambda item: (
+            by_class[item.pk].position if item.pk in by_class else 10**9,
+            item.sort_order,
+            item.pk,
+        ),
+    )
+    rows = []
+    for item in ordered:
+        step = by_class.get(item.pk)
+        next_value = ""
+        if step and step.is_final:
+            next_value = "final"
+        elif step:
+            nxt = next((other for other in ordered_steps if other.position > step.position), None)
+            next_value = str(nxt.school_class_id) if nxt else "final"
+        rows.append({"item": item, "next": next_value, "is_final": next_value == "final"})
+    return rows
+
+
 def _home_context(request, error=""):
     draft = open_draft()
     confirmed = latest_confirmed()
     if draft is not None:
         ensure_decisions(draft)
+    classes = list(SchoolClass.objects.filter(is_active=True).order_by("sort_order", "name"))
+    steps = list(ClassStep.objects.select_related("school_class").order_by("position"))
     return {
         "active": "rollover",
         "draft": draft,
@@ -53,8 +79,9 @@ def _home_context(request, error=""):
         "phrase": CONFIRM_PHRASE,
         "counts": decision_counts(draft) if draft else None,
         "policy": arrears_policy(),
-        "steps": ClassStep.objects.select_related("school_class").order_by("position"),
-        "classes": SchoolClass.objects.filter(is_active=True).order_by("sort_order", "name"),
+        "steps": steps,
+        "classes": classes,
+        "ladder": _ladder(classes, steps),
         "school_days": "، ".join(school_day_names()),
         "days_key": SchoolSetting.objects.filter(key=DAYS_KEY).first(),
         "is_admin": request.user.role == User.Role.ADMIN,

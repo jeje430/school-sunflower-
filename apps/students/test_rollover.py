@@ -30,6 +30,7 @@ from apps.students.enrollment import (
     open_draft,
     open_enrollment,
     pointer_mismatches,
+    save_class_sequence,
     save_decisions,
     undo_rollover,
 )
@@ -529,6 +530,30 @@ class RolloverTests(TestCase):
         repeated = draft.decisions.get(student=self.repeat)
         self.assertEqual(repeated.decision, "repeat")
         self.assertEqual(repeated.target_class, self.nursery)
+
+    def test_next_class_ladder_stores_one_graduation_step(self):
+        classes = list(SchoolClass.objects.filter(is_active=True).order_by("sort_order", "id"))
+        posted = {}
+        for index, item in enumerate(classes):
+            posted[f"next-{item.pk}"] = str(classes[index + 1].pk) if index + 1 < len(classes) else "final"
+        save_class_sequence(self.admin, posted, self._request())
+        steps = list(ClassStep.objects.order_by("position"))
+        self.assertEqual([step.school_class_id for step in steps], [item.pk for item in classes])
+        self.assertEqual([step.is_final for step in steps].count(True), 1)
+        self.assertTrue(steps[-1].is_final)
+        broken = dict(posted)
+        broken[f"next-{classes[0].pk}"] = "final"
+        with self.assertRaises(RolloverError):
+            save_class_sequence(self.admin, broken, self._request())
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("students:year_rollover"), **HOST)
+        self.assertContains(page, "ينتقل تلقائياً إلى")
+        self.assertContains(page, "حفظ تسلسل الترفيع")
+        self.assertContains(page, "مرحلة تخرج نهائية")
+        self.assertContains(page, "سياسة المتأخرات عند إعادة القيد")
+        self.assertContains(page, "تنبيه فقط")
+        self.assertNotContains(page, 'name="position-')
+        self.assertNotContains(page, 'name="final-')
 
     def test_other_roles_cannot_run_the_wizard(self):
         draft = self._open("إغلاق-صلاحيات", self.next_start, self.next_end)

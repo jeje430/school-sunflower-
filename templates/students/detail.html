@@ -17,33 +17,89 @@
           {% if student.status == "archived" %}
             <a class="line-btn" href="{% url 'students:restore' student.pk %}">استعادة</a>
           {% else %}
-            <a class="line-btn" href="{% url 'students:archive' student.pk %}">أرشفة</a>
+            <a class="line-btn" href="{% url 'students:archive' student.pk %}">أرشفة الطالب</a>
           {% endif %}
+        {% endif %}
+        {% if can_delete %}
           <a class="line-btn" href="{% url 'students:delete' student.pk %}">حذف</a>
         {% endif %}
         <a class="line-btn" href="{% url 'students:list' %}">رجوع</a>
       </div>
     </header>
+
+    <h2>البيانات الشخصية</h2>
     <dl class="detail-list">
-      <div><dt>رقم الجلوس</dt><dd>{% if student.seat_number %}{{ student.seat_number }}{% else %}—{% endif %}</dd></div>
       <div><dt>اسم الطالب</dt><dd>{{ student.given_name }}</dd></div>
       <div><dt>اسم الأب</dt><dd>{{ student.father_name }}</dd></div>
       <div><dt>اسم الجد</dt><dd>{{ student.grandfather_name }}</dd></div>
       <div><dt>اللقب</dt><dd>{{ student.family_name }}</dd></div>
       <div><dt>اسم الأم</dt><dd>{% if student.mother_name %}{{ student.mother_name }}{% else %}—{% endif %}</dd></div>
+    </dl>
+
+    <h2>التواصل</h2>
+    <dl class="detail-list">
       <div><dt>هاتف الأب</dt><dd>{{ student.father_phone }}</dd></div>
       <div><dt>هاتف الأم</dt><dd>{% if student.mother_phone %}{{ student.mother_phone }}{% else %}—{% endif %}</dd></div>
       <div><dt>العنوان</dt><dd>{{ student.address }}</dd></div>
-      <div><dt>ملاحظة صحية</dt><dd>{% if student.has_health_note %}نعم{% else %}لا{% endif %}</dd></div>
+    </dl>
+
+    <h2>الدراسة</h2>
+    <dl class="detail-list">
+      <div><dt>رقم الجلوس</dt><dd>{% if student.seat_number %}{{ student.seat_number }}{% else %}—{% endif %}</dd></div>
+      <div><dt>الصف</dt><dd>{% if student.school_class %}{{ student.school_class.name }}{% else %}{{ student.get_grade_display }}{% endif %}</dd></div>
+      <div><dt>السنة الدراسية</dt><dd>{{ year_label }}</dd></div>
+      <div><dt>حالة القيد</dt><dd>{{ student.get_status_display }}</dd></div>
+    </dl>
+
+    <h2>بيانات إضافية</h2>
+    <dl class="detail-list">
+      <div><dt>الجنس</dt><dd>{{ student.get_gender_display }}</dd></div>
+      <div><dt>الجنسية</dt><dd>{% if student.nationality %}{{ student.nationality }}{% else %}—{% endif %}</dd></div>
+      <div><dt>الرقم الوطني</dt><dd>{% if student.national_id %}{{ student.national_id }}{% else %}—{% endif %}</dd></div>
+      <div>
+        <dt>ملاحظات صحية</dt>
+        <dd>
+          {% if student.has_health_note %}نعم{% if student.health_details %} — {{ student.health_details }}{% endif %}{% else %}لا{% endif %}
+        </dd>
+      </div>
       {% if student.photo %}
         <div><dt>الصورة</dt><dd><img src="{% url 'students:photo' student.pk %}" alt=""></dd></div>
       {% endif %}
-      {% if student.has_health_note and student.health_details %}
-        <div><dt>تفاصيل الملاحظة</dt><dd>{{ student.health_details }}</dd></div>
-      {% endif %}
-      <div><dt>السنة الدراسية</dt><dd>{{ year_label }}</dd></div>
-      <div><dt>الصف</dt><dd>{% if student.school_class %}{{ student.school_class.name }}{% else %}{{ student.get_grade_display }}{% endif %}</dd></div>
     </dl>
+
+    <h2>الملخص المالي</h2>
+    <div class="kpi-row profile-money">
+      <article class="kpi-card">
+        <span>المطلوب</span>
+        <strong>{{ balance.charged }}</strong>
+        <em>د.ل</em>
+      </article>
+      <article class="kpi-card">
+        <span>المدفوع</span>
+        <strong>{{ balance.paid }}</strong>
+        <em>د.ل</em>
+      </article>
+      <article class="kpi-card">
+        <span>المتبقي</span>
+        <strong>{{ balance.remaining }}</strong>
+        <em>د.ل</em>
+      </article>
+      <article class="kpi-card">
+        <span>حالة السداد</span>
+        {% if balance.remaining > 0 %}
+          <strong><span class="due-badge">غير خالص</span></strong>
+        {% else %}
+          <strong><span class="clear-badge">خالص بالكامل</span></strong>
+        {% endif %}
+      </article>
+    </div>
+    {% if balance.pending_cheques > 0 or balance.credit > 0 %}
+      <p class="profile-note">
+        {% if balance.pending_cheques > 0 %}صكوك بانتظار التحصيل {{ balance.pending_cheques }} د.ل.{% endif %}
+        {% if balance.credit > 0 %}رصيد دائن للعائلة {{ balance.credit }} د.ل.{% endif %}
+      </p>
+    {% endif %}
+
     <h2>سجل القيد</h2>
     <ul class="parent-list">
       {% for row in enrollments %}
@@ -55,19 +111,7 @@
         <li>لا قيود بعد.</li>
       {% endfor %}
     </ul>
-    <dl>
-      <div><dt>التخليص</dt><dd>{{ cleared_label }} للسنة الحالية. المتبقي لكل السنوات {{ balance.remaining }} د.ل، والمتأخر {{ balance.overdue_amount }} د.ل.</dd></div>
-      {% if balance.pending_cheques > 0 %}
-        <div><dt>صكوك بانتظار التحصيل</dt><dd>{{ balance.pending_cheques }} د.ل</dd></div>
-      {% endif %}
-      {% if balance.credit > 0 %}
-        <div><dt>رصيد دائن للعائلة</dt><dd>{{ balance.credit }} د.ل</dd></div>
-      {% endif %}
-      <div><dt>حالة الطالب</dt><dd>{{ student.get_status_display }}</dd></div>
-      <div><dt>الجنس</dt><dd>{{ student.get_gender_display }}</dd></div>
-      <div><dt>الرقم الوطني</dt><dd>{% if student.national_id %}{{ student.national_id }}{% else %}—{% endif %}</dd></div>
-      <div><dt>الجنسية</dt><dd>{% if student.nationality %}{{ student.nationality }}{% else %}—{% endif %}</dd></div>
-    </dl>
+
     <h2>الدفعات</h2>
     <div class="roster-actions">
       {% if can_record_payment and student.family_id %}
@@ -76,9 +120,6 @@
           تسجيل دفعة
         </a>
         <a class="line-btn" href="{% url 'finance:family' student.family_id %}">صفحة العائلة</a>
-      {% endif %}
-      {% if request.user.role == "admin" %}
-        <a class="line-btn" href="{% url 'finance:optional' %}">بند اختياري</a>
       {% endif %}
     </div>
     <div class="table-scroll">
