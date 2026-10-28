@@ -12,6 +12,7 @@
       </div>
     </header>
     {% include "finance/setup_nav.html" %}
+    {% include "finance/kpi_cards.html" %}
     <h2>حسب الأسرة</h2>
     <div class="table-scroll">
       <table class="roster-table">
@@ -23,11 +24,11 @@
               <td>{{ row.charged }}</td>
               <td>{{ row.paid }}</td>
               <td>{{ row.balance }}</td>
-              <td><span class="status-pill">{% if row.balance > 0 %}غير خالص{% else %}خالص{% endif %}</span></td>
+              <td>{% if row.balance > 0 %}<span class="due-badge">غير خالص</span>{% else %}<span class="clear-badge">خالص</span>{% endif %}</td>
               <td class="row-actions">
                 {% if row.family %}
-                  <a href="{% url 'finance:payment_create' %}?family={{ row.family.pk }}">تسجيل دفعة</a>
-                  {% if row.whatsapp %}<a class="wa-btn" href="{% url 'finance:reminder_open' row.family.pk %}" target="_blank" rel="noopener">إرسال تذكير عبر واتساب</a>{% endif %}
+                  <a class="pay-quiet" href="{% url 'finance:payment_create' %}?family={{ row.family.pk }}">تسجيل دفعة</a>
+                  {% if row.whatsapp %}<a class="wa-send" href="{% url 'finance:reminder_open' row.family.pk %}" target="_blank" rel="noopener">إرسال تذكير عبر واتساب</a>{% endif %}
                 {% else %}—{% endif %}
               </td>
             </tr>
@@ -49,10 +50,10 @@
               <td>{{ row.charged }}</td>
               <td>{{ row.paid }}</td>
               <td>{{ row.balance }}</td>
-              <td><span class="status-pill">{{ row.status }}</span></td>
+              <td>{% if row.status == "خالص" %}<span class="clear-badge">{{ row.status }}</span>{% else %}<span class="due-badge">{{ row.status }}</span>{% endif %}</td>
               <td class="row-actions">
                 <a href="{% url 'finance:invoice' row.invoice.pk %}">عرض الفاتورة</a>
-                {% if row.invoice.family_id %}<a href="{% url 'finance:payment_create' %}?family={{ row.invoice.family_id }}&amp;student={{ row.invoice.student_id }}">تسجيل دفعة</a>{% endif %}
+                {% if row.invoice.family_id %}<a class="pay-quiet" href="{% url 'finance:payment_create' %}?family={{ row.invoice.family_id }}&amp;student={{ row.invoice.student_id }}">تسجيل دفعة</a>{% endif %}
               </td>
             </tr>
           {% empty %}

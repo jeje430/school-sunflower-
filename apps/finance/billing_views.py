@@ -33,6 +33,7 @@ from .billing import (
     visible_invoices,
 )
 from .models import FeeItem, FeeType, InstallmentPlan, InstallmentPlanItem, Invoice, InvoiceLine
+from .presentation import screen_figures
 
 
 def _login_or_forbidden(request, allowed, message):
@@ -552,7 +553,7 @@ def _ledger(request):
     return render(
         request,
         "finance/invoices.html",
-        {"active": "fees", "rows": rows, "families": family_balances()},
+        {"active": "fees", "rows": rows, "families": family_balances(), "kpis": screen_figures()},
     )
 
 

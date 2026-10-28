@@ -10,6 +10,7 @@
       {% if can_record %}<a class="gold-btn" href="{% url 'finance:payment_create' %}">تسجيل دفعة</a>{% endif %}
     </header>
     {% include "finance/setup_nav.html" %}
+    {% include "finance/kpi_cards.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     {% if alerts %}
       <p class="form-warning">تنبيه: صكوك مرتجعة — {% for item in alerts %}<a href="{% url 'finance:family' item.family_id %}">{{ item.family.family_name }}</a> {{ item.amount }} د.ل{% if not forloop.last %}، {% endif %}{% endfor %}</p>

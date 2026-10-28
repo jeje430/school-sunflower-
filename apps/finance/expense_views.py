@@ -14,6 +14,7 @@ from apps.finance.expenses import (
 )
 from apps.finance.files import expense_file_path
 from apps.finance.models import Expense, ExpenseCategory
+from apps.finance.presentation import screen_figures
 from apps.finance.treasury import approval_threshold, save_threshold, threshold_unset
 
 def _date(raw):
@@ -63,6 +64,7 @@ def expenses_page(request):
             "threshold_unset": _banner(request.user),
             "threshold": approval_threshold(),
             "can_approve": request.user.role == "admin",
+            "kpis": screen_figures(),
         },
     )
 
@@ -162,4 +164,5 @@ def _expense_context(request, error):
         "threshold_unset": _banner(request.user),
         "threshold": approval_threshold(),
         "can_approve": request.user.role == "admin",
+        "kpis": screen_figures(),
     }

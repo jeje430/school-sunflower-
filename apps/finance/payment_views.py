@@ -30,6 +30,7 @@ from .balances import (
 from .billing import current_academic_year
 from .models import Payment, ReminderLog
 from .reminders import covered_by_pending, recently_contacted, whatsapp_url
+from .presentation import screen_figures
 from .payments import (
     PaymentError,
     bounced_cheques,
@@ -200,6 +201,7 @@ def payments_list(request):
             "cheque_setting": cheques_count_only_when_cleared(),
             "backdate_days": backdate_limit_days(),
             "receipt_format": receipt_number_format(),
+            "kpis": screen_figures(),
         },
     )
 

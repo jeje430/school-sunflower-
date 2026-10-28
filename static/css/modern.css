@@ -900,11 +900,229 @@ html:has(.page-parent),
   text-decoration: none;
 }
 
+.finance-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+}
+
 .finance-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.finance-nav a.line-btn {
+  height: auto;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: transparent;
+  color: #475569;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.finance-nav a.line-btn:hover {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.finance-nav a.line-btn.is-on,
+.finance-nav a.line-btn.is-on:hover {
+  background-color: #d97706;
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 9999px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.fee-menu {
+  position: relative;
+  margin-inline-start: auto;
+}
+
+.fee-menu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid #e2e8f0;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #475569;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.fee-menu summary svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.fee-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.fee-menu-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.4rem);
+  inset-inline-end: 0;
+  display: grid;
+  gap: 0.2rem;
+  min-width: 14rem;
+  padding: 0.4rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+
+.fee-menu-panel a {
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+  color: #334155;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.fee-menu-panel a:hover,
+.fee-menu-panel a.is-on {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.kpi-row {
+  display: grid;
+  gap: 0.75rem;
   margin: 0 0 1rem;
+}
+
+.kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.95rem 1.05rem 0.85rem;
+}
+
+.kpi-card span {
+  display: block;
+  color: #64748b;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.kpi-card strong {
+  display: block;
+  margin-top: 0.3rem;
+  color: #0f172a;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.kpi-card em {
+  display: inline-flex;
+  margin-top: 0.4rem;
+  padding: 0.08rem 0.5rem;
+  border: 1px solid #fde68a;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.roster-table .due-badge,
+.roster-table .clear-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.roster-table .due-badge {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.roster-table .clear-badge {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.row-actions a.pay-quiet {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  padding: 0.32rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.row-actions a.pay-quiet:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.row-actions a.wa-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 8px;
+  background: #059669;
+  color: #ffffff;
+  padding: 0.32rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  text-decoration: none;
+}
+
+.row-actions a.wa-send:hover {
+  background: #047857;
+  color: #ffffff;
+}
+
+.expense-modal {
+  width: min(34rem, calc(100vw - 2rem));
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.1rem 1.15rem 1rem;
+  background: #ffffff;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.16);
+}
+
+.expense-modal::backdrop {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.expense-modal h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1.15rem;
+}
+
+@media (min-width: 800px) {
+  .kpi-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .finance-setup {
