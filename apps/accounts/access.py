@@ -232,7 +232,7 @@ def matrix_document():
         "report_attendance": "تقرير الحضور",
         "fees": "الرسوم",
         "fee_types": "أنواع الرسوم",
-        "fee_items": "بنود الرسوم",
+        "fee_items": "أسعار ورسوم الصفوف",
         "plans": "خطط الأقساط",
         "optional": "بند اختياري",
         "invoices": "الفواتير",

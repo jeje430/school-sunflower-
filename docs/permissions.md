@@ -48,7 +48,7 @@
 | `finance:expense_file` | مرفق مصروف | admin، finance |
 | `finance:expenses` | المصروفات | admin، finance |
 | `finance:family` | صفحة العائلة | admin، finance |
-| `finance:fee_items` | بنود الرسوم | admin |
+| `finance:fee_items` | أسعار ورسوم الصفوف | admin |
 | `finance:fee_types` | أنواع الرسوم | admin |
 | `finance:fees` | الرسوم | admin، finance |
 | `finance:invoice` | فاتورة | admin، finance |

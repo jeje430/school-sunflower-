@@ -24,7 +24,7 @@
               <td>{{ row.charged }}</td>
               <td>{{ row.paid }}</td>
               <td>{{ row.balance }}</td>
-              <td>{% if row.balance > 0 %}<span class="due-badge">غير خالص</span>{% else %}<span class="clear-badge">خالص</span>{% endif %}</td>
+              <td>{% if row.balance > 0 %}<span class="due-badge">غير خالص</span>{% else %}<span class="clear-badge">خالص بالكامل</span>{% endif %}</td>
               <td class="row-actions">
                 {% if row.family %}
                   <a class="pay-quiet" href="{% url 'finance:payment_create' %}?family={{ row.family.pk }}">تسجيل دفعة</a>
@@ -50,7 +50,7 @@
               <td>{{ row.charged }}</td>
               <td>{{ row.paid }}</td>
               <td>{{ row.balance }}</td>
-              <td>{% if row.status == "خالص" %}<span class="clear-badge">{{ row.status }}</span>{% else %}<span class="due-badge">{{ row.status }}</span>{% endif %}</td>
+              <td>{% if row.balance > 0 %}<span class="due-badge">غير خالص</span>{% else %}<span class="clear-badge">خالص بالكامل</span>{% endif %}</td>
               <td class="row-actions">
                 <a href="{% url 'finance:invoice' row.invoice.pk %}">عرض الفاتورة</a>
                 {% if row.invoice.family_id %}<a class="pay-quiet" href="{% url 'finance:payment_create' %}?family={{ row.invoice.family_id }}&amp;student={{ row.invoice.student_id }}">تسجيل دفعة</a>{% endif %}

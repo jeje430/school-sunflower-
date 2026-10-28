@@ -15,7 +15,6 @@ from apps.finance.billing import (
     generate_invoices,
     invoice_status,
     money_summary,
-    percentages_valid,
     visible_invoices,
 )
 from apps.finance.models import FeeItem, FeeType, Installment, InstallmentPlan, InstallmentPlanItem, Invoice, InvoiceLine
@@ -181,28 +180,27 @@ class BillingTests(TestCase):
         self.assertEqual(charged, Decimal("0.000"))
         self.assertEqual(balance, Decimal("0.000"))
 
-    def test_plan_percentages_must_sum_to_100(self):
-        plan = InstallmentPlan.objects.create(name="خطة فحص")
-        InstallmentPlanItem.objects.create(plan=plan, sequence=1, due_date=date(2036, 1, 1), percentage=Decimal("60.000"))
+    def test_price_screen_stores_one_full_amount_and_plans_are_closed(self):
         self.client.force_login(self.admin)
-        rejected = self.client.post(
-            "/fees/plans/",
-            {
-                "action": "item",
-                "plan": str(plan.pk),
-                "sequence": "2",
-                "due_date": "2036-06-01",
-                "percentage": "50",
-            },
+        closed = self.client.post("/fees/plans/", {"action": "plan", "name": "خطة فحص"}, **HOST)
+        self.assertRedirects(closed, "/fees/items/", fetch_redirect_response=False)
+        self.assertFalse(InstallmentPlan.objects.filter(name="خطة فحص").exists())
+        page = self.client.get("/fees/items/", **HOST)
+        self.assertContains(page, "أسعار ورسوم الصفوف")
+        self.assertNotContains(page, "يتبع خطة الأقساط")
+        self.assertNotContains(page, "يشمله تخفيض الإخوة")
+        saved = self.client.post(
+            "/fees/items/",
+            {"action": "save", "name": "رسوم الزي", "school_class": str(self.nursery.pk), "amount": "25.500"},
             **HOST,
         )
-        self.assertEqual(rejected.status_code, 200)
-        self.assertContains(rejected, "100")
-        self.assertEqual(plan.items.count(), 1)
-        self.assertFalse(percentages_valid(plan))
-        _role("admin")
-        InstallmentPlanItem.objects.create(plan=plan, sequence=2, due_date=date(2036, 6, 1), percentage=Decimal("40.000"))
-        self.assertTrue(percentages_valid(plan))
+        self.assertEqual(saved.status_code, 302)
+        item = FeeItem.objects.get(name="رسوم الزي")
+        self.assertEqual(item.amount, Decimal("25.500"))
+        self.assertEqual(item.school_class, self.nursery)
+        self.assertFalse(item.fee_type.follows_installment_plan)
+        self.assertFalse(item.fee_type.applies_sibling_discount)
+        self.assertEqual(item.fee_type.pricing_mode, FeeType.Mode.PER_CLASS)
 
     def test_permissions_are_enforced_on_the_server(self):
         self.client.force_login(self.registrar)
@@ -309,48 +307,28 @@ class BillingTests(TestCase):
     def test_audit_log_stores_actor_role_time_and_values(self):
         self.client.force_login(self.admin)
         created = self.client.post(
-            "/fees/types/",
-            {"name": "نشاط فحص", "pricing_mode": "flat", "follows_installment_plan": "1"},
+            "/fees/items/",
+            {"action": "save", "name": "نشاط فحص", "amount": "30"},
             **HOST,
         )
         self.assertEqual(created.status_code, 302)
         fee_type = FeeType.objects.get(name="نشاط فحص")
+        self.assertFalse(fee_type.follows_installment_plan)
+        self.assertFalse(fee_type.is_optional)
+        item = FeeItem.objects.get(fee_type=fee_type)
+        item_row = self._audit("save_fee_item")
+        self.assertIsNone(item_row.old_value)
+        self.assertEqual(item_row.new_value["amount"], "30.000")
         edited = self.client.post(
-            "/fees/types/",
-            {"pk": str(fee_type.pk), "name": "نشاط معدّل", "pricing_mode": "flat"},
+            "/fees/items/",
+            {"action": "save", "pk": str(item.pk), "name": "نشاط معدّل", "amount": "30"},
             **HOST,
         )
         self.assertEqual(edited.status_code, 302)
         fee_row = self._audit("save_fee_type")
         self.assertEqual(fee_row.old_value["name"], "نشاط فحص")
         self.assertEqual(fee_row.new_value["name"], "نشاط معدّل")
-        item_post = self.client.post(
-            "/fees/items/",
-            {
-                "year": str(self.year.pk),
-                "fee_type": str(fee_type.pk),
-                "name": "رحلة",
-                "amount": "30",
-                "due_date": "2036-12-01",
-            },
-            **HOST,
-        )
-        self.assertEqual(item_post.status_code, 302)
-        item_row = self._audit("save_fee_item")
-        self.assertIsNone(item_row.old_value)
-        self.assertEqual(item_row.new_value["amount"], "30.000")
-        plan_post = self.client.post("/fees/plans/", {"action": "plan", "name": "خطة تدقيق"}, **HOST)
-        self.assertEqual(plan_post.status_code, 302)
-        plan = InstallmentPlan.objects.get(name="خطة تدقيق")
-        part = self.client.post(
-            "/fees/plans/",
-            {"action": "item", "plan": str(plan.pk), "sequence": "1", "due_date": "2036-09-01", "percentage": "100"},
-            **HOST,
-        )
-        self.assertEqual(part.status_code, 302)
-        plan_row = self._audit("add_plan_item")
-        self.assertIsNotNone(plan_row.old_value)
-        self.assertEqual(plan_row.new_value["percentage"], "100.000")
+        self.assertFalse(InstallmentPlan.objects.filter(name="خطة تدقيق").exists())
         student = self._student("يوسف", self.nursery, "B-12")
         _role("admin")
         self._item(self.tuition, "10.000", self.nursery, name="تعليم")

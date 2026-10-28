@@ -13,16 +13,15 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from apps.academics.audit import write_audit
-from apps.academics.models import AcademicYear, SchoolClass, SchoolSetting
+from apps.academics.models import AuditLog, SchoolClass
+from apps.academics.profile import school_today
 from apps.accounts.models import User
 from apps.students.models import Enrollment, Student
 
 from .billing import (
-    DEFAULT_PLAN_KEY,
     STATUS_LABELS,
     add_optional,
     current_academic_year,
-    default_plan,
     family_balances,
     invoice_status,
     money_summary,
@@ -32,7 +31,7 @@ from .billing import (
     reverse_line,
     visible_invoices,
 )
-from .models import FeeItem, FeeType, InstallmentPlan, InstallmentPlanItem, Invoice, InvoiceLine
+from .models import FeeItem, FeeType, InstallmentPlan, Invoice, InvoiceLine
 from .presentation import screen_figures
 
 
@@ -87,53 +86,206 @@ def _snapshot_type(fee_type):
     }
 
 
+def _is_tuition(name, fee_type=None):
+    if fee_type is not None and fee_type.legacy_tuition:
+        return True
+    return "تعليم" in (name or "")
+
+
+def _price_type(name, school_class):
+    legacy = FeeType.objects.filter(legacy_tuition=True).first()
+    if legacy is not None and (name == legacy.name or _is_tuition(name)):
+        fee_type = legacy
+    else:
+        fee_type = FeeType.objects.filter(name=name, legacy_tuition=False).first()
+    mode = FeeType.Mode.PER_CLASS if school_class is not None else FeeType.Mode.FLAT
+    if fee_type is not None and fee_type.pricing_mode != mode:
+        if fee_type.legacy_tuition and school_class is None:
+            return None, None, "رسوم التعليم تُكتب لكل صف."
+        return None, None, "هذا الاسم مستخدم لنطاق مختلف. اختر الاسم مع نفس نطاق الصف."
+    tuition = _is_tuition(name, fee_type)
+    if fee_type is None:
+        fee_type = FeeType(
+            name=name,
+            pricing_mode=mode,
+            legacy_tuition=False,
+        )
+    before = _snapshot_type(fee_type) if fee_type.pk else None
+    if not fee_type.legacy_tuition:
+        fee_type.name = name
+        fee_type.pricing_mode = mode
+    fee_type.is_optional = False
+    fee_type.applies_sibling_discount = tuition
+    fee_type.follows_installment_plan = False
+    fee_type.is_active = True
+    fee_type.save()
+    return fee_type, before, ""
+
+
+def _due_for(year, current):
+    if current:
+        return current
+    if year.start_date:
+        return year.start_date
+    return school_today()
+
+
 @login_required
 def fee_types(request):
     blocked = _admin(request)
     if blocked:
         return blocked
-    error = ""
-    if request.method == "POST":
-        name = (request.POST.get("name") or "").strip()
-        mode = request.POST.get("pricing_mode") or ""
-        if not name or mode not in FeeType.Mode.values:
-            error = "اكتب اسم النوع واختر طريقة التسعير."
+    return redirect("finance:fee_items")
+
+
+def _remember_type(request, fee_type, before):
+    if before != _snapshot_type(fee_type):
+        write_audit(
+            request.user,
+            "save_fee_type",
+            "fee_types",
+            fee_type.pk,
+            old_value=before,
+            new_value=_snapshot_type(fee_type),
+            request=request,
+        )
+
+
+def _apply_type_flags(fee_type, name, school_class, keep_pk=None):
+    mode = FeeType.Mode.PER_CLASS if school_class is not None else FeeType.Mode.FLAT
+    others = fee_type.items.exclude(pk=keep_pk).exists() if fee_type.pk else False
+    if fee_type.pricing_mode != mode:
+        if fee_type.legacy_tuition and school_class is None:
+            return "رسوم التعليم تُكتب لكل صف."
+        if others:
+            return "هذا الاسم مستخدم لنطاق مختلف. اختر الاسم مع نفس نطاق الصف."
+        fee_type.pricing_mode = mode
+    if not fee_type.legacy_tuition:
+        fee_type.name = name
+    fee_type.is_optional = False
+    fee_type.applies_sibling_discount = _is_tuition(name, fee_type)
+    fee_type.follows_installment_plan = False
+    fee_type.is_active = True
+    fee_type.save()
+    return ""
+
+
+def _save_price(request, year):
+    name = (request.POST.get("name") or "").strip()
+    amount = _money(request.POST.get("amount"))
+    class_raw = (request.POST.get("school_class") or "").strip()
+    school_class = SchoolClass.objects.filter(pk=class_raw).first() if class_raw.isdigit() else None
+    pk = (request.POST.get("pk") or "").strip()
+    if not name:
+        return "اكتب اسم الرسم."
+    if class_raw and school_class is None:
+        return "اختر الصف."
+    if amount is None or amount <= 0:
+        return "اكتب المبلغ بالدينار، مثل 35.000."
+    item = FeeItem.objects.filter(pk=pk).select_related("fee_type").first() if pk.isdigit() else None
+    if pk and item is None:
+        return "الرسم غير موجود."
+    if item is not None:
+        fee_type = item.fee_type
+        type_before = _snapshot_type(fee_type)
+        type_error = _apply_type_flags(fee_type, name, school_class, item.pk)
+        if type_error:
+            return type_error
+        _remember_type(request, fee_type, type_before)
+    else:
+        fee_type, type_before, type_error = _price_type(name, school_class)
+        if type_error:
+            return type_error
+        _remember_type(request, fee_type, type_before)
+    before = None
+    if item is None:
+        lookup = {"academic_year": year, "fee_type": fee_type, "school_class": school_class}
+        if school_class is None:
+            item = FeeItem.objects.filter(**lookup, name=name).first()
         else:
-            pk = (request.POST.get("pk") or "").strip()
-            before = None
-            if pk.isdigit():
-                fee_type = get_object_or_404(FeeType, pk=pk)
-                before = _snapshot_type(fee_type)
-            else:
-                fee_type = FeeType(legacy_tuition=False)
-            fee_type.name = name
-            fee_type.pricing_mode = mode
-            fee_type.is_optional = request.POST.get("is_optional") == "1"
-            fee_type.applies_sibling_discount = request.POST.get("applies_sibling_discount") == "1"
-            fee_type.follows_installment_plan = request.POST.get("follows_installment_plan") == "1"
-            fee_type.is_active = request.POST.get("is_active") != "0"
-            fee_type.save()
-            write_audit(
-                request.user,
-                "save_fee_type",
-                "fee_types",
-                fee_type.pk,
-                old_value=before,
-                new_value=_snapshot_type(fee_type),
-                request=request,
-            )
-            messages.success(request, "حُفظ نوع الرسم.")
-            return redirect("finance:fee_types")
-    return render(
-        request,
-        "finance/fee_types.html",
-        {
-            "active": "fees",
-            "types": FeeType.objects.all(),
-            "modes": FeeType.Mode.choices,
-            "error": error,
-        },
+            item = FeeItem.objects.filter(**lookup).first()
+    if item is None:
+        item = FeeItem(academic_year=year, fee_type=fee_type, due_date=_due_for(year, None))
+    else:
+        before = {"amount": str(item.amount), "name": item.name, "due_date": str(item.due_date or "")}
+        item.due_date = _due_for(year, item.due_date)
+    item.fee_type = fee_type
+    item.school_class = school_class
+    item.name = name
+    item.amount = amount
+    item.is_active = True
+    try:
+        item.full_clean()
+        item.save()
+    except (ValidationError, IntegrityError) as exc:
+        if isinstance(exc, ValidationError):
+            return " ".join(exc.messages)
+        return "هذا الرسم موجود لهذا الصف. عدّل المبلغ من الجدول."
+    write_audit(
+        request.user,
+        "save_fee_item",
+        "fee_items",
+        item.pk,
+        old_value=before,
+        new_value={"amount": str(item.amount), "name": item.name, "due_date": str(item.due_date or "")},
+        request=request,
     )
+    messages.success(request, "حُفظ الرسم.")
+    return ""
+
+
+def _delete_price(request):
+    item = FeeItem.objects.filter(pk=request.POST.get("pk") or 0).select_related("fee_type").first()
+    if item is None:
+        return "الرسم غير موجود."
+    if InvoiceLine.objects.filter(fee_item=item).exists():
+        return "هذا الرسم داخل فواتير. لا يُحذف، والسجلات المالية تبقى."
+    fee_type = item.fee_type
+    before = {"amount": str(item.amount), "name": item.name}
+    item.delete()
+    write_audit(
+        request.user,
+        "delete_fee_item",
+        "fee_items",
+        item.pk,
+        old_value=before,
+        new_value=None,
+        request=request,
+    )
+    if not fee_type.legacy_tuition and not fee_type.items.exists():
+        fee_type.delete()
+    messages.success(request, "حُذف الرسم.")
+    return ""
+
+
+def _price_rows(year, query):
+    items = FeeItem.objects.select_related("academic_year", "fee_type", "school_class")
+    if year is not None:
+        items = items.filter(academic_year=year)
+    if query:
+        items = items.filter(
+            Q(name__icontains=query) | Q(fee_type__name__icontains=query) | Q(school_class__name__icontains=query)
+        )
+    items = list(items.order_by("fee_type__name", "school_class__name", "id"))
+    added = {}
+    if items:
+        logs = AuditLog.objects.filter(
+            table_name="fee_items",
+            row_id__in=[str(item.pk) for item in items],
+        ).order_by("id")
+        for log in logs:
+            added.setdefault(log.row_id, log.created_at)
+    rows = []
+    for item in items:
+        rows.append(
+            {
+                "item": item,
+                "name": item.name or item.fee_type.name,
+                "class_name": item.school_class.name if item.school_class_id else "لكل المدرسة",
+                "added": added.get(str(item.pk)),
+            }
+        )
+    return rows
 
 
 @login_required
@@ -142,60 +294,31 @@ def fee_items(request):
     if blocked:
         return blocked
     error = ""
+    year = current_academic_year()
     if request.method == "POST":
-        year = AcademicYear.objects.filter(pk=request.POST.get("year") or 0).first()
-        fee_type = FeeType.objects.filter(pk=request.POST.get("fee_type") or 0).first()
-        amount = _money(request.POST.get("amount"))
-        name = (request.POST.get("name") or "").strip()
-        school_class = SchoolClass.objects.filter(pk=request.POST.get("school_class") or 0).first()
-        due = parse_date(request.POST.get("due_date") or "")
-        if year is None or fee_type is None or amount is None or not name:
-            error = "اختر السنة والنوع واكتب الاسم والمبلغ."
-        elif fee_type.pricing_mode == FeeType.Mode.PER_CLASS and school_class is None:
-            error = "هذا النوع حسب الصف. اختر الصف."
-        elif fee_type.pricing_mode == FeeType.Mode.FLAT:
-            school_class = None
+        if year is None:
+            error = "حدّد السنة الدراسية أولًا."
+        elif request.POST.get("action") == "delete":
+            error = _delete_price(request)
+        else:
+            error = _save_price(request, year)
         if not error:
-            before = None
-            pk = (request.POST.get("pk") or "").strip()
-            if pk.isdigit():
-                item = get_object_or_404(FeeItem, pk=pk)
-                before = {"amount": str(item.amount), "name": item.name, "due_date": str(item.due_date or "")}
-            else:
-                item = FeeItem(academic_year=year, fee_type=fee_type)
-            item.academic_year = year
-            item.fee_type = fee_type
-            item.school_class = school_class
-            item.name = name
-            item.amount = amount
-            item.due_date = due
-            item.is_active = True
-            try:
-                item.full_clean()
-                item.save()
-            except ValidationError as exc:
-                error = " ".join(exc.messages)
-            else:
-                write_audit(
-                    request.user,
-                    "save_fee_item",
-                    "fee_items",
-                    item.pk,
-                    old_value=before,
-                    new_value={"amount": str(item.amount), "name": item.name, "due_date": str(item.due_date or "")},
-                    request=request,
-                )
-                messages.success(request, "حُفظ بند الرسم.")
-                return redirect("finance:fee_items")
+            return redirect("finance:fee_items")
+    query = (request.GET.get("q") or "").strip()
+    editing = None
+    edit_id = (request.GET.get("edit") or "").strip()
+    if edit_id.isdigit():
+        editing = FeeItem.objects.filter(pk=edit_id).select_related("school_class").first()
     return render(
         request,
         "finance/fee_items.html",
         {
             "active": "fees",
-            "items": FeeItem.objects.select_related("academic_year", "fee_type", "school_class"),
-            "years": AcademicYear.objects.all(),
-            "types": FeeType.objects.filter(is_active=True),
+            "rows": _price_rows(year, query),
             "classes": SchoolClass.objects.filter(is_active=True),
+            "year": year,
+            "query": query,
+            "editing": editing,
             "error": error,
         },
     )
@@ -206,89 +329,7 @@ def plans(request):
     blocked = _admin(request)
     if blocked:
         return blocked
-    error = ""
-    if request.method == "POST" and request.POST.get("action") == "plan":
-        name = (request.POST.get("name") or "").strip()
-        if not name:
-            error = "اكتب اسم الخطة."
-        else:
-            plan = InstallmentPlan.objects.create(name=name, is_active=True)
-            write_audit(
-                request.user,
-                "create_installment_plan",
-                "installment_plans",
-                plan.pk,
-                old_value=None,
-                new_value={"name": plan.name},
-                request=request,
-            )
-            messages.success(request, "أُضيفت الخطة. أضف نسب الأقساط حتى يصبح مجموعها 100.")
-            return redirect("finance:plans")
-    if request.method == "POST" and request.POST.get("action") == "item":
-        plan = InstallmentPlan.objects.filter(pk=request.POST.get("plan") or 0).first()
-        percentage = _money(request.POST.get("percentage"))
-        due = parse_date(request.POST.get("due_date") or "")
-        sequence = (request.POST.get("sequence") or "").strip()
-        if plan is None or percentage is None or due is None or not sequence.isdigit():
-            error = "اختر الخطة والترتيب والتاريخ والنسبة."
-        else:
-            row = InstallmentPlanItem(
-                plan=plan,
-                sequence=int(sequence),
-                due_date=due,
-                percentage=percentage,
-            )
-            try:
-                row.full_clean()
-                row.save()
-            except ValidationError as exc:
-                error = " ".join(exc.messages)
-            else:
-                write_audit(
-                    request.user,
-                    "add_plan_item",
-                    "installment_plan_items",
-                    row.pk,
-                    old_value={"total": str(sum((item.percentage for item in plan.items.exclude(pk=row.pk)), Decimal("0")))},
-                    new_value={"percentage": str(row.percentage), "due_date": str(row.due_date), "sequence": row.sequence},
-                    request=request,
-                )
-                messages.success(request, "أُضيف القسط إلى الخطة.")
-                return redirect("finance:plans")
-    if request.method == "POST" and request.POST.get("action") == "default":
-        plan = InstallmentPlan.objects.filter(pk=request.POST.get("plan") or 0).first()
-        if plan is None or not percentages_valid(plan):
-            error = "الخطة الافتراضية يجب أن تكون نسبها 100 بالضبط."
-        else:
-            setting, _created = SchoolSetting.objects.get_or_create(
-                key=DEFAULT_PLAN_KEY,
-                defaults={"value": str(plan.pk)},
-            )
-            before = setting.value
-            setting.value = str(plan.pk)
-            setting.save(update_fields=["value"])
-            write_audit(
-                request.user,
-                "set_default_installment_plan",
-                "school_settings",
-                setting.pk,
-                old_value={"value": before},
-                new_value={"value": setting.value},
-                request=request,
-            )
-            messages.success(request, "حُفظت الخطة الافتراضية.")
-            return redirect("finance:plans")
-    current = default_plan()
-    return render(
-        request,
-        "finance/plans.html",
-        {
-            "active": "fees",
-            "plans": InstallmentPlan.objects.prefetch_related("items"),
-            "current": current,
-            "error": error,
-        },
-    )
+    return redirect("finance:fee_items")
 
 
 def _fee_catalog_role(enable, restore):

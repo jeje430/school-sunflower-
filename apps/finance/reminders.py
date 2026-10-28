@@ -158,26 +158,21 @@ def _payment_instructions():
 
 
 def official_reminder_message(family, balance=None):
-    """نص تذكير مهذب. المبالغ من family_balance وstudent_balance فقط."""
+    """نص واتساب من رصيد الأسرة: المطلوب والمدفوع والمتبقي، بلا اسم قسط."""
     balance = family_balance(family) if balance is None else balance
     profile = get_profile()
-    focus = _focus_installment(balance)
-    due = "—" if focus is None else focus["due_date"].isoformat()
-    amount = money_text(ZERO if focus is None else focus["amount"])
-    guardian = f"{family.father_name} {family.family_name}".strip()
-    students = students_for_reminder(family) or "—"
+    names = []
+    for child in family.children.order_by("given_name", "id"):
+        if student_balance(child).remaining > 0:
+            names.append(child.full_name)
+    student_name = "، ".join(names) or "الطالب"
     return "\n".join(
         [
-            "السلام عليكم ورحمة الله وبركاته،",
-            f"الأسرة الكريمة: {guardian}",
-            f"تذكير من {profile.name_ar}.",
-            f"الأبناء: {students}",
-            f"القسط: {_installment_name(focus)}",
-            f"المبلغ: {amount} د.ل",
-            f"تاريخ الاستحقاق: {due}",
-            f"إجمالي المتبقي على الأسرة: {money_text(balance.remaining)} د.ل",
-            _payment_instructions(),
-            "شاكرين لكم تعاونكم.",
+            f"السلام عليكم ولي أمر الطالب {student_name}،",
+            f"نحيطكم علماً من إدارة {profile.name_ar} بأن إجمالي الرسوم هو: {money_text(balance.charged)} د.ل،",
+            f"والمدفوع: {money_text(balance.paid)} د.ل،",
+            f"والمبلغ المتبقي طرفكم هو: {money_text(balance.remaining)} د.ل.",
+            "نأمل منكم التكرم بالسداد.",
         ]
     )
 

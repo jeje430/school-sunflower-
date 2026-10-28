@@ -1,44 +1,72 @@
 {% extends "app_frame.html" %}
 {% load school_format %}
-{% block frame_title %}بنود الرسوم{% endblock %}
+{% block frame_title %}أسعار ورسوم الصفوف{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="roster">
-    <header class="roster-head"><h1>بنود الرسوم</h1></header>
+    <header class="roster-head"><h1>أسعار ورسوم الصفوف</h1></header>
     {% include "finance/setup_nav.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    <form method="post" class="form-grid">
+    <form method="post" class="form-grid panel">
       {% csrf_token %}
-      <label class="form-row"><span>السنة</span>
-        <select class="form-control" name="year">{% for year in years %}<option value="{{ year.pk }}">{{ year.name }}</option>{% endfor %}</select>
+      <input type="hidden" name="action" value="save">
+      {% if editing %}<input type="hidden" name="pk" value="{{ editing.pk }}">{% endif %}
+      <label class="form-row">
+        <span>اسم الرسم</span>
+        <input class="form-control" name="name" required value="{% if editing %}{{ editing.name }}{% endif %}" placeholder="رسوم التعليم، رسوم التسجيل، رسوم الزي">
       </label>
-      <label class="form-row"><span>النوع</span>
-        <select class="form-control" name="fee_type">{% for item in types %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}</select>
+      <label class="form-row">
+        <span>الصف</span>
+        <select class="form-control" name="school_class">
+          <option value="">لكل المدرسة</option>
+          {% for item in classes %}
+            <option value="{{ item.pk }}" {% if editing and editing.school_class_id == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
       </label>
-      <label class="form-row"><span>الصف (لنوع حسب الصف)</span>
-        <select class="form-control" name="school_class"><option value="">—</option>{% for item in classes %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}</select>
+      <label class="form-row">
+        <span>المبلغ بالدينار الليبي</span>
+        <input class="form-control" name="amount" inputmode="decimal" required value="{% if editing %}{{ editing.amount }}{% endif %}" placeholder="35.000">
       </label>
-      <label class="form-row"><span>الاسم</span><input class="form-control" name="name" required></label>
-      <label class="form-row"><span>المبلغ</span><input class="form-control" name="amount" inputmode="decimal" required></label>
-      <label class="form-row"><span>تاريخ الاستحقاق</span><input class="form-control" type="date" name="due_date"></label>
-      <button class="gold-btn" type="submit">حفظ البند</button>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">{% if editing %}حفظ التعديل{% else %}حفظ وإضافة الرسم{% endif %}</button>
+      </div>
+    </form>
+    <form method="get" class="pay-search">
+      <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="ابحث باسم الرسم أو الصف">
+      <button class="line-btn" type="submit">بحث</button>
     </form>
     <div class="table-scroll">
       <table class="roster-table">
-        <thead><tr><th>السنة</th><th>النوع</th><th>الاسم</th><th>الصف</th><th>المبلغ</th><th>الاستحقاق</th></tr></thead>
+        <thead>
+          <tr>
+            <th>اسم الرسم</th>
+            <th>الصف</th>
+            <th>المبلغ بالدينار</th>
+            <th>تاريخ الإضافة</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
         <tbody>
-          {% for item in items %}
+          {% for row in rows %}
             <tr>
-              <td>{{ item.academic_year.name }}</td>
-              <td>{{ item.fee_type.name }}</td>
-              <td>{{ item.name }}</td>
-              <td>{% if item.school_class %}{{ item.school_class.name }}{% else %}—{% endif %}</td>
-              <td>{{ item.amount }}</td>
-              <td>{% if item.due_date %}{{ item.due_date|school_date }}{% else %}—{% endif %}</td>
+              <td>{{ row.name }}</td>
+              <td>{{ row.class_name }}</td>
+              <td>{{ row.item.amount }}</td>
+              <td>{% if row.added %}{{ row.added|school_date }}{% else %}—{% endif %}</td>
+              <td class="row-actions">
+                <a class="line-btn" href="?edit={{ row.item.pk }}{% if query %}&amp;q={{ query }}{% endif %}">تعديل ✏️</a>
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="pk" value="{{ row.item.pk }}">
+                  <button class="line-btn" type="submit">حذف 🗑️</button>
+                </form>
+              </td>
             </tr>
           {% empty %}
-            <tr><td class="empty-row" colspan="6">لا توجد بنود. السعر يُكتب هنا، لا في الكود.</td></tr>
+            <tr><td class="empty-row" colspan="5">لا رسوم مطابقة. أضف الرسم من النموذج أعلاه.</td></tr>
           {% endfor %}
         </tbody>
       </table>
