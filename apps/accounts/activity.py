@@ -87,6 +87,7 @@ ACTION_LABELS = {
     "correct_enrollment": "صحّح قيد طالب",
     "save_class_sequence": "رتّب الصفوف",
     "student_reenrolled": "أعاد قيد طالب في سنة",
+    "record_student_leave": "سجّل انسحاب أو نقل طالب",
     "arrears_policy": "عدّل سياسة المتأخرات",
     "add_holiday": "أضاف عطلة",
     "add_excuse_reason": "أضاف سبب عذر",

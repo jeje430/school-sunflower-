@@ -139,6 +139,8 @@
 | `students:create` | إضافة طالب | admin، registrar |
 | `students:delete` | حذف طالب | admin |
 | `students:detail` | طالب | admin، registrar |
+| `students:leave` | تسجيل انسحاب أو نقل | admin، registrar |
+| `students:leave_letter` | ورقة نقل | admin، registrar |
 | `students:list` | الطلاب | admin، registrar |
 | `students:photo` | صورة الطالب | admin، registrar |
 | `students:re_enroll` | إعادة قيد | admin، registrar |

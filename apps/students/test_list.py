@@ -201,6 +201,35 @@ class StudentListTests(TestCase):
         )
         self.assertContains(again, "مقيد في هذه السنة")
 
+    def test_profile_leave_transfers_the_student_and_drops_the_sidebar_link(self):
+        self.client.force_login(self.admin)
+        page = self.client.get(f"/students/{self.student.pk}/", **HOST)
+        self.assertContains(page, "تسجيل انسحاب / نقل")
+        self.assertNotContains(page, "/withdrawals/")
+        self.client.force_login(self.registrar)
+        visible = self.client.get(f"/students/{self.student.pk}/", **HOST)
+        self.assertContains(visible, "تسجيل انسحاب / نقل")
+        saved = self.client.post(
+            f"/students/{self.student.pk}/leave/",
+            {
+                "kind": "transfer",
+                "effective_date": date.today().isoformat(),
+                "note": "انتقل إلى مدرسة أخرى",
+            },
+            follow=True,
+            **HOST,
+        )
+        self.assertContains(saved, "سُجّل")
+        _role("admin")
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.status, Student.Status.TRANSFERRED)
+        enrollment = self.student.enrollments.get()
+        self.assertEqual(enrollment.status, Enrollment.Status.TRANSFERRED)
+        row = AuditLog.objects.get(action="record_student_leave", row_id=str(self.student.pk))
+        self.assertEqual(row.new_value["note"], "انتقل إلى مدرسة أخرى")
+        roster = self.client.get(f"/attendance/?school_class={self.school_class.pk}", **HOST)
+        self.assertContains(roster, "لا طلاب نشطون")
+
     def test_empty_school_has_an_arabic_empty_state(self):
         Student.objects.all().delete()
         self.client.force_login(self.admin)

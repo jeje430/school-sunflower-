@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from apps.accounts.models import User
 from apps.academics.audit import write_audit
 from apps.academics.models import AcademicYear, SchoolClass
+from apps.academics.profile import school_today
 from apps.finance.billing import current_academic_year, mandatory_items
 
 from .enrollment import RolloverError, open_enrollment, reenroll_student
@@ -316,6 +317,9 @@ def student_detail(request, pk):
                 "academic_year__start_year", "id"
             ),
             "can_issue_code": request.user.role == User.Role.ADMIN and student.family_id is not None,
+            "can_leave": student.status == Student.Status.ACTIVE,
+            "can_leave_letter": balance.remaining <= 0,
+            "leave_today": school_today(),
             "can_reenroll": not enrolled_now and year is not None,
             "reenroll_year": year,
             "reenroll_years": AcademicYear.objects.all(),
@@ -342,6 +346,59 @@ def student_reenroll(request, pk):
         return redirect("students:detail", pk=pk)
     messages.success(request, f"تم قيد {student.full_name} في {year.name}.")
     return redirect("students:detail", pk=pk)
+
+
+@login_required
+def student_leave(request, pk):
+    blocked = _guard(request)
+    if blocked:
+        return blocked
+    if request.method != "POST":
+        return redirect("students:detail", pk=pk)
+    student = get_object_or_404(Student, pk=pk)
+    from .withdrawal import WithdrawalError, record_profile_leave
+
+    try:
+        case = record_profile_leave(
+            request.user,
+            student,
+            request.POST.get("kind") or "",
+            request.POST.get("effective_date") or "",
+            request.POST.get("note") or "",
+            request,
+        )
+    except WithdrawalError as exc:
+        messages.error(request, exc.message)
+        return redirect("students:detail", pk=pk)
+    student.refresh_from_db()
+    messages.success(request, f"سُجّل {case.get_case_type_display()} لـ {student.full_name}.")
+    return redirect("students:detail", pk=pk)
+
+
+@login_required
+def student_leave_letter(request, pk):
+    blocked = _guard(request)
+    if blocked:
+        return blocked
+    student = get_object_or_404(Student.objects.select_related("school_class", "family"), pk=pk)
+    from apps.academics.profile import get_profile, school_today
+    from apps.finance.balances import student_balance
+
+    balance = student_balance(student)
+    profile = get_profile()
+    case = student.withdrawal_cases.order_by("-id").first()
+    return render(
+        request,
+        "students/leave_letter.html",
+        {
+            "student": student,
+            "balance": balance,
+            "cleared": balance.remaining <= 0,
+            "profile": profile,
+            "today": school_today(),
+            "case": case,
+        },
+    )
 
 
 def _delete_block(student):

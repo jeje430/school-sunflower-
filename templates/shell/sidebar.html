@@ -13,7 +13,6 @@
   {% endif %}
   {% if "admin" in user.role_names or "finance" in user.role_names or "registrar" in user.role_names %}
     <a class="{% if active == 'center' %}is-active{% endif %}" href="{% url 'academics:reports_center' %}">التقارير</a>
-    <a class="{% if active == 'withdrawal' %}is-active{% endif %}" href="{% url 'withdrawals:withdrawal_list' %}">الانسحاب</a>
   {% endif %}
   {% if "admin" in user.role_names or "exams_coordinator" in user.role_names %}
     <a class="{% if active == 'grading' %}is-active{% endif %}" href="{% url 'grading:grading_home' %}">التقدير</a>

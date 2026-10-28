@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load school_format %}
+{% block title %}ورقة نقل — {{ student.full_name }}{% endblock %}
+{% block body_class %}page-app{% endblock %}
+{% block content %}
+  <section class="panel leave-letter">
+    {% if cleared %}
+      <p class="profile-note">{{ profile.name_ar }}</p>
+      <h1>{% if case and case.case_type == "transfer" %}ورقة نقل{% else %}إخلاء طرف{% endif %}</h1>
+      <p>التاريخ: {{ today|school_date }}</p>
+      <p>الطالب: <strong>{{ student.full_name }}</strong></p>
+      <p>الصف: {% if student.school_class %}{{ student.school_class.name }}{% else %}{{ student.get_grade_display }}{% endif %}</p>
+      <p>الحالة: {{ student.get_status_display }}</p>
+      {% if case %}
+        <p>نوع العملية: {{ case.get_case_type_display }}</p>
+        <p>تاريخ السريان: {{ case.effective_date|school_date }}</p>
+        {% if case.note %}<p>السبب / المدرسة: {{ case.note }}</p>{% endif %}
+      {% endif %}
+      <p>الرصيد المالي مسدد، وتُصدر هذه الورقة رسمياً من المدرسة.</p>
+      <button class="line-btn" type="button" onclick="window.print()">طباعة</button>
+    {% else %}
+      <h1>لا تُصدر الورقة</h1>
+      <p>على الطالب رصيد غير مسدد قدره {{ balance.remaining }} د.ل. إخلاء الطرف يُصدر بعد السداد.</p>
+    {% endif %}
+    <p><a href="{% url 'students:detail' student.pk %}">رجوع إلى ملف الطالب</a></p>
+  </section>
+{% endblock %}

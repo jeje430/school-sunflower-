@@ -13,6 +13,12 @@
         {% if can_reenroll %}
           <button class="gold-btn reenroll-btn" type="button" id="open-reenroll">إعادة قيد في سنة جديدة 🎓</button>
         {% endif %}
+        {% if can_leave %}
+          <button class="line-btn" type="button" id="open-leave">تسجيل انسحاب / نقل 📄</button>
+        {% endif %}
+        {% if can_leave_letter %}
+          <a class="line-btn" href="{% url 'students:leave_letter' student.pk %}">إصدار ورقة نقل / إخلاء طرف رسمية</a>
+        {% endif %}
         {% if can_edit %}
           <a class="gold-btn" href="{% url 'students:update' student.pk %}">تعديل البيانات</a>
         {% endif %}
@@ -212,6 +218,47 @@
           showFee();
         }
         if (open) open.addEventListener("click", function () { dialog.showModal(); });
+        if (close) close.addEventListener("click", function () { dialog.close(); });
+        dialog.addEventListener("click", function (event) {
+          if (event.target === dialog) dialog.close();
+        });
+      }());
+    </script>
+  {% endif %}
+  {% if can_leave %}
+    <dialog class="reenroll-modal" id="leave-modal">
+      <form method="post" action="{% url 'students:leave' student.pk %}">
+        {% csrf_token %}
+        <h2>تسجيل انسحاب / نقل الطالب: {{ student.full_name }}</h2>
+        <fieldset class="leave-kinds">
+          <legend>نوع العملية</legend>
+          <label><input type="radio" name="kind" value="transfer" checked> نقل إلى مدرسة أخرى</label>
+          <label><input type="radio" name="kind" value="withdrawal"> انسحاب نهائي</label>
+        </fieldset>
+        <label class="form-row">
+          <span>تاريخ السريان</span>
+          <input class="form-control" type="date" name="effective_date" value="{{ leave_today|date:'Y-m-d' }}" required>
+        </label>
+        <label class="form-row">
+          <span>سبب النقل / المدرسة المنقول إليها</span>
+          <input class="form-control" name="note" maxlength="300" required placeholder="اسم المدرسة أو سبب الانسحاب">
+        </label>
+        {% if can_leave_letter %}
+          <p><a href="{% url 'students:leave_letter' student.pk %}">إصدار ورقة نقل / إخلاء طرف رسمية</a></p>
+        {% endif %}
+        <div class="form-actions">
+          <button class="danger-btn" type="submit">تأكيد الانسحاب والنقل</button>
+          <button class="line-btn" type="button" id="close-leave">إلغاء</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      (function () {
+        var dialog = document.getElementById("leave-modal");
+        var open = document.getElementById("open-leave");
+        var close = document.getElementById("close-leave");
+        if (!dialog || !open) return;
+        open.addEventListener("click", function () { dialog.showModal(); });
         if (close) close.addEventListener("click", function () { dialog.close(); });
         dialog.addEventListener("click", function (event) {
           if (event.target === dialog) dialog.close();

@@ -308,6 +308,99 @@ def sibling_invoices(case):
     )
 
 
+@transaction.atomic
+def record_profile_leave(user, student, case_type, effective_date, note, request):
+    """تسجيل الانسحاب أو النقل من ملف الطالب. التسوية المالية تبقى في ملف الانسحاب."""
+    if not user.has_role(User.Role.ADMIN, User.Role.REGISTRAR):
+        raise WithdrawalError("تسجيل الانسحاب والنقل للتسجيل والمدير.")
+    if student is None or student.status != Student.Status.ACTIVE:
+        raise WithdrawalError("الطالب ليس نشطًا.")
+    if case_type not in (WithdrawalCase.Type.WITHDRAWAL, WithdrawalCase.Type.TRANSFER):
+        raise WithdrawalError("اختر نقلًا أو انسحابًا.")
+    note = (note or "").strip()
+    if not note:
+        raise WithdrawalError("اكتب سبب النقل أو المدرسة المنقول إليها.")
+    effective = _date(effective_date)
+    problem = backdate_problem(user, effective, note)
+    if problem:
+        raise WithdrawalError(problem)
+    if WithdrawalCase.objects.filter(student=student, status__in=OPEN_STATUSES).exists():
+        raise WithdrawalError("لهذا الطالب ملف انسحاب مفتوح.")
+    from apps.academics.profile import school_today
+
+    today = school_today()
+    actor = (getattr(user, "get_full_name", lambda: "")() or user.username or "").strip() or "المدرسة"
+    old_status = student.status
+    case = WithdrawalCase.objects.create(
+        student=student,
+        school_class=student.school_class,
+        case_type=case_type,
+        request_date=today,
+        effective_date=effective,
+        backdate_reason=note if effective < today else "",
+        note=note,
+        requested_by=actor[:150],
+        created_by=user,
+    )
+    _copy_checks(case)
+    target = (
+        Enrollment.Status.TRANSFERRED
+        if case_type == WithdrawalCase.Type.TRANSFER
+        else Enrollment.Status.WITHDRAWN
+    )
+    year = current_academic_year()
+    if year is not None:
+        enrollment = open_enrollment(student, year)
+        if enrollment is None:
+            enrollment = Enrollment.objects.create(
+                student=student,
+                academic_year=year,
+                school_class=student.school_class,
+                section=student.section,
+                status=target,
+                started_on=today,
+                ended_on=effective,
+            )
+        else:
+            enrollment.status = target
+            enrollment.ended_on = effective
+            enrollment.save(update_fields=["status", "ended_on"])
+        apply_pointer(student, enrollment)
+    else:
+        student.status = (
+            Student.Status.TRANSFERRED
+            if case_type == WithdrawalCase.Type.TRANSFER
+            else Student.Status.WITHDRAWN
+        )
+        student._skip_enrollment_sync = True
+        student.save()
+    write_audit(
+        user,
+        "open_withdrawal",
+        "withdrawal_cases",
+        case.pk,
+        old_value=None,
+        new_value=_snapshot(case),
+        request=request,
+    )
+    write_audit(
+        user,
+        "record_student_leave",
+        "students",
+        student.pk,
+        old_value={"status": old_status},
+        new_value={
+            "status": student.status,
+            "case": case.pk,
+            "case_type": case_type,
+            "effective_date": str(effective),
+            "note": note,
+        },
+        request=request,
+    )
+    return case
+
+
 def _copy_checks(case):
     for item in WithdrawalChecklistItem.objects.filter(is_active=True):
         WithdrawalCaseCheck.objects.get_or_create(case=case, item=item)
