@@ -4,77 +4,65 @@
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
-  <section class="roster">
+  <section class="panel">
     <header class="roster-head">
-      <h1>عائلة {{ family.father_name }} {{ family.family_name }}</h1>
+      <div>
+        <h1>عائلة {{ family.father_name }} {{ family.family_name }}</h1>
+        <p class="family-phone">{% if family.father_phone %}{{ family.father_phone }}{% else %}—{% endif %}</p>
+      </div>
       <div class="roster-actions">
-        {% if recent_contact %}
-          <p class="form-warning">تم التواصل مع هذه العائلة خلال أيام الهدوء. تأكد قبل فتح واتساب.</p>
+        {% if can_record %}
+          <a class="gold-btn pay-link" href="{% url 'finance:payment_create' %}?family={{ family.pk }}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h9l3 3v15H6V3Z"/><path d="M15 3v3h3M8 11h8M8 15h5"/></svg>
+            تسجيل دفعة
+          </a>
         {% endif %}
-        {% if whatsapp_url and balance.remaining > 0 or whatsapp_url and balance.overdue_amount > 0 %}
-          <a class="wa-btn" href="{% url 'finance:reminder_open' family.pk %}" target="_blank" rel="noopener">إرسال تذكير عبر واتساب</a>
-        {% endif %}
-        {% if can_record %}<a class="gold-btn" href="{% url 'finance:payment_create' %}?family={{ family.pk }}">تسجيل دفعة</a>{% endif %}
-        <a class="line-btn" href="{% url 'finance:payments' %}">الدفعات</a>
+        <a class="line-btn" href="{% url 'finance:payments' %}">رجوع</a>
       </div>
     </header>
-    {% if alerts %}<p class="form-warning">صك مرتجع على هذه العائلة.</p>{% endif %}
-    {% if balance.pending_cheques > 0 %}
-      <p class="form-warning">صكوك لم يحصّلها المصرف بعد: {{ balance.pending_cheques }} د.ل. المبلغ محسوب في الرصيد.</p>
-    {% endif %}
-    {% if cheque_hold %}
-      <p class="form-warning">صك قيد التحصيل. المتبقي مغطى بصك لم يُحصَّل بعد، لذلك لا تدخل العائلة في التذكير إلا إذا طُلب إظهارها.</p>
-    {% endif %}
-    <p>المتبقي لكل السنوات: {{ balance.remaining }} د.ل — متأخرات سنوات سابقة: {{ balance.prior_remaining }} د.ل — السنة الحالية: {{ balance.current_remaining }} د.ل — المتأخر: {{ balance.overdue_amount }} د.ل — الرصيد الدائن: {{ balance.credit }} د.ل</p>
-    {% if contact.label %}
-      <p>رقم التذكير: {{ contact.label }}{% if contact.number %} — {{ contact.number }}{% endif %}{% if not contact.valid %} — غير صالح{% endif %}</p>
-    {% endif %}
-    {% if balance.next_installment %}
-      <p>القسط التالي: {{ balance.next_installment.student_name }} — {{ balance.next_installment.due_date|school_date }} — {{ balance.next_installment.amount|school_digits }} د.ل</p>
-    {% endif %}
-    <div class="table-scroll">
-      <table class="roster-table">
-        <thead><tr><th>السنة</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th><th>المتأخر</th></tr></thead>
-        <tbody>
-          {% for row in balance.by_year %}
-            <tr>
-              <td>{{ row.year.name }}</td>
-              <td>{{ row.charged }}</td>
-              <td>{{ row.paid }}</td>
-              <td>{{ row.remaining }}</td>
-              <td>{{ row.overdue_amount }}</td>
-            </tr>
-          {% empty %}
-            <tr><td class="empty-row" colspan="5">لا أقساط على هذه العائلة.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+
+    <h2>الملخص المالي</h2>
+    <div class="kpi-row profile-money">
+      <article class="kpi-card">
+        <span>إجمالي المطلوب</span>
+        <strong>{{ balance.charged }}</strong>
+        <em>د.ل</em>
+      </article>
+      <article class="kpi-card">
+        <span>إجمالي المدفوع</span>
+        <strong>{{ balance.paid }}</strong>
+        <em>د.ل</em>
+      </article>
+      <article class="kpi-card">
+        <span>المتبقي طرف العائلة</span>
+        <strong>{{ balance.remaining }}</strong>
+        <em>د.ل</em>
+      </article>
+      <article class="kpi-card">
+        <span>حالة السداد</span>
+        {% if balance.remaining > 0 %}
+          <strong><span class="due-badge">غير خالص</span></strong>
+        {% else %}
+          <strong><span class="clear-badge">خالص بالكامل</span></strong>
+        {% endif %}
+      </article>
     </div>
+
     <h2>الأبناء</h2>
-    <ul>
+    <div class="child-grid">
       {% for child in children %}
-        <li><a href="{% url 'students:detail' child.pk %}">{{ child.full_name }}</a></li>
+        <article class="child-card">
+          <strong>{{ child.full_name }}</strong>
+          <span>{% if child.school_class %}{{ child.school_class.name }}{% else %}{{ child.get_grade_display }}{% endif %}</span>
+          {% if can_open_student %}
+            <a class="line-btn" href="{% url 'students:detail' child.pk %}">عرض ملف الطالب</a>
+          {% endif %}
+        </article>
+      {% empty %}
+        <p class="profile-note">لا أبناء مسجّلين.</p>
       {% endfor %}
-    </ul>
-    <h2>سجل التذكير</h2>
-    <div class="table-scroll">
-      <table class="roster-table">
-        <thead><tr><th>الوقت</th><th>القناة</th><th>المتبقي</th><th>الحالة</th><th>النص</th></tr></thead>
-        <tbody>
-          {% for row in reminders %}
-            <tr>
-              <td>{{ row.created_at|school_date }}</td>
-              <td>{{ row.get_channel_display }}</td>
-              <td>{{ row.remaining_amount }}</td>
-              <td><span class="status-pill">{{ row.status }}</span></td>
-              <td>{{ row.message }}</td>
-            </tr>
-          {% empty %}
-            <tr><td class="empty-row" colspan="5">لا تذكير سابق.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
     </div>
+
     <h2>سجل الدفعات</h2>
     <div class="table-scroll">
       <table class="roster-table">
@@ -94,27 +82,37 @@
         </tbody>
       </table>
     </div>
+
     {% if can_add_guardian %}
-      <h2>أولياء الأمور</h2>
-      <p>واتساب العائلة للتذكير فقط، وليس للدخول. حساب ولي الأمر منفصل عن أي حساب موظف حتى لو تطابق البريد.</p>
-      <ul>
-        {% for guardian in guardians %}
-          <li>{{ guardian.full_name }} — {{ guardian.get_relation_display }} — {{ guardian.user.email }}{% if not guardian.user.is_active %} — موقوف{% endif %}</li>
-        {% empty %}
-          <li>لا يوجد ولي أمر لهذه العائلة.</li>
-        {% endfor %}
-      </ul>
-      <form method="post" action="{% url 'accounts:guardians' %}">
-        {% csrf_token %}
-        {{ guardian_form.family_id }}
-        <label for="id_full_name">الاسم</label>
-        {{ guardian_form.full_name }}
-        <label for="id_relation">القرابة</label>
-        {{ guardian_form.relation }}
-        <label for="id_email">البريد</label>
-        {{ guardian_form.email }}
-        <button class="gold-btn" type="submit">إنشاء حساب ولي الأمر</button>
-      </form>
+      <section class="guardian-card">
+        <h2>أولياء الأمور</h2>
+        <div class="child-grid">
+          {% for guardian in guardians %}
+            <article class="child-card">
+              <strong>{{ guardian.full_name }}</strong>
+              <span>{{ guardian.get_relation_display }}</span>
+              <span>{{ guardian.user.email }}{% if not guardian.user.is_active %} — موقوف{% endif %}</span>
+              <form method="post" action="{% url 'accounts:guardian_reset' guardian.pk %}">
+                {% csrf_token %}
+                <button class="line-btn" type="submit">رمز جديد</button>
+              </form>
+            </article>
+          {% empty %}
+            <p class="profile-note">لا يوجد ولي أمر لهذه العائلة.</p>
+          {% endfor %}
+        </div>
+        <form class="guardian-form" method="post" action="{% url 'accounts:guardians' %}">
+          {% csrf_token %}
+          {{ guardian_form.family_id }}
+          <label for="id_full_name">الاسم</label>
+          {{ guardian_form.full_name }}
+          <label for="id_relation">القرابة</label>
+          {{ guardian_form.relation }}
+          <label for="id_email">البريد</label>
+          {{ guardian_form.email }}
+          <button class="gold-btn" type="submit">إنشاء حساب ولي الأمر</button>
+        </form>
+      </section>
     {% endif %}
   </section>
 {% endblock %}

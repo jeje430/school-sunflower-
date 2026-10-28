@@ -14,7 +14,6 @@ from apps.academics.profile import apply_digits, school_today
 from apps.accounts.forms import GuardianCreateForm
 from apps.accounts.models import User
 from apps.students.models import Family
-from apps.students.phones import contact_choice
 
 from .balances import (
     BACKDATE_SETTING,
@@ -24,8 +23,7 @@ from .balances import (
     setting_value,
 )
 from .billing import current_academic_year
-from .models import Payment, ReminderLog
-from .reminders import covered_by_pending, recently_contacted, whatsapp_url
+from .models import Payment
 from .presentation import screen_figures
 from .payments import (
     PaymentError,
@@ -322,12 +320,7 @@ def family_page(request, pk):
             "balance": balance,
             "payments": payments,
             "can_record": can_record(request.user),
-            "alerts": bounced_cheques().filter(family=family),
-            "whatsapp_url": whatsapp_url(family, balance),
-            "contact": contact_choice(family),
-            "cheque_hold": covered_by_pending(balance),
-            "recent_contact": recently_contacted(family),
-            "reminders": ReminderLog.objects.filter(family=family),
+            "can_open_student": request.user.has_role(User.Role.ADMIN, User.Role.REGISTRAR),
             "can_add_guardian": can_add_guardian,
             "guardians": family.guardians.select_related("user") if can_add_guardian else [],
             "guardian_form": GuardianCreateForm(initial={"family_id": family.pk}) if can_add_guardian else None,
