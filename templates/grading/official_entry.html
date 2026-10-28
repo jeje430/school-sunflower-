@@ -4,7 +4,8 @@
 {% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="home">
-    <header class="roster-head"><h1>إدخال الدرجات</h1></header>
+    <header class="roster-head"><h1>رصد درجات المواد</h1></header>
+    {% include "grading/_grade_tabs.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     <form method="get" class="roll-filters">
       <label class="form-row">

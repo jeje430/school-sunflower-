@@ -1,11 +1,11 @@
 {% extends "app_frame.html" %}
-{% block frame_title %}التقييم الشهري{% endblock %}
+{% block frame_title %}اعتماد وطباعة الصحائف{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="home">
     <header class="roster-head">
-      <h1>التقييم الشهري</h1>
+      <h1>اعتماد وطباعة الصحائف</h1>
       {% if school_class and month %}
         <div class="form-actions">
           <a class="line-btn" href="?school_class={{ school_class.pk }}&month={{ month.pk }}&export=pdf">🖨️ طباعة الصحائف المجمعة PDF</a>
@@ -13,6 +13,7 @@
         </div>
       {% endif %}
     </header>
+    {% include "grading/_grade_tabs.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     {% if notice %}<p class="profile-note">{{ notice }}</p>{% endif %}
     <form method="get" class="roll-filters">

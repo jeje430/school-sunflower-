@@ -1,4 +1,4 @@
-"""هيكل التقدير وتوزيع المعلمين وحدود الأدوار."""
+"""خدمات التقدير وتوزيع المعلمين، وهاب الدرجات بتبويبين، وحدود الأدوار."""
 
 from datetime import date
 from decimal import Decimal
@@ -10,10 +10,13 @@ from apps.academics.grading import (
     GradingError,
     add_term,
     close_month,
+    confirm_assignment,
     copy_assignments_as_draft,
     copy_structure,
     coverage_count,
+    needs_reassignment,
     program_total_max,
+    reassign_teacher,
     reopen_month,
     save_assignment,
     save_month,
@@ -29,8 +32,6 @@ from apps.academics.models import (
     EvaluationItem,
     GradingMonth,
     GradingTerm,
-    HomeroomTeacher,
-    Mark,
     Program,
     RatingScale,
     SchoolClass,
@@ -191,62 +192,6 @@ class GradingStructureTests(TestCase):
         with self.assertRaises(GradingError):
             copy_structure(self.admin, self.school_class, self.previous, self.other_class, self.year, None)
 
-    def test_final_grade_warning_counts_entered_marks_only(self):
-        row = self._subject_row(self.english, self.year, self.school_class, "40.000")
-        term = GradingTerm.objects.create(academic_year=self.year, name="الأول", position=0)
-        month = GradingMonth.objects.create(
-            academic_year=self.year,
-            term=term,
-            name="تشرين",
-            start_date=date(2042, 10, 1),
-            end_date=date(2042, 10, 31),
-        )
-        student = self._student("تحذير", self.section, "0918000001")
-        Mark.objects.create(student=student, class_subject=row, month=month, state=Mark.State.ENTERED, value=Decimal("35.000"))
-        Mark.objects.create(
-            student=self._student("غائب", self.section, "0918000002"),
-            class_subject=row,
-            month=month,
-            state=Mark.State.ABSENT,
-        )
-        Mark.objects.create(
-            student=self._student("معفى", self.section, "0918000003"),
-            class_subject=row,
-            month=month,
-            state=Mark.State.EXEMPT,
-            value=Decimal("40.000"),
-        )
-        self.client.force_login(self.admin)
-        response = self.client.post(
-            "/grading/structure/save/",
-            {
-                "year": self.year.pk,
-                "class": self.school_class.pk,
-                "program": self.program.pk,
-                "subject": self.english.pk,
-                "final_grade": "30",
-            },
-            follow=True,
-            **HOST,
-        )
-        self.assertContains(response, "درجة مُدخلة")
-        self.assertContains(response, "Mathematics")
-        row.refresh_from_db()
-        self.assertEqual(row.final_grade, Decimal("30.000"))
-
-    def test_mixed_direction_names_appear_on_structure(self):
-        self._subject_row(self.english, self.year, self.school_class, "20.000")
-        self._subject_row(self.italian, self.year, self.school_class, "20.000")
-        self._subject_row(self.arabic, self.year, self.school_class, "20.000")
-        self.client.force_login(self.admin)
-        response = self.client.get(
-            f"/grading/structure/?year={self.year.pk}&class={self.school_class.pk}",
-            **HOST,
-        )
-        self.assertContains(response, "Mathematics")
-        self.assertContains(response, "Matematica")
-        self.assertContains(response, "لغة عربية")
-
     def test_months_do_not_overlap_and_closed_months_stay_fixed(self):
         self.assertIsNone(term_count_setting())
         with self.assertRaises(GradingError):
@@ -277,7 +222,7 @@ class GradingStructureTests(TestCase):
         self.assertEqual(month.status, GradingMonth.Status.OPEN)
         self.assertTrue(AuditLog.objects.filter(action="reopen_grading_month", row_id=month.pk).exists())
 
-    def test_second_teacher_needs_confirmation_and_homeroom_is_stored(self):
+    def test_second_teacher_needs_confirmation(self):
         self._subject_row(self.english, self.year, self.school_class, "40.000")
         row, warning = save_assignment(self.admin, self.year, self.section, self.english, self.program, self.teacher, False, None)
         self.assertEqual(warning, "")
@@ -288,36 +233,16 @@ class GradingStructureTests(TestCase):
         self.assertEqual(TeacherAssignment.objects.filter(section=self.section, subject=self.english).count(), 1)
         save_assignment(self.admin, self.year, self.section, self.english, self.program, self.other, True, None)
         self.assertEqual(TeacherAssignment.objects.filter(status=TeacherAssignment.Status.ACTIVE).count(), 2)
-        self.client.force_login(self.admin)
-        response = self.client.post(
-            "/grading/homeroom/",
-            {"section": self.section.pk, "teacher": self.teacher.pk},
-            **HOST,
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(HomeroomTeacher.objects.get(section=self.section).teacher_id, self.teacher.pk)
 
-    def test_bulk_reassignment_previews_then_moves_and_disabled_teacher_is_flagged(self):
+    def test_bulk_reassignment_moves_active_assignments(self):
         self._subject_row(self.english, self.year, self.school_class, "40.000")
         save_assignment(self.admin, self.year, self.section, self.english, self.program, self.stopped, False, None)
         save_assignment(self.admin, self.year, self.other_section, self.english, self.program, self.stopped, False, None)
         self.stopped.is_active = False
         self.stopped.save(update_fields=["is_active"])
-        self.client.force_login(self.admin)
-        preview = self.client.get(
-            f"/grading/reassign/?year={self.year.pk}&source={self.stopped.pk}&target={self.teacher.pk}",
-            **HOST,
-        )
-        self.assertContains(preview, "أ")
-        self.assertContains(preview, "ب")
-        listed = self.client.get(f"/grading/assignments/?year={self.year.pk}", **HOST)
-        self.assertContains(listed, "يحتاج إعادة توزيع")
-        moved = self.client.post(
-            "/grading/reassign/",
-            {"year": self.year.pk, "source": self.stopped.pk, "target": self.teacher.pk},
-            **HOST,
-        )
-        self.assertEqual(moved.status_code, 302)
+        self.assertEqual(needs_reassignment(self.year).count(), 2)
+        moved = reassign_teacher(self.admin, self.year, self.stopped, self.teacher, None)
+        self.assertEqual(len(moved), 2)
         self.assertEqual(TeacherAssignment.objects.filter(teacher=self.teacher, status=TeacherAssignment.Status.ACTIVE).count(), 2)
         self.assertTrue(AuditLog.objects.filter(action="reassign_teachers").exists())
 
@@ -373,13 +298,7 @@ class GradingStructureTests(TestCase):
         )
         draft = TeacherAssignment.objects.get(academic_year=self.year, status=TeacherAssignment.Status.DRAFT)
         self.assertEqual(coverage_count(self.year), coverage_count(self.year))
-        self.assertNotIn(
-            (draft.section_id, draft.subject_id, draft.program_id),
-            set(),
-        )
-        self.client.force_login(self.admin)
-        response = self.client.post(f"/grading/assignments/{draft.pk}/confirm/", {"confirm": "1"}, **HOST)
-        self.assertEqual(response.status_code, 302)
+        confirm_assignment(self.admin, draft, False, None)
         draft.refresh_from_db()
         self.assertEqual(draft.status, TeacherAssignment.Status.ACTIVE)
 
@@ -402,30 +321,28 @@ class GradingStructureTests(TestCase):
         self.client.force_login(self.finance)
         self.assertEqual(self.client.get("/reports/coverage/", **HOST).status_code, 403)
 
-    def test_exams_coordinator_reads_structure_and_reopens_months_only(self):
-        self._subject_row(self.english, self.year, self.school_class, "40.000")
-        term = GradingTerm.objects.create(academic_year=self.year, name="الأول", position=0)
-        month = GradingMonth.objects.create(
-            academic_year=self.year,
-            term=term,
-            name="تشرين",
-            start_date=date(2042, 10, 1),
-            end_date=date(2042, 10, 31),
-        )
-        close_month(self.admin, month, None, "إغلاق للاختبار قبل الاعتماد")
+    def test_grading_hub_shows_two_tabs(self):
+        self.client.force_login(self.admin)
+        page = self.client.get("/grading/", **HOST)
+        self.assertContains(page, "الدرجات والصحف الشهرية")
+        self.assertContains(page, "رصد درجات المواد")
+        self.assertContains(page, "اعتماد وطباعة الصحائف")
+        self.assertContains(page, "/grades/entry/")
+        self.client.force_login(self.teacher)
+        teacher_page = self.client.get("/grading/", **HOST)
+        self.assertContains(teacher_page, "رصد درجات المواد")
+        self.assertNotContains(teacher_page, "اعتماد وطباعة الصحائف")
+
+    def test_exams_coordinator_opens_hub_and_is_blocked_from_admin_only_screens(self):
         self.client.force_login(self.exams)
         home = self.client.get("/welcome/", **HOST)
         self.assertContains(home, "منسق الامتحانات")
         self.assertNotContains(home, "د.ل")
-        self.assertEqual(self.client.get("/grading/structure/", **HOST).status_code, 200)
-        self.assertEqual(self.client.get("/grading/terms/", **HOST).status_code, 200)
-        self.assertEqual(self.client.post(f"/grading/months/{month.pk}/reopen/", {"reason": "مراجعة"}, **HOST).status_code, 302)
-        month.refresh_from_db()
-        self.assertEqual(month.status, GradingMonth.Status.OPEN)
-        self.assertEqual(self.client.get("/grading/subjects/", **HOST).status_code, 403)
-        self.assertEqual(self.client.get("/grading/assignments/", **HOST).status_code, 403)
+        self.assertEqual(self.client.get("/grading/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/grades/entry/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/reports/monthly/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/grading/settings/", **HOST).status_code, 403)
         self.assertEqual(self.client.get("/fees/", **HOST).status_code, 403)
-        self.assertEqual(self.client.post("/grading/terms/save/", {"year": self.year.pk, "action": "term", "name": "زائد"}, **HOST).status_code, 403)
 
     def test_teacher_sees_only_assigned_students_and_other_roles_are_blocked(self):
         self._subject_row(self.english, self.year, self.school_class, "40.000")
@@ -451,4 +368,5 @@ class GradingStructureTests(TestCase):
         self.client.force_login(self.finance)
         self.assertEqual(self.client.get("/grading/", **HOST).status_code, 403)
         self.client.force_login(self.registrar)
-        self.assertEqual(self.client.get("/grading/terms/", **HOST).status_code, 403)
+        self.assertEqual(self.client.get("/grading/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/grading/settings/", **HOST).status_code, 403)

@@ -14,17 +14,14 @@
   {% if "admin" in user.role_names or "finance" in user.role_names or "registrar" in user.role_names %}
     <a class="{% if active == 'center' %}is-active{% endif %}" href="{% url 'academics:reports_center' %}">التقارير</a>
   {% endif %}
-  {% if "admin" in user.role_names or "exams_coordinator" in user.role_names %}
-    <a class="{% if active == 'grading' or active == 'sheets' or active == 'grade_entry' or active == 'monthly' %}is-active{% endif %}" href="{% url 'grading:grading_home' %}">الدرجات والصحف الشهرية 📊</a>
-  {% elif "teacher" in user.role_names or "registrar" in user.role_names %}
-    <a class="{% if active == 'grade_entry' %}is-active{% endif %}" href="{% url 'grades:grade_entry' %}">الدرجات والصحف الشهرية 📊</a>
+  {% if "admin" in user.role_names or "exams_coordinator" in user.role_names or "teacher" in user.role_names or "registrar" in user.role_names %}
+    <a class="{% if active == 'grading' or active == 'grade_entry' or active == 'monthly' %}is-active{% endif %}" href="{% url 'grading:grading_home' %}">الدرجات والصحف الشهرية 📊</a>
   {% endif %}
   {% if "teacher" in user.role_names %}
     <a class="{% if active == 'classes' %}is-active{% endif %}" href="{% url 'grading:grading_my_classes' %}">صفوفي</a>
   {% endif %}
   {% if user.role == "admin" %}
     <a class="{% if active == 'years' %}is-active{% endif %}" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a>
-    <a class="{% if active == 'reports' %}is-active{% endif %}" href="{% url 'academics:report' %}">الصحف الشهرية</a>
   {% endif %}
   {% if "admin" in user.role_names or "finance" in user.role_names %}
     <a class="{% if active == 'fees' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:invoices' %}">الرسوم</a>

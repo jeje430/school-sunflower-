@@ -1,0 +1,32 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}الدرجات والصحف الشهرية{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>الدرجات والصحف الشهرية</h1>
+    </header>
+    <nav class="report-tabs" aria-label="تبويبات الدرجات والصحف الشهرية">
+      <a class="is-active" href="{% url 'grades:grade_entry' %}">رصد درجات المواد ✍️</a>
+      {% if "admin" in user.role_names or "exams_coordinator" in user.role_names %}
+        <a href="{% url 'academics:monthly_sheet' %}">اعتماد وطباعة الصحائف 🖨️</a>
+      {% endif %}
+    </nav>
+    <div class="grade-cards">
+      <a class="grade-card" href="{% url 'grades:grade_entry' %}">
+        <strong>رصد درجات المواد ✍️</strong>
+        <p>اختر الصف والشهر والمادة، وأدخل درجات الطلاب من الدرجة النهائية المعتمدة، ثم اضغط حفظ الدرجات.</p>
+      </a>
+      {% if "admin" in user.role_names or "exams_coordinator" in user.role_names %}
+        <a class="grade-card" href="{% url 'academics:monthly_sheet' %}">
+          <strong>اعتماد وطباعة الصحائف 🖨️</strong>
+          <p>عاين الصحيفة الشهرية الكاملة للطالب، اطبعها PDF، أو اعتمدها وانشرها لبوابة ولي الأمر.</p>
+        </a>
+      {% endif %}
+    </div>
+    <p class="profile-note">المواد والدرجات النهائية مثبّتة مسبقاً حسب الورقة الرسمية المعتمدة، ولا تحتاج أي إعداد يدوي.</p>
+  </section>
+{% endblock %}
