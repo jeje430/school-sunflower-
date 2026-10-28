@@ -10,10 +10,10 @@ from django.views.decorators.http import require_GET
 
 from apps.academics.audit import write_audit
 from apps.academics.models import SchoolSetting
-from apps.academics.profile import apply_digits, format_when, school_today
+from apps.academics.profile import apply_digits, school_today
 from apps.accounts.forms import GuardianCreateForm
 from apps.accounts.models import User
-from apps.students.models import Family, Student
+from apps.students.models import Family
 from apps.students.phones import contact_choice
 
 from .balances import (
@@ -21,7 +21,6 @@ from .balances import (
     RECEIPT_FORMAT_SETTING,
     backdate_limit_days,
     family_balance,
-    open_installments,
     setting_value,
 )
 from .billing import current_academic_year
@@ -55,21 +54,6 @@ def _families():
     return Family.objects.order_by("family_name", "father_name", "id")
 
 
-def _installment_choices(family):
-    choices = []
-    for item, _room in open_installments(family):
-        choices.append(
-            {
-                "id": item.pk,
-                "label": (
-                    f"{item.invoice.student.given_name} — "
-                    f"{format_when(item.due_date)} — {apply_digits(item.amount)}"
-                ),
-            }
-        )
-    return choices
-
-
 def _cashier_catalog(families):
     catalog = {}
     for family in families:
@@ -77,11 +61,6 @@ def _cashier_catalog(families):
         catalog[str(family.pk)] = {
             "name": f"{family.father_name} {family.family_name}".strip(),
             "overdue": apply_digits(balance.overdue_amount),
-            "students": [
-                {"id": student.pk, "name": student.full_name}
-                for student in family.children.order_by("given_name", "id")
-            ],
-            "installments": _installment_choices(family),
         }
     return catalog
 
@@ -124,8 +103,6 @@ def _form_context(request, error="", preview=None, credit=None):
     families = list(_families())
     family_id = request.POST.get("family") or request.GET.get("family") or ""
     family = next((item for item in families if str(item.pk) == str(family_id)), None)
-    students = family.children.order_by("given_name", "id") if family else Student.objects.none()
-    installments = [item for item, _room in open_installments(family)] if family else []
     entered = parse_date(request.POST.get("payment_date") or "")
     too_old = bool(entered and (school_today() - entered).days > backdate_limit_days())
     balance = family_balance(family) if family else None
@@ -134,11 +111,8 @@ def _form_context(request, error="", preview=None, credit=None):
         "error": error,
         "families": families,
         "family": family,
-        "students": students,
-        "installments": installments,
         "methods": Payment.Method.choices,
         "selected_family": family_id,
-        "selected_student": request.POST.get("student") or request.GET.get("student") or "",
         "preview": preview or [],
         "credit": credit,
         "can_backdate": request.user.role == User.Role.ADMIN,
@@ -208,12 +182,7 @@ def payment_create(request):
         amount = parse_amount(request.POST.get("amount"))
         if family is None:
             raise PaymentError("اختر العائلة.")
-        slices, credit = plan_slices(
-            family,
-            amount,
-            request.POST.get("student") or None,
-            request.POST.get("installment") or None,
-        )
+        slices, credit = plan_slices(family, amount)
     except PaymentError as exc:
         return render(request, "finance/payment_form.html", _form_context(request, exc.message))
     if request.POST.get("action") != "save":
@@ -235,8 +204,6 @@ def payment_create(request):
                 "cheque_date": parse_date(request.POST.get("cheque_date") or ""),
                 "notes": request.POST.get("notes"),
                 "backdate_reason": request.POST.get("backdate_reason"),
-                "student_id": request.POST.get("student") or None,
-                "installment_id": request.POST.get("installment") or None,
             },
             request,
         )
@@ -260,12 +227,7 @@ def payment_preview(request):
         return render(request, "finance/payment_preview.html", {"preview": [], "credit": None, "error": ""})
     try:
         amount = parse_amount(request.GET.get("amount"))
-        slices, credit = plan_slices(
-            family,
-            amount,
-            request.GET.get("student") or None,
-            request.GET.get("installment") or None,
-        )
+        slices, credit = plan_slices(family, amount)
     except PaymentError as exc:
         return render(request, "finance/payment_preview.html", {"preview": [], "credit": None, "error": exc.message})
     return render(request, "finance/payment_preview.html", {"preview": slices, "credit": credit, "error": ""})

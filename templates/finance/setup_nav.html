@@ -5,7 +5,7 @@
       <a class="line-btn{% if name == 'payments' or name == 'payment_create' or name == 'receipt' %} is-on{% endif %}" href="{% url 'finance:payments' %}">الدفعات والخزينة</a>
       <a class="line-btn{% if name == 'invoices' or name == 'balances' or name == 'invoice' %} is-on{% endif %}" href="{% url 'finance:invoices' %}">الأرصدة والمتأخرات</a>
     {% endif %}
-    {% if "admin" in request.user.role_names or "registrar" in request.user.role_names %}
+    {% if request.user.role == "admin" %}
       <a class="line-btn{% if name == 'optional' %} is-on{% endif %}" href="{% url 'finance:optional' %}">بند اختياري</a>
     {% endif %}
   </nav>

@@ -227,6 +227,33 @@ class PaymentTests(TestCase):
         self.assertEqual(balance.overdue_amount, Decimal("25.000"))
         self.assertEqual(len(balance.by_year), 2)
 
+    def test_cashier_form_pays_the_oldest_installment(self):
+        student = self._student("يوسف", "P-fifo")
+        older = self._installment(student, self.year, "30.000", timezone.localdate().replace(month=1, day=15))
+        newer = self._installment(
+            student, self.year, "70.000", timezone.localdate().replace(month=6, day=15), sequence=2
+        )
+        self.client.force_login(self.finance)
+        page = self.client.get(f"/fees/payments/new/?family={self.family.pk}", **HOST)
+        self.assertContains(page, "حفظ الدفعة وطباعة الإيصال")
+        self.assertNotContains(page, "تخصيص الدفعة")
+        self.assertNotContains(page, "بند اختياري")
+        posted = self.client.post(
+            "/fees/payments/new/",
+            {
+                "action": "save",
+                "family": str(self.family.pk),
+                "amount": "30",
+                "method": "cash",
+                "payment_date": timezone.localdate().isoformat(),
+                "student": str(student.pk),
+                "installment": str(newer.pk),
+            },
+            **HOST,
+        )
+        self.assertEqual(posted.status_code, 302)
+        self.assertEqual(Payment.objects.get().allocations.get().installment_id, older.pk)
+
     def test_future_date_is_rejected_and_old_date_needs_an_admin_reason(self):
         student = self._student("يوسف", "P-7")
         self._installment(student, self.year, "10.000", timezone.localdate())

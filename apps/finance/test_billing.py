@@ -377,6 +377,12 @@ class BillingTests(TestCase):
         page = self.client.get("/fees/optional/", **HOST)
         self.assertNotContains(page, "أو نوع اختياري موجود")
         self.assertNotContains(page, "أُضيف سطر عكسي")
+        self.assertContains(page, "target-toggle")
+        self.client.force_login(self.finance)
+        self.assertEqual(self.client.get("/fees/optional/", **HOST).status_code, 403)
+        self.client.force_login(self.registrar)
+        self.assertEqual(self.client.get("/fees/optional/", **HOST).status_code, 403)
+        self.client.force_login(self.admin)
         refused = self.client.post(
             "/fees/optional/",
             {

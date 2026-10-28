@@ -132,7 +132,7 @@ MATRIX = {
     ("finance", "fee_types"): frozenset({ADMIN}),
     ("finance", "fee_items"): frozenset({ADMIN}),
     ("finance", "plans"): frozenset({ADMIN}),
-    ("finance", "optional"): frozenset({ADMIN, REGISTRAR}),
+    ("finance", "optional"): frozenset({ADMIN}),
     ("finance", "invoices"): frozenset({ADMIN, FINANCE}),
     ("finance", "invoice"): frozenset({ADMIN, FINANCE}),
     ("finance", "balances"): frozenset({ADMIN, FINANCE}),

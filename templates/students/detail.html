@@ -77,7 +77,9 @@
         </a>
         <a class="line-btn" href="{% url 'finance:family' student.family_id %}">صفحة العائلة</a>
       {% endif %}
-      <a class="line-btn" href="{% url 'finance:optional' %}">بند اختياري</a>
+      {% if request.user.role == "admin" %}
+        <a class="line-btn" href="{% url 'finance:optional' %}">بند اختياري</a>
+      {% endif %}
     </div>
     <div class="table-scroll">
       <table class="roster-table">

@@ -53,7 +53,7 @@
 | `finance:fees` | الرسوم | admin، finance |
 | `finance:invoice` | فاتورة | admin، finance |
 | `finance:invoices` | الفواتير | admin، finance |
-| `finance:optional` | بند اختياري | admin، registrar |
+| `finance:optional` | بند اختياري | admin |
 | `finance:payment_cancel` | إلغاء دفعة | admin |
 | `finance:payment_create` | تسجيل دفعة | admin، finance |
 | `finance:payment_preview` | معاينة التوزيع | admin، finance |

@@ -61,8 +61,8 @@ def _invoice_reader(request):
 def _optional_editor(request):
     return _login_or_forbidden(
         request,
-        (User.Role.ADMIN, User.Role.REGISTRAR),
-        "إضافة البند الاختياري للمدير وموظف التسجيل.",
+        (User.Role.ADMIN,),
+        "إضافة البند الاختياري للمدير فقط.",
     )
 
 

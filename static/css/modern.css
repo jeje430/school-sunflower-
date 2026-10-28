@@ -837,6 +837,48 @@ html:has(.page-parent),
   border: 0;
 }
 
+.target-toggle {
+  display: flex;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+
+.target-pill {
+  position: relative;
+  flex: 1 1 0;
+  margin: 0;
+}
+
+.target-pill input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.target-pill span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0.45rem 0.7rem;
+  border-radius: 999px;
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.target-pill:has(input:checked) span {
+  background: #d97706;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
 .pay-methods {
   display: flex;
   flex-wrap: wrap;
@@ -1216,6 +1258,10 @@ html:has(.page-parent),
   font-weight: 700;
 }
 
+.pay-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .pay-main,
 .pay-advanced {
   display: grid;
@@ -1261,9 +1307,16 @@ html:has(.page-parent),
   font-size: 1rem;
 }
 
+.pay-form input[type="date"] {
+  direction: ltr;
+  text-align: start;
+  min-width: 13.5rem;
+  padding-inline: 0.45rem;
+}
+
 @media (min-width: 900px) {
   .pay-main {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 1.4fr) minmax(13.5rem, 0.9fr);
     align-items: end;
   }
 

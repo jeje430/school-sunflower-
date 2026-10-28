@@ -27,14 +27,20 @@
       </div>
       <fieldset class="optional-target">
         <legend>الفئة المستهدفة</legend>
-        <label class="optional-radio">
-          <input type="radio" name="target" value="school" checked>
-          المدرسة بالكامل
-        </label>
-        <label class="optional-radio">
-          <input type="radio" name="target" value="classes">
-          فصول محددة
-        </label>
+        <div class="target-toggle">
+          <label class="target-pill">
+            <input type="radio" name="target" value="school" checked>
+            <span>المدرسة بالكامل</span>
+          </label>
+          <label class="target-pill">
+            <input type="radio" name="target" value="classes">
+            <span>فصول محددة</span>
+          </label>
+          <label class="target-pill">
+            <input type="radio" name="target" value="students">
+            <span>طلاب محددون</span>
+          </label>
+        </div>
         <div class="target-classes" hidden>
           <div class="class-checks">
             {% for item in classes %}
@@ -42,10 +48,6 @@
             {% endfor %}
           </div>
         </div>
-        <label class="optional-radio">
-          <input type="radio" name="target" value="students">
-          طلاب محددون
-        </label>
         <div class="target-students" hidden>
           <label class="optional-field">
             <span>ابحث عن طالب</span>
