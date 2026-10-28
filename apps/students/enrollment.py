@@ -15,6 +15,24 @@ from .models import Enrollment, PromotionDecision, Student, YearRollover
 
 CONFIRM_PHRASE = "أؤكد إغلاق السنة وفتح السنة الجديدة"
 ARREARS_POLICY_KEY = "reenrollment_arrears_policy"
+STANDARD_CODES = (
+    "nursery",
+    "pre_kg",
+    "kg1",
+    "kg2",
+    "g1",
+    "g2",
+    "g3",
+    "g4",
+    "g5",
+    "g6",
+    "g7",
+    "g8",
+    "g9",
+    "s1",
+    "s2",
+    "s3",
+)
 STUDENT_TO_ENROLLMENT = {
     Student.Status.ACTIVE: Enrollment.Status.ACTIVE,
     Student.Status.ARCHIVED: Enrollment.Status.LEFT,
@@ -305,6 +323,144 @@ def _rows_from_next(classes, posted):
     if order[-1].pk != finals[0].pk:
         raise RolloverError("صف التخرج يكون آخر التسلسل.")
     return [(item, index, item.pk == finals[0].pk) for index, item in enumerate(order, start=1)]
+
+
+def standard_class_order():
+    """الحضانة حتى ثالثة ثانوي. آخر صف في السلسلة هو التخرج."""
+    classes = list(SchoolClass.objects.filter(is_active=True))
+    by_code = {item.legacy_code: item for item in classes if item.legacy_code}
+    ordered = [by_code[code] for code in STANDARD_CODES if code in by_code]
+    extras = [item for item in classes if item.legacy_code not in STANDARD_CODES]
+    extras.sort(key=lambda item: (item.sort_order, item.pk))
+    if ordered:
+        return ordered[:-1] + extras + [ordered[-1]]
+    return extras
+
+
+def standard_preview():
+    ordered = standard_class_order()
+    rows = []
+    for index, item in enumerate(ordered):
+        last = index + 1 == len(ordered)
+        rows.append({
+            "name": item.name,
+            "next_name": "" if last else ordered[index + 1].name,
+            "is_final": last,
+        })
+    return rows
+
+
+def ensure_standard_sequence(user, request):
+    """يكتب التسلسل الثابت مرة واحدة إذا اختلف عن المحفوظ."""
+    ordered = standard_class_order()
+    if not ordered:
+        return
+    steps = {step.school_class_id: step for step in ClassStep.objects.all()}
+    same = True
+    for index, item in enumerate(ordered, start=1):
+        step = steps.get(item.pk)
+        if step is None or step.position != index or step.is_final != (index == len(ordered)):
+            same = False
+            break
+    if same and len(steps) == len(ordered):
+        return
+    posted = {}
+    for index, item in enumerate(ordered):
+        posted[f"next-{item.pk}"] = "final" if index + 1 == len(ordered) else str(ordered[index + 1].pk)
+    save_class_sequence(user, posted, request)
+
+
+def progression_counts():
+    promote = 0
+    graduate = 0
+    students = Student.objects.filter(status=Student.Status.ACTIVE).select_related("school_class")
+    for student in students:
+        if not student.school_class_id:
+            continue
+        _nxt, kind = next_step(student.school_class)
+        if kind == "final":
+            graduate += 1
+        elif kind == "next":
+            promote += 1
+    return promote, graduate
+
+
+def run_year_rollover(user, name, start_date, end_date, request):
+    """ترفيع تلقائي ثم فتح السنة. المتأخرات تبقى على الرصيد ولا تُمسح."""
+    ensure_standard_sequence(user, request)
+    draft = open_draft()
+    if draft is None:
+        draft = open_rollover(user, name, start_date, end_date, request)
+    copy_year_setup(user, draft, request)
+    ensure_decisions(draft)
+    for row in draft.decisions.select_related("student", "student__school_class", "target_class"):
+        if not row.decision:
+            raise RolloverError(f"حدّد قرار {row.student.full_name}.")
+        if (
+            row.decision in (PromotionDecision.Decision.PROMOTE, PromotionDecision.Decision.REPEAT)
+            and row.target_class_id
+            and not row.target_section_id
+        ):
+            section = ClassSection.objects.filter(
+                year=draft.target_year,
+                school_class_id=row.target_class_id,
+            ).order_by("id").first()
+            if section is not None:
+                row.target_section = section
+                row.save(update_fields=["target_section"])
+    confirm_rollover(user, draft, CONFIRM_PHRASE, request)
+    return draft
+
+
+def reenroll_student(user, student, year, school_class, note, request):
+    """قيد جديد في السنة المختارة. قيود السنوات السابقة تبقى كما هي."""
+    if year is None or school_class is None or not school_class.is_active:
+        raise RolloverError("اختر السنة والصف.")
+    current = open_enrollment(student, year)
+    if current is not None and current.status == Enrollment.Status.ACTIVE:
+        raise RolloverError("الطالب مقيد في هذه السنة.")
+    old_status = student.status
+    from apps.academics.profile import school_today
+    from apps.finance.billing import generate_invoices
+
+    with transaction.atomic():
+        if current is None:
+            Enrollment.objects.create(
+                student=student,
+                academic_year=year,
+                school_class=school_class,
+                status=Enrollment.Status.ACTIVE,
+                started_on=school_today(),
+            )
+        else:
+            current.school_class = school_class
+            current.section = None
+            current.status = Enrollment.Status.ACTIVE
+            current.ended_on = None
+            current.save(update_fields=["school_class", "section", "status", "ended_on"])
+        student.school_class = school_class
+        student.status = Student.Status.ACTIVE
+        if school_class.legacy_code:
+            student.grade = school_class.legacy_code
+        student._skip_enrollment_sync = True
+        student.save()
+        message = generate_invoices([student], year, None, note or "", request)
+        if message:
+            raise RolloverError(message)
+    write_audit(
+        user,
+        "student_reenrolled",
+        "students",
+        student.pk,
+        old_value={"status": old_status},
+        new_value={
+            "status": Student.Status.ACTIVE,
+            "class": school_class.pk,
+            "year": year.pk,
+            "note": (note or "").strip(),
+        },
+        request=request,
+    )
 
 
 def save_class_sequence(user, posted, request):

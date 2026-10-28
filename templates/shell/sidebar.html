@@ -9,7 +9,6 @@
   <a class="{% if active == 'dashboard' %}is-active{% endif %}" href="{% url 'accounts:welcome' %}">الرئيسة</a>
   {% if "admin" in user.role_names or "registrar" in user.role_names %}
     <a class="{% if active == 'students' %}is-active{% endif %}" href="{% url 'students:list' %}">الطلاب</a>
-    <a class="{% if active == 'rollover' %}is-active{% endif %}" href="{% url 'students:year_rollover' %}">إغلاق السنة</a>
     <a class="{% if active == 'attendance' %}is-active{% endif %}" href="{% url 'accounts:attendance' %}">الحضور</a>
   {% endif %}
   {% if "admin" in user.role_names or "finance" in user.role_names or "registrar" in user.role_names %}

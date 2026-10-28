@@ -141,6 +141,7 @@
 | `students:detail` | طالب | admin، registrar |
 | `students:list` | الطلاب | admin، registrar |
 | `students:photo` | صورة الطالب | admin، registrar |
+| `students:re_enroll` | إعادة قيد | admin، registrar |
 | `students:restore` | استعادة | admin |
 | `students:sibling_prices` | أسعار الإخوة | admin، registrar |
 | `students:update` | تعديل طالب | admin، registrar |
@@ -152,6 +153,7 @@
 | `students:year_rollover_open` | فتح سنة جديدة | admin |
 | `students:year_rollover_preview` | معاينة الإغلاق | admin، registrar |
 | `students:year_rollover_promote` | قرارات الترفيع | admin، registrar |
+| `students:year_rollover_run` | تأكيد الترفيع وبدء السنة | admin |
 | `students:year_rollover_sequence` | ترتيب الصفوف | admin |
 | `students:year_rollover_undo` | تراجع الإغلاق | admin |
 | `withdrawals:withdrawal_adjust` | تعديل التسوية | admin، finance |

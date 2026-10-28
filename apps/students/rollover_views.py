@@ -23,11 +23,15 @@ from .enrollment import (
     ensure_decisions,
     latest_confirmed,
     open_draft,
+    ensure_standard_sequence,
     open_rollover,
     previous_year_balances,
+    progression_counts,
+    run_year_rollover,
     save_arrears_policy,
     save_class_sequence,
     save_decisions,
+    standard_preview,
     undo_rollover,
 )
 from .models import Enrollment, PromotionDecision
@@ -69,8 +73,14 @@ def _home_context(request, error=""):
     confirmed = latest_confirmed()
     if draft is not None:
         ensure_decisions(draft)
+    if getattr(request.user, "role", "") == User.Role.ADMIN:
+        try:
+            ensure_standard_sequence(request.user, request)
+        except RolloverError as exc:
+            error = error or exc.message
     classes = list(SchoolClass.objects.filter(is_active=True).order_by("sort_order", "name"))
     steps = list(ClassStep.objects.select_related("school_class").order_by("position"))
+    promote_count, graduate_count = progression_counts()
     return {
         "active": "rollover",
         "draft": draft,
@@ -82,6 +92,9 @@ def _home_context(request, error=""):
         "steps": steps,
         "classes": classes,
         "ladder": _ladder(classes, steps),
+        "preview": standard_preview(),
+        "promote_count": promote_count,
+        "graduate_count": graduate_count,
         "school_days": "، ".join(school_day_names()),
         "days_key": SchoolSetting.objects.filter(key=DAYS_KEY).first(),
         "is_admin": request.user.role == User.Role.ADMIN,
@@ -126,6 +139,26 @@ def year_rollover_copy(request):
 
 
 @login_required
+@login_required
+def year_rollover_run(request):
+    if request.user.role != User.Role.ADMIN:
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("تأكيد الترفيع للمدير فقط.")
+    if request.method != "POST":
+        return redirect("students:year_rollover")
+    try:
+        run_year_rollover(
+            request.user,
+            request.POST.get("name"),
+            _date(request.POST.get("start")),
+            _date(request.POST.get("end")),
+            request,
+        )
+    except RolloverError as exc:
+        return render(request, "students/rollover.html", _home_context(request, exc.message))
+    return redirect("students:year_rollover_invoices")
+
+
 def year_rollover_sequence(request):
     error = ""
     if request.method == "POST":

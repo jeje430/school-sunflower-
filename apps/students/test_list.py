@@ -164,6 +164,43 @@ class StudentListTests(TestCase):
         self.assertNotContains(registrar, f"/students/{self.student.pk}/archive/")
         self.assertNotContains(registrar, f"/students/{self.student.pk}/delete/")
 
+    def test_reenroll_activates_an_archived_student_and_keeps_the_record(self):
+        self.client.force_login(self.admin)
+        hidden = self.client.get(f"/students/{self.student.pk}/", **HOST)
+        self.assertNotContains(hidden, "إعادة قيد")
+        archived = self.client.post(f"/students/{self.student.pk}/archive/", **HOST)
+        self.assertEqual(archived.status_code, 302)
+        _role("admin")
+        self.student.refresh_from_db()
+        previous = self.student.enrollments.get()
+        shown = self.client.get(f"/students/{self.student.pk}/", **HOST)
+        self.assertContains(shown, "إعادة قيد في سنة جديدة")
+        self.assertContains(shown, "تأكيد القيد وتفعيل الطالب")
+        saved = self.client.post(
+            f"/students/{self.student.pk}/re-enroll/",
+            {"year": str(self.year.pk), "school_class": str(self.school_class.pk), "note": "عاد للمدرسة"},
+            **HOST,
+        )
+        self.assertRedirects(saved, f"/students/{self.student.pk}/", fetch_redirect_response=False)
+        _role("admin")
+        self.student.refresh_from_db()
+        previous.refresh_from_db()
+        self.assertEqual(self.student.status, Student.Status.ACTIVE)
+        self.assertEqual(previous.academic_year_id, self.year.pk)
+        self.assertEqual(previous.status, Enrollment.Status.ACTIVE)
+        self.assertEqual(previous.school_class_id, self.school_class.pk)
+        row = AuditLog.objects.get(action="student_reenrolled", row_id=str(self.student.pk))
+        self.assertEqual(row.actor_id, self.admin.pk)
+        self.assertEqual(row.old_value["status"], Student.Status.ARCHIVED)
+        self.assertEqual(row.new_value["note"], "عاد للمدرسة")
+        again = self.client.post(
+            f"/students/{self.student.pk}/re-enroll/",
+            {"year": str(self.year.pk), "school_class": str(self.school_class.pk)},
+            **HOST,
+            follow=True,
+        )
+        self.assertContains(again, "مقيد في هذه السنة")
+
     def test_empty_school_has_an_arabic_empty_state(self):
         Student.objects.all().delete()
         self.client.force_login(self.admin)

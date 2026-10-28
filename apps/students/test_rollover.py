@@ -548,10 +548,10 @@ class RolloverTests(TestCase):
         self.client.force_login(self.admin)
         page = self.client.get(reverse("students:year_rollover"), **HOST)
         self.assertContains(page, "ينتقل تلقائياً إلى")
-        self.assertContains(page, "حفظ تسلسل الترفيع")
         self.assertContains(page, "مرحلة تخرج نهائية")
-        self.assertContains(page, "سياسة المتأخرات عند إعادة القيد")
-        self.assertContains(page, "تنبيه فقط")
+        self.assertContains(page, "تأكيد ترفيع الطلاب وبدء السنة الجديدة")
+        self.assertNotContains(page, "سياسة المتأخرات عند إعادة القيد")
+        self.assertNotContains(page, 'name="next-')
         self.assertNotContains(page, 'name="position-')
         self.assertNotContains(page, 'name="final-')
 

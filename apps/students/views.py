@@ -14,7 +14,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from apps.accounts.models import User
 from apps.academics.audit import write_audit
 from apps.academics.models import AcademicYear, SchoolClass
+from apps.finance.billing import current_academic_year, mandatory_items
 
+from .enrollment import RolloverError, open_enrollment, reenroll_student
 from .forms import StudentForm
 from .models import Enrollment, Student
 from .normalize import normalize_arabic
@@ -286,6 +288,16 @@ def student_detail(request, pk):
     payments = Payment.objects.none()
     if student.family_id:
         payments = Payment.objects.filter(family=student.family).select_related("receipt").order_by("-payment_date", "-id")
+    year = current_academic_year()
+    current = open_enrollment(student, year)
+    enrolled_now = current is not None and current.status == Enrollment.Status.ACTIVE
+    carryover = balance.prior_remaining
+    if carryover <= 0 and not enrolled_now and balance.remaining > 0:
+        carryover = balance.remaining
+    class_fees = []
+    for item in SchoolClass.objects.filter(is_active=True):
+        amount = sum((row.amount for row in mandatory_items(year, item)), 0) if year else 0
+        class_fees.append({"pk": item.pk, "name": item.name, "fee": amount})
     return render(
         request,
         "students/detail.html",
@@ -303,8 +315,32 @@ def student_detail(request, pk):
             "enrollments": student.enrollments.select_related("academic_year", "school_class", "section").order_by(
                 "academic_year__start_year", "id"
             ),
+            "can_reenroll": not enrolled_now and year is not None,
+            "reenroll_year": year,
+            "reenroll_years": AcademicYear.objects.all(),
+            "class_fees": class_fees,
+            "carryover": carryover,
         },
     )
+
+
+@login_required
+def student_reenroll(request, pk):
+    blocked = _guard(request)
+    if blocked:
+        return blocked
+    if request.method != "POST":
+        return redirect("students:detail", pk=pk)
+    student = get_object_or_404(Student, pk=pk)
+    year = AcademicYear.objects.filter(pk=request.POST.get("year") or 0).first()
+    school_class = SchoolClass.objects.filter(pk=request.POST.get("school_class") or 0, is_active=True).first()
+    try:
+        reenroll_student(request.user, student, year, school_class, request.POST.get("note") or "", request)
+    except RolloverError as exc:
+        messages.error(request, exc.message)
+        return redirect("students:detail", pk=pk)
+    messages.success(request, f"تم قيد {student.full_name} في {year.name}.")
+    return redirect("students:detail", pk=pk)
 
 
 def _delete_block(student):

@@ -23,6 +23,12 @@
       </div>
     </form>
 
+    <section class="record-form settings-block">
+      <h2>إغلاق السنة وترفيع الطلاب</h2>
+      <p class="profile-note">مرة في السنة. الحضانة تنتقل إلى pre-KG ثم KG1 وKG2، ثم الفصول حتى ثالثة ثانوي، ثم التخرج. المتأخرات تبقى مطالباً بها.</p>
+      <a class="gold-btn" href="{% url 'students:year_rollover' %}">إغلاق السنة وترفيع الطلاب 🎓</a>
+    </section>
+
     <form class="record-form settings-block" method="post">
       {% csrf_token %}
       <h2>صف جديد</h2>

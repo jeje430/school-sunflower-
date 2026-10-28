@@ -5,73 +5,66 @@
 {% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
 
 {% block workspace_content %}
-  <section class="home">
+  <section class="panel">
     <header class="roster-head">
-      <h1>إغلاق السنة وفتح سنة جديدة</h1>
-      <a href="{% url 'students:year_rollover_promote' %}">قرارات الترفيع</a>
-      <a href="{% url 'students:year_rollover_preview' %}">المعاينة</a>
+      <div>
+        <h1>إغلاق السنة وترفيع الطلاب</h1>
+        <p class="family-phone">التسلسل ثابت من الحضانة حتى ثالثة ثانوي، ثم التخرج. المتأخرات تبقى على الرصيد.</p>
+      </div>
     </header>
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    <p>أيام الدراسة الأسبوعية تبقى كما هي{% if school_days %}: {{ school_days }}{% endif %}.</p>
-    <p>لا توجد فصول أو أشهر تقييم لنسخها.</p>
+
+    <h2>مسار الترفيع</h2>
+    <div class="ladder ladder-readonly">
+      {% for row in preview %}
+        <div class="ladder-row">
+          <strong>{{ row.name }}</strong>
+          <span class="ladder-to">ينتقل تلقائياً إلى</span>
+          {% if row.is_final %}
+            <span class="grad-badge">مرحلة تخرج نهائية</span>
+          {% else %}
+            <span>{{ row.next_name }}</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="kpi-row rollover-summary">
+      <article class="kpi-card">
+        <span>طلاب ينتقلون للصف التالي</span>
+        <strong>{{ promote_count }}</strong>
+      </article>
+      <article class="kpi-card">
+        <span>طلاب مرحلة التخرج</span>
+        <strong>{{ graduate_count }}</strong>
+      </article>
+    </div>
+
     {% if is_admin %}
-      <form method="post" action="{% url 'students:year_rollover_sequence' %}" class="home-panel">
+      <form class="home-panel" method="post" action="{% url 'students:year_rollover_run' %}" id="rollover-form">
         {% csrf_token %}
-        <h2>ترتيب الصفوف</h2>
-        <div class="ladder">
-          {% for row in ladder %}
-            <div class="ladder-row">
-              <strong>{{ row.item.name }}</strong>
-              <span class="ladder-to">ينتقل تلقائياً إلى</span>
-              <div class="ladder-next">
-                <select name="next-{{ row.item.pk }}" required>
-                  {% for choice in classes %}
-                    {% if choice.pk != row.item.pk %}
-                      <option value="{{ choice.pk }}" {% if row.next == choice.pk|stringformat:"s" %}selected{% endif %}>{{ choice.name }}</option>
-                    {% endif %}
-                  {% endfor %}
-                  <option value="final" {% if row.is_final %}selected{% endif %}>مرحلة تخرج نهائية</option>
-                </select>
-                {% if row.is_final %}<span class="grad-badge">مرحلة تخرج نهائية</span>{% endif %}
-              </div>
-            </div>
-          {% endfor %}
+        <h2>السنة الجديدة</h2>
+        {% if draft %}
+          <p>المسودة جاهزة: {{ draft.target_year.name }} بعد {{ draft.source_year.name }}.</p>
+        {% else %}
+          <div class="form-grid">
+            <label class="form-row"><span>اسم السنة</span><input class="form-control" name="name" required placeholder="2027-2028"></label>
+            <label class="form-row"><span>من</span><input class="form-control" type="date" name="start" required></label>
+            <label class="form-row"><span>إلى</span><input class="form-control" type="date" name="end" required></label>
+          </div>
+        {% endif %}
+        <div class="form-actions">
+          <button class="gold-btn" type="button" id="open-rollover">تأكيد ترفيع الطلاب وبدء السنة الجديدة 🚀</button>
         </div>
-        <button class="gold-btn" type="submit">حفظ تسلسل الترفيع</button>
+        <dialog class="reenroll-modal" id="rollover-modal">
+          <h2>تأكيد الترفيع</h2>
+          <p>يُنقَل كل طالب نشط إلى صفه التالي، ويتخرج صف ثالثة ثانوي. قيود السنوات السابقة والفواتير القديمة تبقى.</p>
+          <div class="form-actions">
+            <button class="gold-btn" type="submit">تأكيد ترفيع الطلاب وبدء السنة الجديدة 🚀</button>
+            <button class="line-btn" type="button" id="close-rollover">إلغاء</button>
+          </div>
+        </dialog>
       </form>
-      <form method="post" action="{% url 'students:year_rollover_sequence' %}" class="home-panel">
-        {% csrf_token %}
-        <h2>سياسة المتأخرات عند إعادة القيد</h2>
-        <div class="policy-cards">
-          <label class="policy-card">
-            <input type="radio" name="policy" value="warn" {% if policy == "warn" %}checked{% endif %}>
-            <strong>تنبيه فقط</strong>
-            <span>يظهر المتبقي من السنوات السابقة ولا يمنع إعادة القيد.</span>
-          </label>
-          <label class="policy-card">
-            <input type="radio" name="policy" value="block" {% if policy == "block" %}checked{% endif %}>
-            <strong>منع حتى سبب تجاوز</strong>
-            <span>لا يُعاد القيد إذا بقي مبلغ من سنة سابقة إلا إذا كُتب سبب التجاوز.</span>
-          </label>
-        </div>
-        <button class="gold-btn" type="submit">حفظ السياسة</button>
-      </form>
-      {% if not draft %}
-        <form method="post" action="{% url 'students:year_rollover_open' %}" class="home-panel">
-          {% csrf_token %}
-          <h2>سنة جديدة</h2>
-          <label>الاسم <input name="name" required></label>
-          <label>من <input type="date" name="start" required></label>
-          <label>إلى <input type="date" name="end" required></label>
-          <button class="gold-btn" type="submit">إنشاء المسودة</button>
-        </form>
-      {% else %}
-        <p>مسودة {{ draft.target_year.name }} من {{ draft.source_year.name }}. ليست السنة الحالية بعد.</p>
-        <form method="post" action="{% url 'students:year_rollover_copy' %}">
-          {% csrf_token %}
-          <button class="gold-btn" type="submit">نسخ الرسوم والشعب والخطة والعطل</button>
-        </form>
-      {% endif %}
       {% if confirmed %}
         <form method="post" action="{% url 'students:year_rollover_undo' %}">
           {% csrf_token %}
@@ -79,9 +72,24 @@
         </form>
       {% endif %}
     {% elif draft %}
-      <p>المسودة {{ draft.target_year.name }}. عدّل قرارات الترفيع قبل تأكيد المدير.</p>
+      <p>المسودة {{ draft.target_year.name }}. التأكيد للمدير.</p>
     {% else %}
       <p>المدير لم يفتح السنة بعد.</p>
     {% endif %}
   </section>
+  {% if is_admin %}
+    <script>
+      (function () {
+        var dialog = document.getElementById("rollover-modal");
+        var open = document.getElementById("open-rollover");
+        var close = document.getElementById("close-rollover");
+        if (!dialog || !open) return;
+        open.addEventListener("click", function () { dialog.showModal(); });
+        if (close) close.addEventListener("click", function () { dialog.close(); });
+        dialog.addEventListener("click", function (event) {
+          if (event.target === dialog) dialog.close();
+        });
+      }());
+    </script>
+  {% endif %}
 {% endblock %}

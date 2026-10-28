@@ -10,6 +10,9 @@
     <header class="roster-head">
       <h1>{{ student.full_name }}</h1>
       <div class="roster-actions">
+        {% if can_reenroll %}
+          <button class="gold-btn reenroll-btn" type="button" id="open-reenroll">إعادة قيد في سنة جديدة 🎓</button>
+        {% endif %}
         {% if can_edit %}
           <a class="gold-btn" href="{% url 'students:update' student.pk %}">تعديل البيانات</a>
         {% endif %}
@@ -141,4 +144,62 @@
       </table>
     </div>
   </section>
+  {% if can_reenroll %}
+    <dialog class="reenroll-modal" id="reenroll-modal">
+      <form method="post" action="{% url 'students:re_enroll' student.pk %}">
+        {% csrf_token %}
+        <h2>إعادة قيد الطالب: {{ student.full_name }}</h2>
+        <label class="form-row">
+          <span>السنة الدراسية</span>
+          <select class="form-control" name="year" id="reenroll-year" required>
+            {% for item in reenroll_years %}
+              <option value="{{ item.pk }}" {% if reenroll_year and item.pk == reenroll_year.pk %}selected{% endif %}>{{ item.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="form-row">
+          <span>الصف الدراسي</span>
+          <select class="form-control" name="school_class" id="reenroll-class" required>
+            {% for item in class_fees %}
+              <option value="{{ item.pk }}" data-fee="{{ item.fee }}">{{ item.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% if carryover > 0 %}
+          <p class="carry-badge">تنبيه مالي: يوجد رصيد سابق غير مسدد قدره {{ carryover }} د.ل سيظل مرحّلاً ومطالباً به.</p>
+        {% endif %}
+        <p class="profile-note">رسوم الصف المختار: <strong id="reenroll-fee">—</strong> د.ل</p>
+        <label class="form-row">
+          <span>ملاحظات القيد</span>
+          <input class="form-control" name="note" maxlength="300" placeholder="انتقل سابقاً وعاد للمدرسة">
+        </label>
+        <div class="form-actions">
+          <button class="gold-btn" type="submit">تأكيد القيد وتفعيل الطالب</button>
+          <button class="line-btn" type="button" id="close-reenroll">إلغاء</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      (function () {
+        var dialog = document.getElementById("reenroll-modal");
+        var open = document.getElementById("open-reenroll");
+        var close = document.getElementById("close-reenroll");
+        var choice = document.getElementById("reenroll-class");
+        var fee = document.getElementById("reenroll-fee");
+        function showFee() {
+          var option = choice.options[choice.selectedIndex];
+          fee.textContent = option ? option.getAttribute("data-fee") : "—";
+        }
+        if (choice) {
+          choice.addEventListener("change", showFee);
+          showFee();
+        }
+        if (open) open.addEventListener("click", function () { dialog.showModal(); });
+        if (close) close.addEventListener("click", function () { dialog.close(); });
+        dialog.addEventListener("click", function (event) {
+          if (event.target === dialog) dialog.close();
+        });
+      }());
+    </script>
+  {% endif %}
 {% endblock %}
