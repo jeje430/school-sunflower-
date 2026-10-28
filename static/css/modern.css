@@ -1101,6 +1101,24 @@ html:has(.page-parent),
   color: #ffffff;
 }
 
+.pay-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12.5rem auto;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+
+.pay-search .line-btn {
+  height: 42px;
+}
+
+@media (max-width: 720px) {
+  .pay-search {
+    grid-template-columns: 1fr;
+  }
+}
+
 .expense-modal {
   width: min(34rem, calc(100vw - 2rem));
   border: 1px solid #e2e8f0;

@@ -222,7 +222,7 @@ def _build():
     InstallmentPlanItem.objects.create(plan=plan, sequence=3, due_date=later, percentage=Decimal("30.000"))
     SchoolSetting.objects.update_or_create(key=CURRENT_YEAR_KEY, defaults={"value": str(year.pk)})
     SchoolSetting.objects.update_or_create(key=DEFAULT_PLAN_KEY, defaults={"value": str(plan.pk)})
-    SchoolSetting.objects.update_or_create(key="count_cheques_only_when_cleared", defaults={"value": "1"})
+    SchoolSetting.objects.update_or_create(key="count_cheques_only_when_cleared", defaults={"value": "0"})
 
     admin_code = generate_access_code()
     finance_code = generate_access_code()

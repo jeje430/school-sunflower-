@@ -172,12 +172,12 @@ class ReminderTests(TestCase):
             cheque_bank="الجمهورية",
             cheque_date=timezone.localdate(),
         )
+        self.assertEqual(family_balance(self.family).remaining, Decimal("0.000"))
         self.client.force_login(self.finance)
         hidden = self.client.get("/fees/reminders/", **HOST)
         self.assertNotContains(hidden, "صك قيد التحصيل")
         shown = self.client.get("/fees/reminders/?include_pending=1", **HOST)
-        self.assertContains(shown, "صك قيد التحصيل")
-        self.assertContains(shown, "80.000")
+        self.assertNotContains(shown, "صك قيد التحصيل")
 
     def test_template_edit_is_admin_only_and_other_roles_are_forbidden(self):
         self.client.force_login(self.finance)

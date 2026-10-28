@@ -20,7 +20,7 @@
     </header>
     {% if alerts %}<p class="form-warning">صك مرتجع على هذه العائلة.</p>{% endif %}
     {% if balance.pending_cheques > 0 %}
-      <p class="form-warning">صكوك بانتظار التحصيل: {{ balance.pending_cheques }} د.ل. لا تُخصم من الرصيد قبل التحصيل.</p>
+      <p class="form-warning">صكوك لم يحصّلها المصرف بعد: {{ balance.pending_cheques }} د.ل. المبلغ محسوب في الرصيد.</p>
     {% endif %}
     {% if cheque_hold %}
       <p class="form-warning">صك قيد التحصيل. المتبقي مغطى بصك لم يُحصَّل بعد، لذلك لا تدخل العائلة في التذكير إلا إذا طُلب إظهارها.</p>

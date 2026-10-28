@@ -16,7 +16,7 @@ from apps.academics.profile import get_profile, school_today, school_zone
 from apps.students.models import Family
 from apps.students.phones import contact_choice
 
-from .balances import cheques_count_only_when_cleared, family_balance, open_installments, student_balance
+from .balances import family_balance, open_installments, student_balance
 from .models import InstallmentReminder, ReminderLog, ReminderTemplate
 from .receipts import draw_rtl, _ensure_font
 
@@ -90,10 +90,9 @@ def render_message(template, values):
 
 
 def covered_by_pending(balance):
-    """المتبقي الظاهر كله ينتظر تحصيل صك، لذلك لا يُذكَّر إلا عند طلب إظهاره."""
-    if not cheques_count_only_when_cleared():
-        return False
-    return balance.remaining > 0 and balance.pending_cheques >= balance.remaining
+    """الصك المستلم محسوب في الرصيد، فلا يُخفى تذكير لمتبقٍ حقيقي."""
+    del balance
+    return False
 
 
 def age_bucket(due, today):

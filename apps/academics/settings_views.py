@@ -7,6 +7,8 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
 from apps.accounts.views import forbid_unless_admin
+from apps.finance.balances import backdate_limit_days, receipt_number_format
+from apps.finance.payment_views import _save_payment_settings
 
 from .audit import write_audit
 from .models import AcademicYear, ClassFee, SchoolClass, SchoolSetting, SiblingDiscountRule
@@ -67,6 +69,8 @@ def school_settings(request):
             "rules": SiblingDiscountRule.objects.all(),
             "rule_types": SiblingDiscountRule.RuleType.choices,
             "limits": _setting_map(),
+            "backdate_days": backdate_limit_days(),
+            "receipt_format": receipt_number_format(),
         },
     )
 
@@ -85,6 +89,8 @@ def _handle(request):
         return _save_rules(request)
     if action == "save_limits":
         return _save_limits(request)
+    if action == "save_payment_settings":
+        return _save_payment_settings(request)
     return "الإجراء غير معروف."
 
 

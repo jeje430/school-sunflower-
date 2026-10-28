@@ -247,7 +247,7 @@ def build_receipt_pdf(payload, page="a4"):
     line("المتبقي بعد الدفعة", f"{payload['balance_after']} د.ل")
     line("استلمها", payload["receiver"])
     if payload.get("pending"):
-        draw_rtl(pdf, "هذا الصك بانتظار التحصيل ولم يُخصم من الرصيد بعد.", width - margin, y, 11)
+        draw_rtl(pdf, "الصك بانتظار التحصيل من المصرف، والمبلغ محسوب في الرصيد.", width - margin, y, 11)
         y -= 6 * mm
     if payload.get("cancelled"):
         draw_rtl(pdf, "ملغى", width - margin, y, 12)

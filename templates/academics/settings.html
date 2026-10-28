@@ -13,6 +13,18 @@
 
     <form class="record-form settings-block" method="post">
       {% csrf_token %}
+      <h2>إعدادات الدفع</h2>
+      <div class="form-grid">
+        <label class="form-row"><span>أقصى رجوع بالتاريخ بالأيام</span><input class="form-control" name="backdate_days" value="{{ backdate_days }}" inputmode="numeric"></label>
+        <label class="form-row"><span>صيغة رقم الإيصال</span><input class="form-control" name="receipt_format" value="{{ receipt_format }}"></label>
+      </div>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit" name="action" value="save_payment_settings">حفظ إعدادات الدفع</button>
+      </div>
+    </form>
+
+    <form class="record-form settings-block" method="post">
+      {% csrf_token %}
       <h2>صف جديد</h2>
       <div class="form-grid">
         <label class="form-row"><span>اسم الصف</span><input class="form-control" name="name"></label>

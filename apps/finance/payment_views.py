@@ -18,13 +18,10 @@ from apps.students.phones import contact_choice
 
 from .balances import (
     BACKDATE_SETTING,
-    CHEQUE_SETTING,
     RECEIPT_FORMAT_SETTING,
     backdate_limit_days,
-    cheques_count_only_when_cleared,
     family_balance,
     open_installments,
-    receipt_number_format,
     setting_value,
 )
 from .billing import current_academic_year
@@ -99,7 +96,6 @@ def _save_payment_settings(request):
     if "{seq" not in pattern or "{year" not in pattern or len(pattern) > 60:
         return "صيغة الإيصال تحتاج {year} و{seq} ولا تتجاوز 60 حرفًا."
     updates = {
-        CHEQUE_SETTING: "1" if request.POST.get("cheques_when_cleared") == "1" else "0",
         BACKDATE_SETTING: days,
         RECEIPT_FORMAT_SETTING: pattern,
     }
@@ -163,10 +159,6 @@ def payments_list(request):
     if blocked:
         return blocked
     error = ""
-    if request.method == "POST" and request.POST.get("action") == "settings":
-        error = _save_payment_settings(request)
-        if not error:
-            return redirect("finance:payments")
     rows = visible_payments(request.user)
     query = (request.GET.get("q") or "").strip()
     method = (request.GET.get("method") or "").strip()
@@ -198,9 +190,6 @@ def payments_list(request):
             "can_record": can_record(request.user),
             "is_admin": request.user.role == User.Role.ADMIN,
             "error": error,
-            "cheque_setting": cheques_count_only_when_cleared(),
-            "backdate_days": backdate_limit_days(),
-            "receipt_format": receipt_number_format(),
             "kpis": screen_figures(),
         },
     )

@@ -169,7 +169,7 @@ class PaymentTests(TestCase):
             cheque_date=timezone.localdate(),
         )
         waiting = family_balance(self.family)
-        self.assertEqual(waiting.remaining, Decimal("80.000"))
+        self.assertEqual(waiting.remaining, Decimal("0.000"))
         self.assertEqual(waiting.pending_cheques, Decimal("80.000"))
         self.client.force_login(self.admin)
         page = self.client.get(f"/fees/payments/{payment.pk}/", **HOST)
@@ -193,7 +193,7 @@ class PaymentTests(TestCase):
         self.assertTrue(PaymentAllocation.objects.filter(payment=payment, is_reversal=True).exists())
         self.assertEqual(family_balance(self.family).remaining, Decimal("80.000"))
         alert = self.client.get("/fees/payments/", **HOST)
-        self.assertContains(alert, "مرتجعة")
+        self.assertContains(alert, "مرتجع")
 
     def test_payment_cannot_be_edited_or_deleted(self):
         student = self._student("يوسف", "P-5")

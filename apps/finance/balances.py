@@ -16,7 +16,7 @@ CHEQUE_SETTING = "count_cheques_only_when_cleared"
 BACKDATE_SETTING = "payment_backdate_days"
 RECEIPT_FORMAT_SETTING = "receipt_number_format"
 SETTING_DEFAULTS = {
-    CHEQUE_SETTING: "1",
+    CHEQUE_SETTING: "0",
     BACKDATE_SETTING: "7",
     RECEIPT_FORMAT_SETTING: "SS-{year}-{seq:06d}",
 }
@@ -59,7 +59,7 @@ def payment_counts(payment):
     if payment.cheque_status == Payment.ChequeStatus.CLEARED:
         return True
     if payment.cheque_status == Payment.ChequeStatus.RECEIVED:
-        return not cheques_count_only_when_cleared()
+        return True
     return False
 
 

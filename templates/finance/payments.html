@@ -12,18 +12,11 @@
     {% include "finance/setup_nav.html" %}
     {% include "finance/kpi_cards.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    {% if alerts %}
-      <p class="form-warning">تنبيه: صكوك مرتجعة — {% for item in alerts %}<a href="{% url 'finance:family' item.family_id %}">{{ item.family.family_name }}</a> {{ item.amount }} د.ل{% if not forloop.last %}، {% endif %}{% endfor %}</p>
-    {% endif %}
-    <form method="get" class="roster-tools">
+    <form method="get" class="pay-search">
       <input class="form-control" name="q" value="{{ query }}" placeholder="عائلة أو رقم إيصال أو مرجع">
       <select class="form-control" name="method">
         <option value="">كل الطرق</option>
         {% for value, label in methods %}<option value="{{ value }}" {% if method == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-      </select>
-      <select class="form-control" name="status">
-        <option value="">كل الحالات</option>
-        {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
       <button class="line-btn" type="submit">بحث</button>
     </form>
@@ -46,16 +39,5 @@
         </tbody>
       </table>
     </div>
-    {% if is_admin %}
-      <form method="post" class="form-grid">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="settings">
-        <h2>إعدادات الدفع</h2>
-        <label class="form-check"><input type="checkbox" name="cheques_when_cleared" value="1" {% if cheque_setting %}checked{% endif %}><span>احتساب الصك عند التحصيل فقط</span></label>
-        <label class="form-row"><span>أقصى رجوع بالتاريخ بالأيام</span><input class="form-control" name="backdate_days" value="{{ backdate_days }}" inputmode="numeric"></label>
-        <label class="form-row"><span>صيغة رقم الإيصال</span><input class="form-control" name="receipt_format" value="{{ receipt_format }}"></label>
-        <button class="gold-btn" type="submit">حفظ الإعدادات</button>
-      </form>
-    {% endif %}
   </section>
 {% endblock %}

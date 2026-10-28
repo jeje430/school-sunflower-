@@ -14,7 +14,7 @@
       </div>
     </header>
     {% if payment.status == "cancelled" %}<p class="form-warning">ملغى. السبب: {{ payment.cancellation_reason }}</p>{% endif %}
-    {% if payment.cheque_status == "received" and payment.status == "valid" %}<p class="form-warning">بانتظار التحصيل. مبلغ الصك {{ payment.amount }} د.ل لم يُخصم من الرصيد بعد.</p>{% endif %}
+    {% if payment.cheque_status == "received" and payment.status == "valid" %}<p class="form-warning">بانتظار التحصيل من المصرف. المبلغ محسوب في رصيد الأسرة.</p>{% endif %}
     {% if payment.cheque_status == "bounced" %}<p class="form-warning">صك مرتجع. التوزيع عُكس والرصيد عاد.</p>{% endif %}
     <p>{{ school_name }} — {{ receipt.number|school_digits }} — {{ payment.payment_date|school_date }}</p>
     <p>العائلة: {{ payment.family.father_name }} {{ payment.family.family_name }}</p>
