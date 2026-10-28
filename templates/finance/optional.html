@@ -13,14 +13,7 @@
       <input type="hidden" name="action" value="add">
       <label class="optional-field">
         <span>اسم البند / النشاط</span>
-        <input class="form-control" name="item_name" placeholder="مثل: رحلة منتزه النورس، نشاط سباحة، حفل التخرج">
-      </label>
-      <label class="optional-field">
-        <span>أو نوع اختياري موجود</span>
-        <select class="form-control" name="fee_type">
-          <option value="">بند جديد</option>
-          {% for item in types %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}
-        </select>
+        <input class="form-control" name="item_name" required placeholder="مثل: رحلة منتزه النورس، نشاط سباحة، حفل التخرج">
       </label>
       <div class="optional-pair">
         <label class="optional-field">

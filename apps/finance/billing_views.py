@@ -439,20 +439,13 @@ def optional_fee(request):
     elif request.method == "POST" and request.POST.get("action") == "add":
         year = current_academic_year()
         name = (request.POST.get("item_name") or "").strip()
-        fee_type = FeeType.objects.filter(
-            pk=request.POST.get("fee_type") or 0,
-            is_optional=True,
-            is_active=True,
-        ).first()
-        if not name and fee_type is not None:
-            name = fee_type.name
         amount = _money(request.POST.get("amount"))
         due = parse_date(request.POST.get("due_date") or "")
         target = request.POST.get("target") or ""
         if year is None:
             error = "حدّد السنة الدراسية أولًا."
         elif not name:
-            error = "اكتب اسم البند أو اختر نوعًا موجودًا."
+            error = "اكتب اسم البند."
         elif amount is None or amount <= 0:
             error = "اكتب المبلغ بالدينار، مثل 35.000."
         else:
@@ -473,7 +466,7 @@ def optional_fee(request):
                 error = "اختر طلابًا أو فصولًا فيها طلاب."
             else:
                 with transaction.atomic():
-                    item, error = _new_optional_item(request, year, name, fee_type, amount, due)
+                    item, error = _new_optional_item(request, year, name, None, amount, due)
                     if not error:
                         error = add_optional(list(students), item, request.user, request)
                     if error:
@@ -489,7 +482,6 @@ def optional_fee(request):
             with transaction.atomic():
                 error = reverse_line(line, request.user, request)
             if not error:
-                messages.success(request, "أُضيف سطر عكسي. السطر الأصلي بقي كما هو.")
                 return redirect("finance:optional")
     if request.method == "POST" and request.POST.get("action") == "remove_group":
         day = parse_date(request.POST.get("added_on") or "")
@@ -512,7 +504,6 @@ def optional_fee(request):
                 if error:
                     transaction.set_rollback(True)
             if not error:
-                messages.success(request, "أُضيف سطر عكسي. السطر الأصلي بقي كما هو.")
                 return redirect("finance:optional")
     lines = (
         InvoiceLine.objects.filter(fee_item__fee_type__is_optional=True, is_reversal=False)
@@ -525,7 +516,6 @@ def optional_fee(request):
         "finance/optional.html",
         {
             "active": "fees",
-            "types": FeeType.objects.filter(is_optional=True, is_active=True).order_by("name"),
             "classes": SchoolClass.objects.filter(is_active=True),
             "students": Student.objects.filter(status=Student.Status.ACTIVE).order_by("given_name"),
             "groups": _optional_groups(lines),

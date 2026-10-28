@@ -374,6 +374,22 @@ class BillingTests(TestCase):
         line = InvoiceLine.objects.get(fee_item=trip, is_reversal=False)
         removed = self.client.post("/fees/optional/", {"action": "remove", "line": str(line.pk)}, **HOST)
         self.assertEqual(removed.status_code, 302)
+        page = self.client.get("/fees/optional/", **HOST)
+        self.assertNotContains(page, "أو نوع اختياري موجود")
+        self.assertNotContains(page, "أُضيف سطر عكسي")
+        refused = self.client.post(
+            "/fees/optional/",
+            {
+                "action": "add",
+                "fee_type": str(optional_type.pk),
+                "amount": "12.000",
+                "target": "students",
+                "students": str(student.pk),
+            },
+            **HOST,
+        )
+        self.assertEqual(refused.status_code, 200)
+        self.assertContains(refused, "اكتب اسم البند.")
         remove_row = self._audit("reverse_invoice_line")
         self.assertEqual(remove_row.old_value["final_amount"], "12.000")
         self.assertEqual(remove_row.new_value["final_amount"], "-12.000")
