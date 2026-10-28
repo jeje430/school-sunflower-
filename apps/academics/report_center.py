@@ -48,7 +48,7 @@ ORIGIN_CHOICES = (("libyan", "ليبي"), ("foreign", "أجنبي"))
 TABS = (
     ("students", "academics:report_students", "تقرير الطلاب والقيد 🎓", frozenset({ADMIN, REGISTRAR})),
     ("treasury", "academics:report_collections", "كشف المقبوضات والخزينة 💵", frozenset({ADMIN, FINANCE})),
-    ("staff", "academics:report_staff", "كشف الكادر والمعلمين 👥", frozenset({ADMIN, REGISTRAR})),
+    ("staff", "academics:report_staff", "كشف الكادر والمعلمين 👥", frozenset({ADMIN})),
 )
 
 STUDENT_HEADERS = ["رقم القيد", "رقم الجلوس", "اسم الطالب", "الصف", "الشعبة", "الجنسية", "هاتف الأب", "الحالة"]

@@ -80,6 +80,8 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 # يوفّر {{ school_name }} لكل الصفحات
                 "apps.core.context_processors.school",
+                # يخفي عناصر القائمة التي لا يملك الدور تبويبًا فيها
+                "apps.core.context_processors.navigation",
             ],
         },
     },

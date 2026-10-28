@@ -11,7 +11,7 @@
 | `academics:report` | الصحف | admin |
 | `academics:report_collections` | كشف المقبوضات والخزينة | admin، finance |
 | `academics:report_coverage` | تغطية المعلمين | admin، exams_coordinator |
-| `academics:report_staff` | كشف الكادر والمعلمين | admin، registrar |
+| `academics:report_staff` | كشف الكادر والمعلمين | admin |
 | `academics:report_students` | تقرير الطلاب والقيد | admin، registrar |
 | `academics:report_withdrawals` | تقرير الانسحاب | admin، finance، registrar |
 | `academics:reports_center` | التقارير | admin، finance، registrar |

@@ -11,7 +11,7 @@
     <a class="{% if active == 'students' %}is-active{% endif %}" href="{% url 'students:list' %}">الطلاب</a>
     <a class="{% if active == 'attendance' %}is-active{% endif %}" href="{% url 'accounts:attendance' %}">الحضور</a>
   {% endif %}
-  {% if "admin" in user.role_names or "finance" in user.role_names or "registrar" in user.role_names %}
+  {% if nav_reports %}
     <a class="{% if active == 'center' %}is-active{% endif %}" href="{% url 'academics:reports_center' %}">التقارير</a>
   {% endif %}
   {% if "admin" in user.role_names or "exams_coordinator" in user.role_names or "teacher" in user.role_names or "registrar" in user.role_names %}
@@ -26,7 +26,7 @@
   {% if "admin" in user.role_names or "finance" in user.role_names %}
     <a class="{% if active == 'fees' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:invoices' %}">الرسوم</a>
   {% endif %}
-  {% if user.role == "admin" %}
+  {% if nav_expenses %}
     <a class="{% if active == 'expenses' %}is-active{% endif %}" href="{% url 'finance:expenses' %}">المصروفات وحساب المدرسة 💼</a>
   {% endif %}
   {% if user.role == "admin" %}

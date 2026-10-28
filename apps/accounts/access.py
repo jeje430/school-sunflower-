@@ -80,7 +80,7 @@ MATRIX = {
     ("academics", "reports_center"): frozenset({ADMIN, FINANCE, REGISTRAR}),
     ("academics", "report_students"): frozenset({ADMIN, REGISTRAR}),
     ("academics", "report_collections"): frozenset({ADMIN, FINANCE}),
-    ("academics", "report_staff"): frozenset({ADMIN, REGISTRAR}),
+    ("academics", "report_staff"): frozenset({ADMIN}),
     ("academics", "report_withdrawals"): frozenset({ADMIN, FINANCE, REGISTRAR}),
     ("academics", "report_coverage"): frozenset({ADMIN, EXAMS}),
     ("grades", "grade_entry"): frozenset({ADMIN, EXAMS, REGISTRAR, TEACHER}),

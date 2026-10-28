@@ -584,7 +584,7 @@ def _ledger(request):
     return render(
         request,
         "finance/invoices.html",
-        {"active": "fees", "rows": rows, "families": family_balances(), "kpis": screen_figures()},
+        {"active": "fees", "rows": rows, "families": family_balances(), "kpis": screen_figures(request.user)},
     )
 
 

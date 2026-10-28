@@ -161,7 +161,7 @@ def payments_list(request):
             "can_record": can_record(request.user),
             "is_admin": request.user.role == User.Role.ADMIN,
             "error": error,
-            "kpis": screen_figures(),
+            "kpis": screen_figures(request.user),
         },
     )
 

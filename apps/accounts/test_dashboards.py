@@ -317,6 +317,45 @@ class DashboardReportTests(TestCase):
         self.assertTrue(pdf.content.startswith(b"%PDF"))
         self.assertNotIn("NID-EXCLUDE-991".encode("utf-8"), pdf.content)
 
+    def test_financial_cards_and_report_tabs_are_role_scoped(self):
+        student = self._student("نطاق", "D-11")
+        self._lined_installment(student, "40.000", self.today - timedelta(days=10))
+        self._pay("10.000")
+
+        self.client.force_login(self.finance)
+        payments = self.client.get(reverse("finance:payments"), **HOST)
+        self.assertContains(payments, "مقبوضات اليوم")
+        self.assertNotContains(payments, "إجمالي المتأخرات")
+        self.assertNotContains(payments, "نسبة التحصيل")
+        self.assertContains(payments, "/reports/center/")
+        self.assertNotContains(payments, "/fees/expenses/")
+        self.assertEqual(self.client.get(reverse("academics:report_collections"), **HOST).status_code, 200)
+        self.assertEqual(self.client.get(reverse("academics:report_students"), **HOST).status_code, 403)
+        self.assertEqual(self.client.get(reverse("academics:report_staff"), **HOST).status_code, 403)
+        self.assertEqual(self.client.get(reverse("finance:expenses"), **HOST).status_code, 403)
+
+        self.client.force_login(self.registrar)
+        students = self.client.get(reverse("academics:report_students"), **HOST)
+        self.assertEqual(students.status_code, 200)
+        self.assertContains(students, "/reports/center/")
+        self.assertNotContains(students, "/fees/expenses/")
+        self.assertNotContains(students, "إجمالي المتأخرات")
+        self.assertNotContains(students, "نسبة التحصيل")
+        self.assertEqual(self.client.get(reverse("academics:report_collections"), **HOST).status_code, 403)
+        self.assertEqual(self.client.get(reverse("academics:report_staff"), **HOST).status_code, 403)
+
+        self.client.force_login(self.teacher)
+        teacher_home = self.client.get(reverse("accounts:welcome"), **HOST)
+        self.assertNotContains(teacher_home, "/reports/center/")
+        self.assertNotContains(teacher_home, "/fees/expenses/")
+
+        self.client.force_login(self.admin)
+        admin_payments = self.client.get(reverse("finance:payments"), **HOST)
+        self.assertContains(admin_payments, "إجمالي المتأخرات")
+        self.assertContains(admin_payments, "نسبة التحصيل")
+        self.assertContains(admin_payments, "/fees/expenses/")
+        self.assertEqual(self.client.get(reverse("academics:report_staff"), **HOST).status_code, 200)
+
     def test_payments_total_stays_on_treasury_figure(self):
         student = self._student("دفعة", "D-8")
         self._lined_installment(student, "80.000", self.today)

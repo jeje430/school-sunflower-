@@ -27,3 +27,28 @@ def school(request):
             "school_email": "",
             "school_website": "",
         }
+
+
+# تبويبات مركز التقارير التي تُبنى منها حالة عنصر القائمة الجانبية.
+REPORT_TABS = (
+    ("academics", "report_students"),
+    ("academics", "report_collections"),
+    ("academics", "report_staff"),
+)
+
+
+def navigation(request):
+    """يُظهر عنصر القائمة فقط إذا كان للدور تبويب مسموح داخله."""
+    user = getattr(request, "user", None)
+    if user is None or not getattr(user, "is_authenticated", False):
+        return {"nav_reports": False, "nav_expenses": False}
+    from apps.accounts.access import MATRIX
+
+    def allowed(key):
+        roles = MATRIX.get(key, frozenset())
+        return bool(roles) and user.has_role(*roles)
+
+    return {
+        "nav_reports": any(allowed(key) for key in REPORT_TABS),
+        "nav_expenses": allowed(("finance", "expenses")),
+    }
