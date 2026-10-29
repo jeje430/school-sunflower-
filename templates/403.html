@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}طلب مرفوض - {{ school_name }}{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block body_class %}page-app{% endblock %}
+
+{% block content %}
+<section class="panel empty-panel" style="max-width: 500px; margin: 100px auto; text-align: center; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+    <div style="font-size: 60px; margin-bottom: 20px;">🛡️</div>
+    <h1 style="color: #1e293b; margin-bottom: 15px;">عفواً، انتهت صلاحية الجلسة</h1>
+    <p style="color: #64748b; font-size: 1.1rem; line-height: 1.6; margin-bottom: 30px;">
+        انتهت صلاحية الجلسة أو تم رفض الطلب لدواعي الأمان.<br>
+        يرجى إعادة تسجيل الدخول للمتابعة.
+    </p>
+    
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+        <a href="{% url 'accounts:login' %}" class="btn-back" style="background-color: #d97706; color: white; justify-content: center; padding: 12px; font-size: 1rem;">
+            العودة لتسجيل دخول الموظفين 🔄
+        </a>
+        <a href="{% url 'parents:login' %}" class="btn-back" style="background-color: #d97706; color: white; justify-content: center; padding: 12px; font-size: 1rem; opacity: 0.9;">
+            العودة لتسجيل دخول أولياء الأمور 🔄
+        </a>
+    </div>
+</section>
+{% endblock %}

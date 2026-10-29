@@ -156,3 +156,12 @@ LOGIN_REDIRECT_URL = "accounts:welcome"
 # ثلاثون دقيقة بلا طلب تُنهي الجلسة، وكل تنقّل يمدّدها.
 SESSION_COOKIE_AGE = 1800
 SESSION_SAVE_EVERY_REQUEST = True
+
+# إعدادات CSRF للمنافذ المحلية
+CSRF_TRUSTED_ORIGINS = [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8001",
+    "http://localhost:8001",
+]
+CSRF_FAILURE_VIEW = "apps.core.views.csrf_failure"
