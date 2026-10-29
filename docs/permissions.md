@@ -70,6 +70,7 @@
 | `finance:treasury_reopen` | إعادة فتح يوم | admin |
 | `finance:treasury_transfer` | تحويل خزينة | admin، finance |
 | `grades:grade_entry` | إدخال درجات الصحيفة | admin، exams_coordinator، registrar، teacher |
+| `grades:grade_entry_subjects_json` | مواد الصف للقائمة | admin، exams_coordinator، registrar، teacher |
 | `grading:grading_entry` | إدخال الدرجات | teacher |
 | `grading:grading_entry_choose` | اختيار عند التعارض | teacher |
 | `grading:grading_evaluation_entry` | إدخال التقويم | admin، exams_coordinator، teacher |

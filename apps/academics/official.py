@@ -58,6 +58,13 @@ INTERNATIONAL = (
 MONTHS = (
     ("أكتوبر", 10, 31, "October"),
     ("نوفمبر", 11, 30, "November"),
+    ("ديسمبر", 12, 31, "December"),
+    ("يناير", 1, 31, "January"),
+    ("فبراير", 2, 28, "February"),
+    ("مارس", 3, 31, "March"),
+    ("أبريل", 4, 30, "April"),
+    ("مايو", 5, 31, "May"),
+    ("يونيو", 6, 30, "June"),
 )
 SIGNS = ("الإدارة المدرسية", "منسقة الامتحانات", "ولي الأمر")
 LIBYA = ("دولة ليبيا", "وزارة التربية والتعليم")
@@ -126,12 +133,13 @@ def _months(year):
     for name, month_no, last, english in MONTHS:
         row = GradingMonth.objects.filter(academic_year=year, name=name).first()
         if row is None:
+            actual_year = year.start_year if month_no >= 8 else year.start_year + 1
             row = GradingMonth.objects.create(
                 academic_year=year,
                 term=term,
                 name=name,
-                start_date=date(year.start_year, month_no, 1),
-                end_date=date(year.start_year, month_no, last),
+                start_date=date(actual_year, month_no, 1),
+                end_date=date(actual_year, month_no, last),
             )
         rows.append(row)
     return rows
@@ -306,8 +314,8 @@ def paper_for(student, school_class, year):
 
     def subject_rows(program, catalog):
         built = []
-        month_sums = [Decimal("0"), Decimal("0")]
-        seen = [False, False]
+        month_sums = [Decimal("0")] * len(months)
+        seen = [False] * len(months)
         final_sum = Decimal("0")
         for name, maximum in catalog:
             row = None

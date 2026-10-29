@@ -1,6 +1,6 @@
 """شاشات إدخال ورقة التقييم الشهري ومعاينتها."""
 
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 
 from apps.academics.models import AcademicYear, GradingMonth, SchoolClass
@@ -51,6 +51,56 @@ def _months(year):
     return list(GradingMonth.objects.filter(academic_year=year).order_by("start_date", "id"))
 
 
+# الأدوار التي ترى كل مواد الصف. المعلم لا يراها إلا موادّه المسندة.
+GRADE_FULL_ROLES = (User.Role.ADMIN, User.Role.EXAMS, User.Role.REGISTRAR)
+
+
+def _visible_choices(user, year, school_class, choices):
+    """كل المواد للإدارة، ومواد المعلم المسندة فقط. أدوار الموظف تُجمع لا تُستبدل."""
+    if year is None or school_class is None or user.has_role(*GRADE_FULL_ROLES):
+        return choices
+    from apps.academics.models import HomeroomTeacher, TeacherAssignment
+
+    assigned = set(
+        TeacherAssignment.objects.filter(
+            teacher=user,
+            academic_year=year,
+            school_class=school_class,
+            status=TeacherAssignment.Status.ACTIVE,
+        ).values_list("subject_id", flat=True)
+    )
+    is_homeroom = HomeroomTeacher.objects.filter(
+        teacher=user,
+        academic_year=year,
+        section__school_class=school_class,
+    ).exists()
+    return [
+        item
+        for item in choices
+        if (item["kind"] == "number" and item["row"].subject_id in assigned)
+        or (item["kind"] == "rating" and is_homeroom)
+    ]
+
+
+def class_subjects_json(request):
+    """يرجع مواد الصف كـ JSON للاستخدام في AJAX."""
+    year = _selected_year(request.GET.get("year"))
+    school_class = _selected_class(year, request.GET.get("school_class"))
+    if year is None or school_class is None:
+        return JsonResponse({"choices": []})
+
+    # تجهيز مواد الورقة عند طلب الإدارة حتى لا تبقى القائمة فارغة.
+    current = current_academic_year()
+    if current is not None and year.pk == current.pk and request.user.has_role(*GRADE_FULL_ROLES):
+        try:
+            prepare_official(year, school_class)
+        except OfficialError:
+            pass
+
+    choices = _visible_choices(request.user, year, school_class, entry_choices(school_class, year))
+    return JsonResponse({"choices": [{"key": c["key"], "name": c["name"]} for c in choices]})
+
+
 def grade_entry(request):
     current = current_academic_year()
     year = _selected_year(request.POST.get("year") or request.GET.get("year"))
@@ -61,7 +111,7 @@ def grade_entry(request):
         and year is not None
         and current is not None
         and year.pk == current.pk
-        and request.user.has_role(User.Role.ADMIN, User.Role.EXAMS)
+        and request.user.has_role(*GRADE_FULL_ROLES)
     ):
         try:
             prepare_official(year, school_class)
@@ -69,7 +119,11 @@ def grade_entry(request):
             error = exc.message
     months = _months(year)
     month = official_month(year, request.POST.get("month") or request.GET.get("month"))
-    choices = [] if school_class is None or year is None else entry_choices(school_class, year)
+    choices = (
+        []
+        if school_class is None or year is None
+        else _visible_choices(request.user, year, school_class, entry_choices(school_class, year))
+    )
     selected = (request.POST.get("subject") or request.GET.get("subject") or "").strip()
     choice = next((row for row in choices if row["key"] == selected), None)
     roster = [] if school_class is None or year is None else class_roster(school_class, year)

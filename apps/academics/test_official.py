@@ -84,6 +84,16 @@ class OfficialSheetTests(TestCase):
         subject = ClassSubject.objects.get(
             academic_year=self.year, school_class=self.school_class, subject__name="الرياضيات"
         )
+        from apps.academics.models import ClassSection, TeacherAssignment
+
+        TeacherAssignment.objects.create(
+            academic_year=self.year,
+            school_class=self.school_class,
+            section=ClassSection.objects.filter(year=self.year, school_class=self.school_class).first(),
+            subject=subject.subject,
+            program=subject.program,
+            teacher=self.teacher,
+        )
         self.client.force_login(self.teacher)
         denied = self.client.post(
             "/grades/entry/",
@@ -156,3 +166,38 @@ class OfficialSheetTests(TestCase):
         self.assertContains(archived, "سنة مؤرشفة")
         self.assertContains(archived, old_year.name)
         self.assertFalse(GradingMonth.objects.filter(academic_year=old_year).exists())
+
+    def test_subjects_json_gives_admin_all_and_teacher_assigned_only(self):
+        from apps.academics.models import ClassSection, TeacherAssignment
+
+        self.client.force_login(self.admin)
+        admin_names = [
+            row["name"]
+            for row in self.client.get(
+                f"/grades/entry/subjects.json?school_class={self.school_class.pk}", **HOST
+            ).json()["choices"]
+        ]
+        self.assertIn("التربية الإسلامية", admin_names)
+        self.assertIn("الرياضيات", admin_names)
+        self.assertIn("English World", admin_names)
+
+        subject = ClassSubject.objects.get(
+            academic_year=self.year, school_class=self.school_class, subject__name="الرياضيات"
+        )
+        TeacherAssignment.objects.create(
+            academic_year=self.year,
+            school_class=self.school_class,
+            section=ClassSection.objects.filter(year=self.year, school_class=self.school_class).first(),
+            subject=subject.subject,
+            program=subject.program,
+            teacher=self.teacher,
+        )
+        self.client.force_login(self.teacher)
+        teacher_names = [
+            row["name"]
+            for row in self.client.get(
+                f"/grades/entry/subjects.json?school_class={self.school_class.pk}", **HOST
+            ).json()["choices"]
+        ]
+        self.assertIn("الرياضيات", teacher_names)
+        self.assertNotIn("English World", teacher_names)

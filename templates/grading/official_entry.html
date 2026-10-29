@@ -13,7 +13,7 @@
     <form method="get" class="entry-filters">
       <label>
         <span>السنة الدراسية</span>
-        <select name="year" onchange="this.form.submit()">
+        <select name="year">
           {% for item in years %}
             <option value="{{ item.pk }}" {% if year and year.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
           {% endfor %}
@@ -21,7 +21,7 @@
       </label>
       <label>
         <span>الصف</span>
-        <select name="school_class" onchange="this.form.submit()">
+        <select name="school_class" id="class-select">
           <option value="">اختر الصف</option>
           {% for item in classes %}
             <option value="{{ item.pk }}" {% if school_class and school_class.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
@@ -30,7 +30,7 @@
       </label>
       <label>
         <span>المادة</span>
-        <select name="subject" onchange="this.form.submit()">
+        <select name="subject" id="subject-select">
           <option value="">اختر المادة</option>
           {% for item in choices %}
             <option value="{{ item.key }}" {% if choice and choice.key == item.key %}selected{% endif %}>{{ item.name }}</option>
@@ -39,7 +39,7 @@
       </label>
       <label>
         <span>الشهر / الفترة</span>
-        <select name="month" onchange="this.form.submit()">
+        <select name="month">
           <option value="">اختر الشهر</option>
           {% for item in months %}
             <option value="{{ item.pk }}" {% if month and month.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
@@ -92,5 +92,59 @@
         <button class="gold-btn" type="submit">حفظ الدرجات 💾</button>
       </form>
     {% endif %}
-  </section>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const yearSelect = document.querySelector('select[name="year"]');
+      const classSelect = document.getElementById('class-select');
+      const subjectSelect = document.getElementById('subject-select');
+      const monthSelect = document.querySelector('select[name="month"]');
+
+      classSelect.addEventListener('change', function() {
+        const year = yearSelect.value;
+        const schoolClass = classSelect.value;
+        
+        if (!schoolClass) {
+          subjectSelect.innerHTML = '<option value="">اختر المادة</option>';
+          return;
+        }
+
+        // إظهار حالة التحميل (اختياري)
+        subjectSelect.innerHTML = '<option value="">جاري التحميل...</option>';
+
+        fetch(`{% url "grades:grade_entry_subjects_json" %}?year=${encodeURIComponent(year)}&school_class=${encodeURIComponent(schoolClass)}`)
+          .then(response => {
+            if (!response.ok) {
+              throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+          })
+          .then(data => {
+            const items = data.choices || [];
+            if (items.length === 0) {
+              subjectSelect.innerHTML = '<option value="">لا توجد مواد مسجلة لهذا الصف</option>';
+              return;
+            }
+            subjectSelect.innerHTML = '<option value="">اختر المادة</option>';
+            items.forEach(choice => {
+              const option = document.createElement('option');
+              option.value = choice.key;
+              option.textContent = choice.name;
+              subjectSelect.appendChild(option);
+            });
+          })
+          .catch(error => {
+            console.error('Error fetching subjects:', error);
+            subjectSelect.innerHTML = '<option value="">خطأ في التحميل</option>';
+          });
+      });
+
+      // إبقاء الإرسال التلقائي للشهر والمادة والسنة
+      [yearSelect, subjectSelect, monthSelect].forEach(select => {
+        select.addEventListener('change', function() {
+          this.form.submit();
+        });
+      });
+    });
+  </script>
+</section>
 {% endblock %}
