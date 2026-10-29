@@ -11,7 +11,6 @@
     <form method="post" class="form-actions">
       {% csrf_token %}
       <button class="gold-btn" type="submit">{{ button }}</button>
-      <a class="line-btn" href="{% url 'students:list' %}">رجوع</a>
     </form>
   </section>
 {% endblock %}

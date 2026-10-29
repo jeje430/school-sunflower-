@@ -48,7 +48,6 @@
       </div>
       <div class="form-actions">
         <button class="gold-btn" type="submit">حفظ</button>
-        <a class="line-btn" href="{% url 'students:list' %}">رجوع</a>
         {% if student %}
           <a class="line-btn" href="{% url 'students:delete' student.pk %}">حذف</a>
         {% endif %}

@@ -9,14 +9,12 @@
     <h1>حذف {{ student.full_name }}</h1>
     {% if delete_block %}
       <p>{{ delete_block }}</p>
-      <p><a class="line-btn" href="{% url 'students:archive' student.pk %}">أرشفة</a>
-      <a class="line-btn" href="{% url 'students:list' %}">رجوع</a></p>
+      <p><a class="line-btn" href="{% url 'students:archive' student.pk %}">أرشفة</a></p>
     {% else %}
     <p>الرقم {{ student.number }}. الحذف نهائي من سجل الطلاب.</p>
     <form method="post" class="form-actions">
       {% csrf_token %}
       <button class="gold-btn" type="submit">تأكيد الحذف</button>
-      <a class="line-btn" href="{% url 'students:list' %}">رجوع</a>
     </form>
     {% endif %}
   </section>

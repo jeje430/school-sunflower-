@@ -11,7 +11,6 @@
         <p class="pay-family" id="pay-family-name">{% if family %}{{ family.father_name }} {{ family.family_name }}{% else %}اختر العائلة{% endif %}</p>
       </div>
       <span class="pay-overdue" id="pay-overdue" {% if not family %}hidden{% endif %}>المتأخر {{ overdue }} د.ل</span>
-      <a class="line-btn" href="{% url 'finance:payments' %}">رجوع</a>
     </header>
     {% include "finance/setup_nav.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}

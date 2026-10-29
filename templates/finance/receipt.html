@@ -10,7 +10,6 @@
       <div class="roster-actions">
         <a class="gold-btn" href="{% url 'finance:receipt' payment.pk %}?pdf=1&size=a4">PDF بحجم A4</a>
         <a class="line-btn" href="{% url 'finance:receipt' payment.pk %}?pdf=1&size=a5">PDF بحجم A5</a>
-        <a class="line-btn" href="{% url 'finance:payments' %}">رجوع</a>
       </div>
     </header>
     {% if payment.status == "cancelled" %}<p class="form-warning">ملغى. السبب: {{ payment.cancellation_reason }}</p>{% endif %}
