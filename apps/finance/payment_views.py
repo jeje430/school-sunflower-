@@ -322,5 +322,6 @@ def family_page(request, pk):
             "can_open_student": request.user.has_role(User.Role.ADMIN, User.Role.REGISTRAR),
             "can_add_guardian": can_add_guardian,
             "guardians": family.guardians.select_related("user") if can_add_guardian else [],
+            "guardian_email": family.parent_email or "",
         },
     )

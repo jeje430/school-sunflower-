@@ -552,6 +552,10 @@ class WithdrawalCase(models.Model):
         KEEP = "keep", "إبقاء تخفيض الإخوة"
         RECALCULATE = "recalculate", "تعليم الفواتير لإعادة الاحتساب"
 
+    class SettlementPolicy(models.TextChoices):
+        WAIVE = "waive", "إسقاط باقي الرسوم وإغلاق الحساب المالي"
+        COLLECT = "collect", "إلزام ولي الأمر بسداد المستحق"
+
     student = models.ForeignKey(Student, verbose_name="الطالب", on_delete=models.PROTECT, related_name="withdrawal_cases")
     school_class = models.ForeignKey(
         "academics.SchoolClass",
@@ -585,6 +589,12 @@ class WithdrawalCase(models.Model):
     )
     include_family_credit = models.BooleanField("يشمل الرصيد الدائن للعائلة", default=False)
     sibling_choice = models.CharField("اختيار فواتير الإخوة", max_length=20, blank=True, choices=SiblingChoice.choices)
+    settlement_policy = models.CharField(
+        "سياسة التسوية المالية",
+        max_length=20,
+        choices=SettlementPolicy.choices,
+        default=SettlementPolicy.COLLECT,
+    )
     checklist_override_reason = models.CharField("سبب تجاوز التخليص", max_length=300, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)

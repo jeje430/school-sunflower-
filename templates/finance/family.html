@@ -86,30 +86,33 @@
     {% if can_add_guardian %}
       <section class="guardian-card">
         <h2>أولياء الأمور</h2>
-        <div class="child-grid">
-          {% for guardian in guardians %}
-            <article class="child-card">
-              <strong>{{ guardian.full_name }}</strong>
-              <span>{{ guardian.get_relation_display }}</span>
-              <span>{{ guardian.user.email }}{% if not guardian.user.is_active %} — موقوف{% endif %}</span>
-              <form method="post" action="{% url 'accounts:guardian_reset' guardian.pk %}">
-                {% csrf_token %}
-                <button class="line-btn" type="submit">رمز جديد</button>
-              </form>
-            </article>
-          {% empty %}
-            <p class="profile-note">لا يوجد ولي أمر لهذه العائلة.</p>
-          {% endfor %}
-        </div>
-        {% if family.parent_email %}
-          <p class="profile-note">بريد ولي الأمر: {{ family.parent_email }}</p>
+        {% if guardians %}
+          <p class="profile-note"><span class="status-pill">حساب البوابة: نشط</span></p>
+          <div class="child-grid">
+            {% for guardian in guardians %}
+              <article class="child-card">
+                <strong>{{ guardian.full_name }}</strong>
+                <span>{{ guardian.get_relation_display }}</span>
+                <span>{{ guardian.user.email }}{% if not guardian.user.is_active %} — موقوف{% endif %}</span>
+                <form method="post" action="{% url 'accounts:guardian_reset' guardian.pk %}">
+                  {% csrf_token %}
+                  <button class="line-btn" type="submit">رمز جديد</button>
+                </form>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="profile-note"><span class="status-pill">حساب البوابة: غير مفعّل بعد</span></p>
+        {% endif %}
+        {% if guardian_email %}
+          <p class="profile-note">البريد الإلكتروني المعتمد للدخول: {{ guardian_email }}</p>
           <form class="guardian-form" method="post" action="{% url 'accounts:guardians' %}">
             {% csrf_token %}
             <input type="hidden" name="family_id" value="{{ family.pk }}">
             <input type="hidden" name="full_name" value="{{ family.father_name }} {{ family.family_name }}">
             <input type="hidden" name="relation" value="father">
-            <input type="hidden" name="email" value="{{ family.parent_email }}">
-            <button class="gold-btn" type="submit">توليد رمز الدخول</button>
+            <input type="hidden" name="email" value="{{ guardian_email }}">
+            <button class="gold-btn" type="submit">توليد رمز الدخول 🔑</button>
           </form>
         {% else %}
           <p class="profile-note">لا يوجد بريد ولي الأمر في بيانات العائلة.</p>

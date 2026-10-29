@@ -1688,6 +1688,19 @@ html:has(.page-parent),
   margin-bottom: 0.35rem;
 }
 
+.leave-money {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 0.8rem;
+  margin: 0 0 0.8rem;
+}
+
+.leave-money h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
 .danger-btn {
   height: 42px;
   border: 0;

@@ -308,8 +308,20 @@ def sibling_invoices(case):
     )
 
 
+def _waive_remaining(student, effective_date):
+    """إسقاط باقي الرسوم: يعكس كل مبلغ غير مدفوع للسنة الحالية فيُغلق الحساب المالي."""
+    year = current_academic_year()
+    source = InvoiceLine.objects.filter(invoice__student=student, is_reversal=False)
+    if year is not None:
+        source = source.filter(invoice__academic_year=year)
+    for line in source:
+        outstanding = _money(_open_billed(line) - _paid_on_line(line))
+        if outstanding > ZERO:
+            _release(line, outstanding, effective_date)
+
+
 @transaction.atomic
-def record_profile_leave(user, student, case_type, effective_date, note, request):
+def record_profile_leave(user, student, case_type, effective_date, note, request, settlement_policy=""):
     """تسجيل الانسحاب أو النقل من ملف الطالب. التسوية المالية تبقى في ملف الانسحاب."""
     if not user.has_role(User.Role.ADMIN, User.Role.REGISTRAR):
         raise WithdrawalError("تسجيل الانسحاب والنقل للتسجيل والمدير.")
@@ -326,6 +338,7 @@ def record_profile_leave(user, student, case_type, effective_date, note, request
         raise WithdrawalError(problem)
     if WithdrawalCase.objects.filter(student=student, status__in=OPEN_STATUSES).exists():
         raise WithdrawalError("لهذا الطالب ملف انسحاب مفتوح.")
+    policy = settlement_policy if settlement_policy in WithdrawalCase.SettlementPolicy.values else WithdrawalCase.SettlementPolicy.COLLECT
     from apps.academics.profile import school_today
 
     today = school_today()
@@ -340,8 +353,11 @@ def record_profile_leave(user, student, case_type, effective_date, note, request
         backdate_reason=note if effective < today else "",
         note=note,
         requested_by=actor[:150],
+        settlement_policy=policy,
         created_by=user,
     )
+    if policy == WithdrawalCase.SettlementPolicy.WAIVE:
+        _waive_remaining(student, effective)
     _copy_checks(case)
     target = (
         Enrollment.Status.TRANSFERRED
@@ -418,6 +434,7 @@ def _snapshot(case):
         "backdate_reason": case.backdate_reason,
         "include_family_credit": case.include_family_credit,
         "sibling_choice": case.sibling_choice,
+        "settlement_policy": case.settlement_policy,
     }
 
 

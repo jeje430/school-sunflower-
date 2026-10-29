@@ -236,18 +236,31 @@
           <label><input type="radio" name="kind" value="withdrawal"> انسحاب نهائي</label>
         </fieldset>
         <label class="form-row">
-          <span>تاريخ السريان</span>
+          <span>تاريخ المغادرة / النقل</span>
           <input class="form-control" type="date" name="effective_date" value="{{ leave_today|date:'Y-m-d' }}" required>
         </label>
         <label class="form-row">
           <span>سبب النقل / المدرسة المنقول إليها</span>
           <input class="form-control" name="note" maxlength="300" required placeholder="اسم المدرسة أو سبب الانسحاب">
         </label>
+        <div class="leave-money">
+          <h3>التسوية المالية</h3>
+          <div class="kpi-row profile-money">
+            <article class="kpi-card"><span>المطلوب</span><strong>{{ balance.charged }}</strong><em>د.ل</em></article>
+            <article class="kpi-card"><span>المدفوع</span><strong>{{ balance.paid }}</strong><em>د.ل</em></article>
+            <article class="kpi-card"><span>المتبقي</span><strong>{{ balance.remaining }}</strong><em>د.ل</em></article>
+          </div>
+          <fieldset class="leave-kinds">
+            <legend>سياسة التسوية المالية</legend>
+            <label><input type="radio" name="settlement_policy" value="waive"> إسقاط باقي الرسوم وإغلاق الحساب المالي</label>
+            <label><input type="radio" name="settlement_policy" value="collect" checked> إلزام ولي الأمر بسداد المستحق قبل استلام الملف / ورقة النقل</label>
+          </fieldset>
+        </div>
         {% if can_leave_letter %}
           <p><a href="{% url 'students:leave_letter' student.pk %}">إصدار ورقة نقل / إخلاء طرف رسمية</a></p>
         {% endif %}
         <div class="form-actions">
-          <button class="danger-btn" type="submit">تأكيد الانسحاب والنقل</button>
+          <button class="danger-btn" type="submit">تأكيد نقل / مغادرة الطالب 📄</button>
           <button class="line-btn" type="button" id="close-leave">إلغاء</button>
         </div>
       </form>

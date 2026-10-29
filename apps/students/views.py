@@ -366,6 +366,7 @@ def student_leave(request, pk):
             request.POST.get("effective_date") or "",
             request.POST.get("note") or "",
             request,
+            request.POST.get("settlement_policy") or "",
         )
     except WithdrawalError as exc:
         messages.error(request, exc.message)
