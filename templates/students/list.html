@@ -46,9 +46,10 @@
         <span>حالة الطالب</span>
         <select name="status" onchange="this.form.submit()">
           <option value="all" {% if status == "all" %}selected{% endif %}>الكل</option>
-          {% for value, label in statuses %}
-            <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
+          <option value="active" {% if status == "active" %}selected{% endif %}>نشط</option>
+          <option value="transferred" {% if status == "transferred" %}selected{% endif %}>منقول</option>
+          <option value="graduated" {% if status == "graduated" %}selected{% endif %}>متخرج</option>
+          <option value="archived" {% if status == "archived" %}selected{% endif %}>مؤرشف</option>
         </select>
       </label>
       <label class="roster-filter">

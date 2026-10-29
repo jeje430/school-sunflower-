@@ -64,6 +64,10 @@
         </ul>
       {% endif %}
 
+      {% if not is_root_page %}
+        <button type="button" class="btn-back" onclick="window.history.back()">← رجوع</button>
+      {% endif %}
+
       {% block workspace_content %}{% endblock %}
     </div>
   </div>

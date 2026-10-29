@@ -36,12 +36,32 @@ REPORT_TABS = (
     ("academics", "report_staff"),
 )
 
+# صفحات الجذر التي تُفتح من القائمة الجانبية: لا يظهر فيها زر الرجوع.
+ROOT_VIEWS = frozenset(
+    {
+        "accounts:welcome",
+        "accounts:users",
+        "accounts:guardians",
+        "accounts:attendance",
+        "accounts:section",
+        "students:list",
+        "academics:reports_center",
+        "grading:grading_home",
+        "grading:grading_my_classes",
+        "finance:invoices",
+        "finance:expenses",
+        "settings:home",
+    }
+)
+
 
 def navigation(request):
     """يُظهر عنصر القائمة فقط إذا كان للدور تبويب مسموح داخله."""
     user = getattr(request, "user", None)
+    match = getattr(request, "resolver_match", None)
+    is_root_page = bool(match) and match.view_name in ROOT_VIEWS
     if user is None or not getattr(user, "is_authenticated", False):
-        return {"nav_reports": False, "nav_expenses": False}
+        return {"nav_reports": False, "nav_expenses": False, "is_root_page": is_root_page}
     from apps.accounts.access import MATRIX
 
     def allowed(key):
@@ -51,4 +71,5 @@ def navigation(request):
     return {
         "nav_reports": any(allowed(key) for key in REPORT_TABS),
         "nav_expenses": allowed(("finance", "expenses")),
+        "is_root_page": is_root_page,
     }

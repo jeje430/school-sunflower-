@@ -95,8 +95,12 @@ def _filtered_students(request):
     if not grade.isdigit() or not SchoolClass.objects.filter(pk=grade).exists():
         grade = ""
     raw_status = request.GET.get("status", Student.Status.ACTIVE)
+    left_group = (Student.Status.TRANSFERRED, Student.Status.WITHDRAWN)
     if raw_status == "all":
         status = "all"
+    elif raw_status in left_group:
+        status = Student.Status.TRANSFERRED
+        students = students.filter(status__in=left_group)
     elif raw_status in Student.Status.values:
         status = raw_status
         students = students.filter(status=status)
