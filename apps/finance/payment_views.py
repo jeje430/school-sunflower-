@@ -19,6 +19,7 @@ from .balances import (
     RECEIPT_FORMAT_SETTING,
     backdate_limit_days,
     family_balance,
+    family_open_items,
     setting_value,
 )
 from .billing import current_academic_year
@@ -36,7 +37,7 @@ from .payments import (
     set_cheque_status,
     visible_payments,
 )
-from .receipts import render_payment_pdf
+from .receipts import receipt_payload, render_payment_pdf
 
 
 def _staff(request):
@@ -52,12 +53,22 @@ def _families():
 
 
 def _cashier_catalog(families):
+    """بيانات كل عائلة لشاشة الدفع: المتأخر وقائمة البنود غير المسددة."""
     catalog = {}
     for family in families:
-        balance = family_balance(family)
+        balance, items = family_open_items(family)
         catalog[str(family.pk)] = {
             "name": f"{family.father_name} {family.family_name}".strip(),
             "overdue": apply_digits(balance.overdue_amount),
+            "items": [
+                {
+                    "id": str(row["installment_id"]),
+                    "student": row["student_name"],
+                    "label": row["label"],
+                    "amount": apply_digits(f"{row['amount']:.3f}"),
+                }
+                for row in items
+            ],
         }
     return catalog
 
@@ -119,6 +130,7 @@ def _form_context(request, error="", preview=None, credit=None):
         "payment_date": request.POST.get("payment_date") or school_today().isoformat(),
         "overdue": apply_digits(balance.overdue_amount) if balance else "",
         "pay_catalog": _cashier_catalog(families),
+        "selected_items": request.POST.getlist("items"),
         "post": request.POST,
         "alerts": bounced_cheques(),
     }
@@ -201,6 +213,7 @@ def payment_create(request):
                 "cheque_date": parse_date(request.POST.get("cheque_date") or ""),
                 "notes": request.POST.get("notes"),
                 "backdate_reason": request.POST.get("backdate_reason"),
+                "installment_ids": request.POST.getlist("items"),
             },
             request,
         )
@@ -252,6 +265,7 @@ def payment_receipt(request, pk):
             "payment": payment,
             "receipt": receipt,
             "balance": balance,
+            "statement": receipt_payload(receipt),
             "can_adjust": can_adjust(request.user),
             "lines": payment.allocations.filter(is_reversal=False).select_related(
                 "installment__invoice__student"

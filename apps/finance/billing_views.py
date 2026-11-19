@@ -31,6 +31,7 @@ from .billing import (
     reverse_line,
     visible_invoices,
 )
+from . import fees
 from .models import FeeItem, FeeType, InstallmentPlan, Invoice, InvoiceLine
 from .presentation import screen_figures
 
@@ -78,6 +79,7 @@ def _money(raw):
 def _snapshot_type(fee_type):
     return {
         "name": fee_type.name,
+        "kind": fee_type.kind,
         "pricing_mode": fee_type.pricing_mode,
         "is_optional": fee_type.is_optional,
         "applies_sibling_discount": fee_type.applies_sibling_discount,
@@ -86,15 +88,10 @@ def _snapshot_type(fee_type):
     }
 
 
-def _is_tuition(name, fee_type=None):
-    if fee_type is not None and fee_type.legacy_tuition:
-        return True
-    return "تعليم" in (name or "")
-
-
 def _price_type(name, school_class):
+    kind = fees.kind_for_name(name)
     legacy = FeeType.objects.filter(legacy_tuition=True).first()
-    if legacy is not None and (name == legacy.name or _is_tuition(name)):
+    if legacy is not None and (name == legacy.name or kind == FeeType.Kind.TUITION):
         fee_type = legacy
     else:
         fee_type = FeeType.objects.filter(name=name, legacy_tuition=False).first()
@@ -103,10 +100,10 @@ def _price_type(name, school_class):
         if fee_type.legacy_tuition and school_class is None:
             return None, None, "رسوم التعليم تُكتب لكل صف."
         return None, None, "هذا الاسم مستخدم لنطاق مختلف. اختر الاسم مع نفس نطاق الصف."
-    tuition = _is_tuition(name, fee_type)
     if fee_type is None:
         fee_type = FeeType(
             name=name,
+            kind=kind,
             pricing_mode=mode,
             legacy_tuition=False,
         )
@@ -114,8 +111,9 @@ def _price_type(name, school_class):
     if not fee_type.legacy_tuition:
         fee_type.name = name
         fee_type.pricing_mode = mode
+        fee_type.kind = kind
     fee_type.is_optional = False
-    fee_type.applies_sibling_discount = tuition
+    fee_type.applies_sibling_discount = fee_type.kind == FeeType.Kind.TUITION
     fee_type.follows_installment_plan = False
     fee_type.is_active = True
     fee_type.save()
@@ -162,8 +160,9 @@ def _apply_type_flags(fee_type, name, school_class, keep_pk=None):
         fee_type.pricing_mode = mode
     if not fee_type.legacy_tuition:
         fee_type.name = name
+        fee_type.kind = fees.kind_for_name(name)
     fee_type.is_optional = False
-    fee_type.applies_sibling_discount = _is_tuition(name, fee_type)
+    fee_type.applies_sibling_discount = fee_type.kind == FeeType.Kind.TUITION
     fee_type.follows_installment_plan = False
     fee_type.is_active = True
     fee_type.save()
@@ -319,6 +318,106 @@ def fee_items(request):
             "year": year,
             "query": query,
             "editing": editing,
+            "error": error,
+        },
+    )
+
+
+GRID_FIELDS = (
+    ("tuition", FeeType.Kind.TUITION),
+    ("books", FeeType.Kind.BOOKS),
+    ("uniform", FeeType.Kind.UNIFORM),
+)
+
+
+def _grid_value(raw):
+    """قيمة خانة في جدول الرسوم. الفراغ يعني لا تغيير."""
+    text = (raw or "").strip().replace(",", ".")
+    if not text:
+        return None, ""
+    try:
+        amount = Decimal(text).quantize(Decimal("0.001"))
+    except InvalidOperation:
+        return None, "اكتب المبالغ بالدينار، مثل 350.000."
+    if amount < 0:
+        return None, "المبلغ لا يكون سالبًا."
+    return amount, ""
+
+
+def _grid_scope(request, classes):
+    only = (request.POST.get("only") or "").strip()
+    if only.isdigit():
+        return [item for item in classes if str(item.pk) == only]
+    return classes
+
+
+def _collect_grid(request, classes):
+    """يقرأ خانات الجدول. يعيد القيم أو خطأ الإدخال."""
+    values = {}
+    for school_class in classes:
+        row = {}
+        for field, kind in GRID_FIELDS:
+            amount, error = _grid_value(request.POST.get(f"{field}_{school_class.pk}"))
+            if error:
+                return None, error
+            row[kind] = amount
+        values[school_class.pk] = row
+    return values, ""
+
+
+def _save_grid(request, year, classes, values):
+    """يثبّت أسعار البنود الثلاثة لكل صف مع سجل تدقيق لكل تغيير."""
+    with transaction.atomic():
+        for school_class in classes:
+            row = values[school_class.pk]
+            for _field, kind in GRID_FIELDS:
+                amount = row[kind]
+                if amount is None:
+                    continue
+                current = fees.class_item(year, school_class, kind)
+                before = str(current.amount) if current is not None else None
+                item = fees.set_class_price(year, school_class, kind, amount)
+                after = str(item.amount) if item is not None else None
+                if before != after:
+                    write_audit(
+                        request.user,
+                        "save_fee_item",
+                        "fee_items",
+                        item.pk,
+                        old_value={"amount": before, "name": item.name},
+                        new_value={"amount": after, "name": item.name},
+                        request=request,
+                    )
+
+
+@login_required
+def fee_settings(request):
+    """جدول هيكل الرسوم: رسم القيد ثابت، وأسعار البنود الثلاثة لكل صف في شاشة واحدة."""
+    blocked = _admin(request)
+    if blocked:
+        return blocked
+    error = ""
+    year = current_academic_year()
+    classes = fees.classes_for_grid()
+    if request.method == "POST":
+        scope = _grid_scope(request, classes)
+        if year is None:
+            error = "حدّد السنة الدراسية أولًا."
+        else:
+            values, error = _collect_grid(request, scope)
+            if not error:
+                _save_grid(request, year, scope, values)
+                messages.success(request, "حُفظ هيكل الرسوم.")
+                return redirect("finance:fee_settings")
+    rows = fees.grid_rows(year, classes) if year is not None else []
+    return render(
+        request,
+        "finance/fee_settings.html",
+        {
+            "active": "fees",
+            "rows": rows,
+            "year": year,
+            "registration_amount": fees.REGISTRATION_AMOUNT,
             "error": error,
         },
     )

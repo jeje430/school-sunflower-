@@ -8,6 +8,7 @@ urlpatterns = [
     path("", billing_views.invoices, name="fees"),
     path("types/", billing_views.fee_types, name="fee_types"),
     path("items/", billing_views.fee_items, name="fee_items"),
+    path("settings/", billing_views.fee_settings, name="fee_settings"),
     path("plans/", billing_views.plans, name="plans"),
     path("optional/", billing_views.optional_fee, name="optional"),
     path("invoices/", billing_views.invoices, name="invoices"),

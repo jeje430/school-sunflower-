@@ -14,7 +14,7 @@
     </header>
     {% include "finance/setup_nav.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    <form method="post" class="form-grid pay-form" id="payment-form" data-today="{{ today }}" data-backdate-days="{{ backdate_days }}">
+    <form method="post" class="form-grid pay-form" id="payment-form" data-today="{{ today }}" data-backdate-days="{{ backdate_days }}" data-selected="{% for item in selected_items %}{{ item }}{% if not forloop.last %},{% endif %}{% endfor %}">
       {% csrf_token %}
       <input type="hidden" name="after" value="pdf">
       <label class="form-row"><span>العائلة</span>
@@ -25,6 +25,11 @@
           {% endfor %}
         </select>
       </label>
+      <fieldset class="pay-items">
+        <legend>البنود غير المسددة — اختر ما يُسدد اليوم، أو اتركها فارغة للتوزيع التلقائي (قيد ثم زي وكتب ثم دراسية)</legend>
+        <p class="pay-items-hint" id="pay-items-hint">اختر العائلة لعرض البنود غير المسددة.</p>
+        <div class="pay-items-list" id="pay-items-list"></div>
+      </fieldset>
       <div class="pay-main">
         <label class="form-row"><span>المبلغ المستلم</span>
           <input class="form-control pay-amount" name="amount" inputmode="decimal" required value="{{ post.amount }}">
@@ -66,6 +71,29 @@
       var catalogNode = document.getElementById("pay-catalog");
       if (!form || !catalogNode) return;
       var catalog = JSON.parse(catalogNode.textContent);
+      var selected = (form.dataset.selected || "").split(",").filter(Boolean);
+      function renderItems(row) {
+        var list = document.getElementById("pay-items-list");
+        var hint = document.getElementById("pay-items-hint");
+        if (!list) return;
+        list.innerHTML = "";
+        var items = (row && row.items) || [];
+        if (hint) hint.hidden = items.length > 0;
+        items.forEach(function (item) {
+          var label = document.createElement("label");
+          label.className = "pay-item";
+          var check = document.createElement("input");
+          check.type = "checkbox";
+          check.name = "items";
+          check.value = item.id;
+          check.checked = selected.indexOf(item.id) !== -1;
+          var text = document.createElement("span");
+          text.textContent = item.student + " — " + item.label + " — " + item.amount + " د.ل";
+          label.appendChild(check);
+          label.appendChild(text);
+          list.appendChild(label);
+        });
+      }
       function syncFamily() {
         var id = (form.querySelector("[name='family']") || {}).value || "";
         var row = catalog[id];
@@ -74,11 +102,13 @@
         if (!row) {
           title.textContent = "اختر العائلة";
           badge.hidden = true;
+          renderItems(null);
           return;
         }
         title.textContent = row.name;
         badge.hidden = false;
         badge.textContent = "المتأخر " + row.overdue + " د.ل";
+        renderItems(row);
       }
       function setGroup(group, shown) {
         if (!group) return;
@@ -112,6 +142,7 @@
       });
       showMethod();
       syncDate();
+      syncFamily();
     })();
   </script>
 {% endblock %}

@@ -64,16 +64,28 @@ def _chosen_id(value, label):
     return int(value)
 
 
-def plan_slices(family, amount, student_id=None, installment_id=None):
-    """أقدم قسط أولًا، أو القسط/الطالب المختار ثم الباقي على الأقدم."""
+def plan_slices(family, amount, student_id=None, installment_id=None, installment_ids=None):
+    """بنود مختارة أولًا، وإلا الأقدم بحسب بند السداد (قيد ثم زي وكتب ثم دراسية)."""
     rows = open_installments(family)
     installment_id = _chosen_id(installment_id, "القسط")
     student_id = _chosen_id(student_id, "الطالب")
+    chosen = []
+    for raw in installment_ids or []:
+        value = _chosen_id(raw, "القسط")
+        if value is not None and value not in chosen:
+            chosen.append(value)
     if installment_id:
         if not any(item.id == installment_id and item.invoice.family_id == family.id for item, _room in rows):
             raise PaymentError("القسط مسدّد أو لا يخص هذه العائلة.")
         rows = [row for row in rows if row[0].id == installment_id] + [
             row for row in rows if row[0].id != installment_id
+        ]
+    elif chosen:
+        picked = set(chosen)
+        if not any(item.id in picked and item.invoice.family_id == family.id for item, _room in rows):
+            raise PaymentError("البند مسدّد أو لا يخص هذه العائلة.")
+        rows = [row for row in rows if row[0].id in picked] + [
+            row for row in rows if row[0].id not in picked
         ]
     elif student_id:
         if not family.children.filter(pk=student_id).exists():
@@ -172,7 +184,8 @@ def record_payment(user, family, year, amount, method, payment_date, data, reque
     extras = _method_fields(method, data)
     student_id = data.get("student_id") or None
     installment_id = data.get("installment_id") or None
-    slices, credit = plan_slices(family, amount, student_id, installment_id)
+    installment_ids = data.get("installment_ids") or None
+    slices, credit = plan_slices(family, amount, student_id, installment_id, installment_ids)
     payment = Payment(
         family=family,
         academic_year=recording_year,

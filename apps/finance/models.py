@@ -20,7 +20,15 @@ class FeeType(models.Model):
         PER_CLASS = "per_class", "حسب الصف"
         FLAT = "flat", "مبلغ واحد للسنة"
 
+    class Kind(models.TextChoices):
+        REGISTRATION = "registration", "تجديد القيد"
+        TUITION = "tuition", "رسوم دراسية"
+        BOOKS = "books", "كتب مدرسية"
+        UNIFORM = "uniform", "زي مدرسي"
+        OTHER = "other", "بنود أخرى"
+
     name = models.CharField("الاسم", max_length=120)
+    kind = models.CharField("البند القياسي", max_length=20, choices=Kind.choices, default=Kind.OTHER)
     pricing_mode = models.CharField("طريقة التسعير", max_length=20, choices=Mode.choices)
     is_optional = models.BooleanField("اختياري", default=False)
     applies_sibling_discount = models.BooleanField("يشمله تخفيض الإخوة", default=False)

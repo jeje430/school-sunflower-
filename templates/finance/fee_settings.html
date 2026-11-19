@@ -1,0 +1,71 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}هيكل الرسوم{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head"><h1>هيكل الرسوم</h1></header>
+    {% include "finance/setup_nav.html" %}
+    {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    {% if year %}
+      <p class="form-hint">السنة: {{ year.name }} — رسم تجديد القيد ثابت {{ registration_amount }} د.ل لكل الصفوف.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save">
+        <div class="table-scroll">
+          <table class="roster-table">
+            <thead>
+              <tr>
+                <th>الصف</th>
+                <th>رسوم تجديد القيد</th>
+                <th>رسوم دراسية</th>
+                <th>كتب مدرسية</th>
+                <th>زي مدرسي</th>
+                <th>الإجمالي</th>
+                <th>حفظ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+                <tr data-fee-row data-registration="{{ row.registration }}">
+                  <td>{{ row.school_class.name }}</td>
+                  <td><input class="form-control" value="{{ row.registration }}" readonly></td>
+                  <td><input class="form-control fee-price" name="tuition_{{ row.school_class.pk }}" inputmode="decimal" value="{% if row.tuition %}{{ row.tuition.amount }}{% endif %}" placeholder="0.000"></td>
+                  <td><input class="form-control fee-price" name="books_{{ row.school_class.pk }}" inputmode="decimal" value="{% if row.books %}{{ row.books.amount }}{% endif %}" placeholder="0.000"></td>
+                  <td><input class="form-control fee-price" name="uniform_{{ row.school_class.pk }}" inputmode="decimal" value="{% if row.uniform %}{{ row.uniform.amount }}{% endif %}" placeholder="0.000"></td>
+                  <td data-total>{{ row.total }}</td>
+                  <td><button class="line-btn" type="submit" name="only" value="{{ row.school_class.pk }}">حفظ</button></td>
+                </tr>
+              {% empty %}
+                <tr><td class="empty-row" colspan="7">لا صفوف فعّالة. أضف الصفوف من شاشة السنوات والصفوف.</td></tr>
+              {% endfor %}
+            </tbody>
+            {% if rows %}
+              <tfoot>
+                <tr><td colspan="7"><button class="gold-btn" type="submit">حفظ كل الصفوف</button></td></tr>
+              </tfoot>
+            {% endif %}
+          </table>
+        </div>
+      </form>
+      <script>
+        document.querySelectorAll("[data-fee-row]").forEach(function (row) {
+          var registration = Number(row.getAttribute("data-registration")) || 0;
+          var inputs = row.querySelectorAll(".fee-price");
+          var total = row.querySelector("[data-total]");
+          function recalc() {
+            var sum = registration;
+            inputs.forEach(function (field) {
+              sum += Number((field.value || "").replace(",", ".")) || 0;
+            });
+            total.textContent = sum.toFixed(3);
+          }
+          inputs.forEach(function (field) { field.addEventListener("input", recalc); });
+          recalc();
+        });
+      </script>
+    {% else %}
+      <p class="form-warning">حدّد السنة الدراسية أولًا.</p>
+    {% endif %}
+  </section>
+{% endblock %}

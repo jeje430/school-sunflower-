@@ -22,15 +22,15 @@
       {% if payment.cheque_number %} — صك {{ payment.cheque_number }} / {{ payment.cheque_bank }} / {{ payment.cheque_date|school_date }}{% endif %}
     </p>
     <p>المبلغ: {{ payment.amount }} د.ل — استلمها {{ receipt.receiver_name }}</p>
-    <p>المتبقي بعد الدفعة: {{ receipt.balance_after }} د.ل — الرصيد الآن: {{ balance.remaining }} د.ل — الدائن: {{ balance.credit }} د.ل — صكوك بانتظار التحصيل: {{ balance.pending_cheques }} د.ل</p>
+    <p>المتبقي بعد الدفعة: {{ receipt.balance_after }} د.ل — إجمالي المتبقي للأسرة: {{ statement.family_remaining }} د.ل — الرصيد الآن: {{ balance.remaining }} د.ل — الدائن: {{ balance.credit }} د.ل — صكوك بانتظار التحصيل: {{ balance.pending_cheques }} د.ل</p>
     <div class="table-scroll">
       <table class="roster-table">
-        <thead><tr><th>الطالب</th><th>الاستحقاق</th><th>المبلغ</th></tr></thead>
+        <thead><tr><th>الطالب</th><th>البند</th><th>المبلغ المدفوع</th></tr></thead>
         <tbody>
-          {% for row in lines %}
+          {% for row in statement.lines %}
             <tr>
-              <td>{{ row.installment.invoice.student.full_name }}</td>
-              <td>{{ row.installment.due_date|school_date }}</td>
+              <td>{{ row.student }}</td>
+              <td>{{ row.label }}</td>
               <td>{{ row.amount }}</td>
             </tr>
           {% empty %}
@@ -46,6 +46,18 @@
         </tbody>
       </table>
     </div>
+    {% if statement.remaining %}
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead><tr><th>الطالب</th><th>المتبقي</th></tr></thead>
+          <tbody>
+            {% for row in statement.remaining %}
+              <tr><td>{{ row.name }}</td><td>{{ row.amount }} د.ل</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
     {% if can_adjust and payment.status == "valid" %}
       <p><a class="line-btn" href="{% url 'finance:payment_cancel' payment.pk %}">إلغاء الدفعة</a></p>
       {% if payment.method == "cheque" and payment.cheque_status != "bounced" %}

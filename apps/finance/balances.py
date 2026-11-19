@@ -8,6 +8,7 @@ from decimal import Decimal
 from apps.academics.models import SchoolSetting
 from apps.academics.profile import school_today
 
+from . import fees
 from .models import Installment, Payment
 
 MONEY = Decimal("0.001")
@@ -112,7 +113,16 @@ def _empty(today):
 
 
 def _ordered(installments):
-    return sorted(installments, key=lambda item: (item.due_date, item.sequence, item.id))
+    """ترتيب السداد: بند القيد أولًا ثم الزي والكتب ثم الأقساط الدراسية، وداخل البند الأقدم أولًا."""
+    return sorted(
+        installments,
+        key=lambda item: (
+            fees.priority_of(fees.installment_kind(item)),
+            item.due_date,
+            item.sequence,
+            item.id,
+        ),
+    )
 
 
 def _coverage(installments, payments, today):
@@ -374,7 +384,7 @@ def _prior_remaining(by_year):
 def _family_state(family, today):
     installments = list(
         Installment.objects.filter(invoice__family=family).select_related(
-            "invoice__student", "invoice__academic_year"
+            "invoice__student", "invoice__academic_year", "line__fee_item__fee_type"
         )
     )
     payments = list(
@@ -417,7 +427,7 @@ def student_balance(student, today=None):
         return _apply_refunds(_balance_from(state, today, student_id=student.pk), student.family)
     installments = list(
         Installment.objects.filter(invoice__student=student).select_related(
-            "invoice__student", "invoice__academic_year"
+            "invoice__student", "invoice__academic_year", "line__fee_item__fee_type"
         )
     )
     state = _coverage(installments, [], today)
@@ -457,6 +467,35 @@ def open_installments(family, today=None):
         if room > 0:
             rows.append((item, room))
     return rows
+
+
+def family_open_items(family, today=None):
+    """رصيد الأسرة وبنودها غير المسددة بحساب حالة واحد، بترتيب السداد."""
+    today = today or school_today()
+    if family is None:
+        return _empty(today), []
+    state = _family_state(family, today)
+    balance = _apply_refunds(_balance_from(state, today), family)
+    rows = []
+    for item in state["ordered"]:
+        if item.amount <= 0:
+            continue
+        room = state["open_amount"].get(item.id, ZERO)
+        if room <= 0:
+            continue
+        kind = fees.installment_kind(item)
+        rows.append(
+            {
+                "installment_id": item.pk,
+                "student_id": item.invoice.student_id,
+                "student_name": item.invoice.student.full_name,
+                "kind": kind,
+                "label": fees.kind_label(kind),
+                "amount": room,
+                "due_date": item.due_date,
+            }
+        )
+    return balance, rows
 
 
 def invoice_figures(invoice, today=None):

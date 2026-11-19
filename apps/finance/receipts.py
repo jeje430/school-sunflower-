@@ -13,6 +13,7 @@ from reportlab.pdfgen import canvas
 import arabic_reshaper
 from bidi.algorithm import get_display
 
+from . import fees
 from .models import Payment
 from .words import amount_in_words
 from apps.academics.profile import apply_digits, format_when, get_profile, logo_file, stamp_file
@@ -92,22 +93,40 @@ def draw_rtl(pdf, text, right, y, size):
             pdf.drawString(x, y, part)
 
 
+def _remaining_by_student(payment):
+    """متبقي كل طالب في الأسرة، وهو الرصيد بعد الدفعة عند الطباعة."""
+    from .balances import student_balance
+
+    rows = []
+    for student in payment.family.children.order_by("id"):
+        balance = student_balance(student)
+        if balance.charged <= 0:
+            continue
+        rows.append({"name": student.full_name, "remaining": balance.remaining})
+    return rows
+
+
 def receipt_payload(receipt, reprint=False):
     payment = receipt.payment
     lines = []
     names = []
     for row in payment.allocations.filter(is_reversal=False).select_related(
-        "installment__invoice__student", "installment__invoice__academic_year"
+        "installment__invoice__student",
+        "installment__invoice__academic_year",
+        "installment__line__fee_item__fee_type",
     ):
         student_name = row.installment.invoice.student.full_name
         if student_name not in names:
             names.append(student_name)
+        kind = fees.installment_kind(row.installment)
         lines.append(
             {
                 "student": student_name,
                 "due": format_when(row.installment.due_date),
                 "year": row.installment.invoice.academic_year.name,
                 "amount": apply_digits(f"{row.amount:.3f}"),
+                "kind": kind,
+                "label": fees.statement_label(kind, student_name),
             }
         )
     reference = ""
@@ -120,6 +139,9 @@ def receipt_payload(receipt, reprint=False):
         and payment.cheque_status == Payment.ChequeStatus.RECEIVED
         and payment.status == Payment.Status.VALID
     )
+    from .balances import family_balance
+
+    family_now = family_balance(payment.family)
     profile = get_profile()
     return {
         "school": profile.name_ar,
@@ -138,6 +160,11 @@ def receipt_payload(receipt, reprint=False):
         "amount": apply_digits(f"{payment.amount:.3f}"),
         "words": amount_in_words(payment.amount),
         "lines": lines,
+        "remaining": [
+            {"name": row["name"], "amount": apply_digits(f"{row['remaining']:.3f}")}
+            for row in _remaining_by_student(payment)
+        ],
+        "family_remaining": apply_digits(f"{family_now.remaining:.3f}"),
         "balance_after": apply_digits(f"{receipt.balance_after:.3f}"),
         "receiver": receipt.receiver_name,
         "cancelled": payment.status == Payment.Status.CANCELLED,
@@ -228,11 +255,11 @@ def build_receipt_pdf(payload, page="a4"):
     line("المبلغ", f"{payload['amount']} د.ل")
     line("بالحروف", payload["words"])
     y -= 2 * mm
-    draw_rtl(pdf, "التوزيع على الأقساط", width - margin, y, 12)
+    draw_rtl(pdf, "التوزيع على البنود", width - margin, y, 12)
     y -= 6 * mm
     if payload["lines"]:
         for row in payload["lines"]:
-            text = f"{row['student']} - {row['year']} - استحقاق {row['due']} - {row['amount']} د.ل"
+            text = f"{row['amount']} د.ل {row['label']}"
             draw_rtl(pdf, text, width - margin, y, 10)
             y -= 5.5 * mm
             if y < margin + 20 * mm:
@@ -244,6 +271,16 @@ def build_receipt_pdf(payload, page="a4"):
     if payload.get("credit_note"):
         draw_rtl(pdf, payload["credit_note"], width - margin, y, 10)
         y -= 6 * mm
+    remaining = payload.get("remaining") or []
+    if remaining:
+        y -= 1 * mm
+        draw_rtl(pdf, "المتبقي لكل طالب", width - margin, y, 12)
+        y -= 6 * mm
+        for row in remaining:
+            draw_rtl(pdf, f"{row['name']} - {row['amount']} د.ل", width - margin, y, 10)
+            y -= 5.5 * mm
+    if payload.get("family_remaining"):
+        line("إجمالي المتبقي للأسرة", f"{payload['family_remaining']} د.ل")
     line("المتبقي بعد الدفعة", f"{payload['balance_after']} د.ل")
     line("استلمها", payload["receiver"])
     if payload.get("pending"):

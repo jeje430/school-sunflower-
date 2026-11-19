@@ -9,7 +9,7 @@ from django.test import TestCase
 
 from apps.academics.models import ClassSubject, GradingMonth, ReportSnapshot, SchoolClass, SchoolSetting
 from apps.finance.billing import CURRENT_YEAR_KEY
-from apps.students.models import AttendanceMark, Student
+from apps.students.models import AttendanceMark, Enrollment, Student
 from apps.accounts.models import User
 
 HOST = {"HTTP_HOST": "127.0.0.1"}
@@ -50,6 +50,9 @@ class OfficialSheetTests(TestCase):
             school_class=self.school_class,
             status=Student.Status.ACTIVE,
         )
+        enrollment = Enrollment.objects.get(student=self.student, academic_year=self.year)
+        enrollment.started_on = self.year.start_date
+        enrollment.save(update_fields=["started_on"])
 
     def test_paper_layout_grade_limit_and_pdf(self):
         self.client.force_login(self.finance)

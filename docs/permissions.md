@@ -46,6 +46,7 @@
 | `finance:expenses_pdf` | كشف المصروفات PDF | admin |
 | `finance:family` | صفحة العائلة | admin، finance |
 | `finance:fee_items` | أسعار ورسوم الصفوف | admin |
+| `finance:fee_settings` | هيكل الرسوم | admin |
 | `finance:fee_types` | أنواع الرسوم | admin |
 | `finance:fees` | الرسوم | admin، finance |
 | `finance:invoice` | فاتورة | admin، finance |
