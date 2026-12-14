@@ -268,7 +268,7 @@ class AttendanceTests(TestCase):
         self.assertContains(page, "● حاضر")
         self.assertContains(page, "غائب")
         self.assertContains(page, "حفظ حضور اليوم")
-        self.assertContains(page, "رصد الحضور اليومي")
+        self.assertContains(page, "رصد حضور الطلاب")
         self.assertNotContains(page, "سبب التعديل")
         self.assertNotContains(page, "سبب العذر")
         self.assertNotContains(page, "أيام الدراسة")

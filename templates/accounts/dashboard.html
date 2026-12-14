@@ -56,7 +56,8 @@
         <h1 style="margin: 0; font-size: 1.6rem; font-weight: 800; color: #1e293b;">لوحة التحكم الرئيسية</h1>
         <div class="roster-actions">
           <span class="pill" style="background: #fffbeb; color: #b45309; border: 1.5px solid #fde68a; font-weight: 700; padding: 6px 16px; border-radius: 9999px; font-size: 0.9rem;">
-            السنة الدراسية: {{ current_year|default:academic_year.name|default:"2026-2027" }}
+            السنة الدراسية:
+            {% if current_year %}{{ current_year }}{% elif academic_year %}{{ academic_year.name }}{% else %}2026-2027{% endif %}
           </span>
         </div>
       </header>
@@ -94,7 +95,11 @@
                       تسليم درجات متأخر — {{ row.month }} / {{ row.section }} / {{ row.subject }}
                     {% endif %}
                   </span>
-                  {% if row.link %}
+                  {% if row.links %}
+                    {% for reminder in row.links %}
+                      <a href="{{ reminder.url }}" style="color: #059669; font-weight: 700; text-decoration: none; font-size: 0.85rem;" target="_blank">واتساب{% if reminder.subject %} — {{ reminder.subject }}{% endif %} 💬</a>
+                    {% endfor %}
+                  {% elif row.link %}
                     <a href="{{ row.link }}" style="color: #059669; font-weight: 700; text-decoration: none; font-size: 0.85rem;" target="_blank">واتساب 💬</a>
                   {% endif %}
                 </li>
@@ -129,6 +134,7 @@
           </ul>
         </section>
       </div>
+      <p class="home-note">الأرقام من رصيد العائلة وملخص الصندوق وملخص الحضور.</p>
     </section>
   {% endif %}
 {% endblock %}

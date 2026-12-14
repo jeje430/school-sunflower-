@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.db import connection
 from django.test import TestCase
@@ -12,7 +13,7 @@ from django.utils import timezone
 
 from apps.academics.models import AcademicYear, SchoolSetting
 from apps.academics.profile import school_today
-from apps.accounts.dashboards import ATTENTION_KEY, family_figures
+from apps.accounts.dashboards import ATTENTION_KEY, _late_mark_rows, family_figures
 from apps.accounts.models import LoginLock, User
 from apps.accounts.security import LOCK_AFTER
 from apps.finance.balances import family_balance
@@ -30,6 +31,38 @@ from apps.students.attendance import is_school_day
 from apps.students.models import AbsenceNotice, AttendanceMark, Family, Student
 
 HOST = {"HTTP_HOST": "127.0.0.1"}
+
+
+class LateMarkDashboardTests(TestCase):
+    @patch("apps.academics.marks.late_rows")
+    def test_summarized_rows_keep_each_whatsapp_reminder(self, late_rows):
+        late_rows.return_value = [
+            {
+                "month": "October",
+                "section": "حضانة / أ",
+                "subject": "الرياضيات",
+                "link": "https://wa.me/218910000001?text=math",
+            },
+            {
+                "month": "October",
+                "section": "حضانة / أ",
+                "subject": "العلوم",
+                "link": "https://wa.me/218910000002?text=science",
+            },
+        ]
+
+        rows = _late_mark_rows()
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["count"], 2)
+        self.assertEqual(rows[0]["link"], "https://wa.me/218910000001?text=math")
+        self.assertEqual(
+            rows[0]["links"],
+            [
+                {"url": "https://wa.me/218910000001?text=math", "subject": "الرياضيات"},
+                {"url": "https://wa.me/218910000002?text=science", "subject": "العلوم"},
+            ],
+        )
 
 
 def _role(value):
@@ -346,7 +379,7 @@ class DashboardReportTests(TestCase):
 
         self.client.force_login(self.admin)
         admin_payments = self.client.get(reverse("finance:payments"), **HOST)
-        self.assertContains(admin_payments, "إجمالي المتأخرات للسنة الحالية")
+        self.assertContains(admin_payments, "إجمالي المتبقي للتحصيل")
         self.assertNotContains(admin_payments, "نسبة التحصيل")
         self.assertContains(admin_payments, "/fees/management/")
         self.assertEqual(self.client.get(reverse("academics:report_staff"), **HOST).status_code, 200)

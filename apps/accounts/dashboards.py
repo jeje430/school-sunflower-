@@ -372,8 +372,14 @@ def _late_mark_rows():
                 "school_class": s_class,
                 "section": sec,
                 "count": 0,
+                "links": [],
             }
-        grouped[key]["count"] += 1
+        data = grouped[key]
+        data["count"] += 1
+        link = r.get("link", "") if isinstance(r, dict) else getattr(r, "link", "")
+        subject = r.get("subject", "") if isinstance(r, dict) else getattr(r, "subject", "")
+        if link and not any(item["url"] == link for item in data["links"]):
+            data["links"].append({"url": link, "subject": subject})
 
     summary_rows = []
     for (m, c, s), data in grouped.items():
@@ -387,6 +393,8 @@ def _late_mark_rows():
                 "school_class": c,
                 "section": s,
                 "count": count,
+                "link": data["links"][0]["url"] if data["links"] else "",
+                "links": data["links"],
                 "display_text": f"تسليم درجات متأخر — شهر {m} ({class_str}) : يوجد {count} مواد بانتظار الرصد",
             }
         )
