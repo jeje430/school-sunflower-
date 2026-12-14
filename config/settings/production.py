@@ -13,7 +13,7 @@ from .base import *  # noqa: F403
 
 # الإنتاج لا يعمل وصفحات الأخطاء ظاهرة.
 DEBUG = False
-
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 allowed = [host.strip() for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if host.strip()]
 if not allowed or allowed == ["localhost"] or allowed == ["127.0.0.1"]:
     raise ImproperlyConfigured("في الإنتاج ضع الدومين الحقيقي داخل DJANGO_ALLOWED_HOSTS")

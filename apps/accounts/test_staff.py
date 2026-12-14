@@ -400,7 +400,14 @@ class StaffSecurityTests(TestCase):
         self.assertEqual(home.status_code, 200)
         self.assertContains(home, "لوحة الموظف العام")
         self.assertContains(home, "/fees/reminders/")
-        self.assertEqual(self.client.get("/students/", **HOST).status_code, 200)
+        student_page = self.client.get("/students/", **HOST)
+        self.assertEqual(student_page.status_code, 200)
+        for route in (
+            reverse("accounts:section", args=["teachers"]),
+            reverse("grading:grading_my_classes"),
+            reverse("finance:reminders"),
+        ):
+            self.assertNotContains(student_page, f'href="{route}"')
         self.assertEqual(self.client.get(reverse("students:create"), **HOST).status_code, 200)
         self.assertEqual(self.client.get("/attendance/", **HOST).status_code, 200)
         self.assertEqual(self.client.get("/attendance/?tab=staff", **HOST).status_code, 200)

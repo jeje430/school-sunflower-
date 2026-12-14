@@ -6,7 +6,7 @@
 
 import os
 from pathlib import Path
-
+from urllib.parse import unquote, urlparse
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -92,19 +92,40 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # PostgreSQL من البداية حتى لا ننتقل لاحقًا من SQLite مع بيانات حقيقية.
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": _required("POSTGRES_DB"),
-        "USER": _required("POSTGRES_USER"),
-        "PASSWORD": _required("POSTGRES_PASSWORD"),
-        "HOST": os.environ.get("POSTGRES_HOST", "localhost").strip() or "localhost",
-        "PORT": os.environ.get("POSTGRES_PORT", "5432").strip() or "5432",
-        # إبقاء الاتصال مفتوحًا يقلل بطء فتح الصفحات مع استخدام يومي.
-        "CONN_MAX_AGE": 60,
-        "OPTIONS": {"connect_timeout": 5},
+#كنت مدايرته ب اس كيو الا ولكن توا درته ب قاعدة فراكل و محلي و
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL_UNPOOLED") or os.environ.get("DATABASE_URL") or ""
+).strip()
+
+if DATABASE_URL:
+    # قاعدة خارجية (Neon على Vercel)
+    _db = urlparse(DATABASE_URL)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _db.path.lstrip("/"),
+            "USER": unquote(_db.username or ""),
+            "PASSWORD": unquote(_db.password or ""),
+            "HOST": _db.hostname,
+            "PORT": _db.port or 5432,
+            "CONN_MAX_AGE": 0,
+            "OPTIONS": {"sslmode": "require", "connect_timeout": 10},
+        }
     }
-}
+else:
+    # جهازك المحلي، زي قبل
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _required("POSTGRES_DB"),
+            "USER": _required("POSTGRES_USER"),
+            "PASSWORD": _required("POSTGRES_PASSWORD"),
+            "HOST": os.environ.get("POSTGRES_HOST", "localhost").strip() or "localhost",
+            "PORT": os.environ.get("POSTGRES_PORT", "5432").strip() or "5432",
+            "CONN_MAX_AGE": 60,
+            "OPTIONS": {"connect_timeout": 5},
+        }
+    }
 
 # نموذج المستخدم المخصص. يجب أن يبقى ثابتًا قبل أول migrate.
 AUTH_USER_MODEL = "accounts.User"
