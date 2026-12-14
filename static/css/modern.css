@@ -237,6 +237,16 @@ html:has(.page-parent),
   border-color: #cbd5e1;
 }
 
+.staff-form a.role-card {
+  color: inherit;
+  text-decoration: none;
+}
+
+.staff-form a.role-card:focus-visible {
+  outline: 3px solid #d97706;
+  outline-offset: 2px;
+}
+
 .staff-form .role-card:has(input:checked) {
   border-color: #d97706;
   background: #fffbeb;
@@ -641,6 +651,21 @@ html:has(.page-parent),
 
 .role-modal-choices label:hover {
   border-color: #cbd5e1;
+}
+
+.role-modal-legacy {
+  margin-top: 0.75rem;
+}
+
+.role-modal-legacy summary {
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.role-modal-legacy .role-modal-choices {
+  margin-top: 0.65rem;
 }
 
 .role-modal-actions {

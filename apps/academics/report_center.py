@@ -48,7 +48,7 @@ ORIGIN_CHOICES = (("libyan", "ليبي"), ("foreign", "أجنبي"))
 
 # مفتاح التبويب، اسم المسار، العنوان، والأدوار التي ترى التبويب.
 TABS = (
-    ("students", "academics:report_students", "تقارير معلومات الطلبة 🎓", frozenset({ADMIN, REGISTRAR})),
+    ("students", "academics:report_students", "تقارير معلومات الطلبة 🎓", frozenset({ADMIN, REGISTRAR, GENERAL})),
     ("treasury", "academics:report_collections", "المدفوعات 💵", frozenset({ADMIN, FINANCE})),
     ("staff", "academics:report_staff", "كشف الكادر والمعلمين 👥", frozenset({ADMIN})),
 )

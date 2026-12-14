@@ -43,21 +43,7 @@
             <input type="checkbox" name="roles" value="general_staff">
             <span>
               <strong>موظف عام</strong>
-              <small>الطلاب والحضور، قائمة المعلمين، الرسوم والتذكيرات فقط</small>
-            </span>
-          </label>
-          <label class="role-card">
-            <input type="checkbox" name="roles" value="registrar">
-            <span>
-              <strong>موظف تسجيل وحضور</strong>
-              <small>إدارة ملفات الطلاب، الحضور والغياب، وإفادات القيد</small>
-            </span>
-          </label>
-          <label class="role-card">
-            <input type="checkbox" name="roles" value="finance">
-            <span>
-              <strong>موظف مالية</strong>
-              <small>تحصيل الرسوم، سندات القبض، ومراسلات الواتساب</small>
+              <small>الطلاب والحضور، قائمة المعلمين، تقارير الطلاب، الرسوم والتذكيرات</small>
             </span>
           </label>
           <label class="role-card">
@@ -67,13 +53,13 @@
               <small>رصد الدرجات للمواد والصفوف المكلف بها</small>
             </span>
           </label>
-          <label class="role-card">
-            <input type="checkbox" name="roles" value="exams_coordinator">
+          <a class="role-card" href="{% url 'students:list' %}">
             <span>
-              <strong>منسق امتحانات</strong>
-              <small>مراجعة كشوف الدرجات واعتماد ونشر الصحائف الشهرية</small>
+              <strong>ولي أمر</strong>
+              <small>يُنشأ حسابه من ملف الطالب لربطه بعائلته وأبنائها فقط</small>
+              <small>افتح قائمة الطلاب لإضافته</small>
             </span>
-          </label>
+          </a>
         </div>
       </fieldset>
       <label class="director-card">
@@ -84,7 +70,7 @@
           </svg>
         </span>
         <span>
-          <strong>تعيين كـ مدير مدرسة (Admin)</strong>
+          <strong>المدير العام (Admin)</strong>
           <small>يمنح الحساب وصولاً كاملاً وشاملاً لكافة أقسام وإعدادات المنظومة (لا يُجمع مع أدوار الموظفين).</small>
         </span>
       </label>
@@ -113,7 +99,7 @@
               <td>
                 <div class="role-badges">
                   {% if account.role == "admin" %}
-                    <span class="role-badge role-badge-director">مدير</span>
+                    <span class="role-badge role-badge-director">مدير عام</span>
                   {% else %}
                     {% if "registrar" in account.role_names %}<span class="role-badge role-badge-registrar">تسجيل وحضور</span>{% endif %}
                     {% if "general_staff" in account.role_names %}<span class="role-badge role-badge-general">موظف عام</span>{% endif %}
@@ -175,11 +161,16 @@
         <h2 id="role-modal-title">تعديل أدوار</h2>
         <div class="role-modal-choices">
           <label><input type="checkbox" name="roles" value="general_staff"> موظف عام</label>
-          <label><input type="checkbox" name="roles" value="registrar"> موظف تسجيل وحضور</label>
-          <label><input type="checkbox" name="roles" value="finance"> موظف مالية</label>
           <label><input type="checkbox" name="roles" value="teacher"> معلم</label>
-          <label><input type="checkbox" name="roles" value="exams_coordinator"> منسق امتحانات</label>
         </div>
+        <details class="role-modal-legacy">
+          <summary>أدوار داخلية إضافية للحسابات الحالية</summary>
+          <div class="role-modal-choices">
+            <label><input type="checkbox" name="roles" value="registrar"> موظف تسجيل وحضور</label>
+            <label><input type="checkbox" name="roles" value="finance"> موظف مالية</label>
+            <label><input type="checkbox" name="roles" value="exams_coordinator"> منسق امتحانات</label>
+          </div>
+        </details>
         <div class="role-modal-actions">
           <button class="gold-btn" type="submit">حفظ التغييرات</button>
           <button class="modal-cancel" type="button" data-close-modal>إلغاء</button>

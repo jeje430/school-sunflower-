@@ -11,9 +11,9 @@
 | `academics:report_collections` | كشف المقبوضات والخزينة | admin، finance |
 | `academics:report_coverage` | تغطية المعلمين | admin، exams_coordinator |
 | `academics:report_staff` | كشف الكادر والمعلمين | admin |
-| `academics:report_students` | تقرير الطلاب والقيد | admin، registrar |
+| `academics:report_students` | تقرير الطلاب والقيد | admin، general_staff، registrar |
 | `academics:report_withdrawals` | تقرير الانسحاب | admin، finance، registrar |
-| `academics:reports_center` | التقارير | admin، finance، registrar |
+| `academics:reports_center` | التقارير | admin، finance، general_staff، registrar |
 | `academics:years` | السنوات والصفوف | admin |
 | `accounts:activity_disable` | إيقاف من شاشة النشاط | admin |
 | `accounts:activity_user` | نشاط موظف | admin |

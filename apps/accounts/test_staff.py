@@ -360,6 +360,17 @@ class StaffSecurityTests(TestCase):
         admin = _user("general-admin", User.Role.ADMIN, is_staff=True, is_superuser=True)
         teacher = _user("listed-teacher", User.Role.TEACHER, first_name="معلم", last_name="اختبار")
         self.client.force_login(admin)
+        staff_form = self.client.get("/users/", **HOST)
+        self.assertContains(staff_form, 'name="roles" value="general_staff"')
+        self.assertContains(staff_form, 'name="roles" value="teacher"')
+        role_choices = staff_form.content.decode().split('<fieldset class="role-block">', 1)[1].split("</fieldset>", 1)[0]
+        self.assertNotIn('name="roles" value="registrar"', role_choices)
+        self.assertNotIn('name="roles" value="finance"', role_choices)
+        self.assertNotIn('name="roles" value="exams_coordinator"', role_choices)
+        self.assertContains(staff_form, '<details class="role-modal-legacy">')
+        self.assertContains(staff_form, reverse("students:list"))
+        self.assertContains(staff_form, "المدير العام (Admin)")
+        self.assertContains(staff_form, "ولي أمر")
         created = self.client.post(
             "/users/",
             {
@@ -393,6 +404,13 @@ class StaffSecurityTests(TestCase):
         self.assertEqual(self.client.get(reverse("students:create"), **HOST).status_code, 200)
         self.assertEqual(self.client.get("/attendance/", **HOST).status_code, 200)
         self.assertEqual(self.client.get("/attendance/?tab=staff", **HOST).status_code, 200)
+        self.assertContains(home, reverse("academics:reports_center"))
+        reports = self.client.get(reverse("academics:reports_center"), **HOST)
+        self.assertEqual(reports.status_code, 200)
+        self.assertContains(reports, "تقارير معلومات الطلبة")
+        self.assertNotContains(reports, "المدفوعات")
+        self.assertNotContains(reports, "كشف الكادر والمعلمين")
+        self.assertEqual(self.client.get(reverse("academics:report_students"), **HOST).status_code, 200)
         teacher_list = self.client.get(reverse("accounts:section", args=["teachers"]), **HOST)
         self.assertEqual(teacher_list.status_code, 200)
         self.assertContains(teacher_list, "معلم اختبار")
@@ -417,6 +435,8 @@ class StaffSecurityTests(TestCase):
             "finance:reminder_template",
             "accounts:users",
             "grading:grading_my_classes",
+            "academics:report_collections",
+            "academics:report_staff",
         ):
             response = self.client.get(reverse(route), **HOST)
             self.assertEqual(response.status_code, 403, route)
