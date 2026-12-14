@@ -54,6 +54,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "apps.accounts.middleware.SplitSessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -151,7 +152,14 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 # مجلد يجمع فيه collectstatic ملفات الواجهة عند النشر.
 STATIC_ROOT = BASE_DIR / "staticfiles"
-
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 # الشعار العام فقط. المرفقات وصور الطلاب والختم خارج هذا المجلد.
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -185,5 +193,6 @@ CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8000",
     "http://127.0.0.1:8001",
     "http://localhost:8001",
+    "https://*.vercel.app",
 ]
 CSRF_FAILURE_VIEW = "apps.core.views.csrf_failure"
