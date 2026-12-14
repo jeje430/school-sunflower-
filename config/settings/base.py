@@ -197,3 +197,6 @@ CSRF_TRUSTED_ORIGINS = [
     "https://*.vercel.app",
 ]
 CSRF_FAILURE_VIEW = "apps.core.views.csrf_failure"
+# تعطيل الفحص الصارم لملفات الـ CSS ليعمل الموقع فوراً
+WHITENOISE_MANIFEST_STRICT = False
+STATICFILES_STORAGE = "whitenoise.storage.CompressedStaticFilesStorage"
