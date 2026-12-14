@@ -17,8 +17,11 @@ from apps.academics.models import AcademicYear, AuditLog, SchoolSetting
 from apps.academics.profile import school_today
 from apps.accounts.models import GuardianProfile, User
 from apps.finance.expenses import record_expense
+from apps.finance.billing import CURRENT_YEAR_KEY
 from apps.finance.models import DayClosing, Expense, ExpenseCategory, OpeningBalance, Payment
 from apps.finance.payments import PaymentError, record_payment, set_cheque_status
+from apps.finance.presentation import academic_year_receipts, screen_figures
+from apps.finance.presentation import screen_figures
 from apps.finance.treasury import (
     THRESHOLD_KEY,
     TreasuryError,
@@ -99,6 +102,90 @@ class TreasuryTests(TestCase):
         }
         payload.update(extra)
         return record_expense(self.finance, payload, None)
+
+    def test_year_collected_excludes_cancelled_payments(self):
+        SchoolSetting.objects.create(key=CURRENT_YEAR_KEY, value=str(self.year.pk))
+        valid = self._pay("50.000")
+        cancelled = self._pay("15.000")
+        from apps.finance.payments import cancel_payment
+
+        cancel_payment(self.admin, cancelled, "خطأ إدخال", None)
+
+        figures = screen_figures(self.finance)
+        self.assertEqual(figures["year_collected"], Decimal("50.000"))
+        self.assertEqual(valid.status, Payment.Status.VALID)
+
+    def test_academic_year_receipts_are_shared_and_exclude_uncollected_or_cancelled_payments(self):
+        SchoolSetting.objects.update_or_create(key=CURRENT_YEAR_KEY, defaults={"value": str(self.year.pk)})
+        self._pay("10.000", Payment.Method.CASH)
+        self._pay(
+            "20.000",
+            Payment.Method.TRANSFER,
+            reference_number="REF-201",
+            sender_name="مصرف",
+        )
+        cleared = self._pay(
+            "30.000",
+            Payment.Method.CHEQUE,
+            cheque_number="201",
+            cheque_bank="مصرف",
+            cheque_date=self.today,
+        )
+        pending = self._pay(
+            "40.000",
+            Payment.Method.CHEQUE,
+            cheque_number="202",
+            cheque_bank="مصرف",
+            cheque_date=self.today,
+        )
+        bounced = self._pay(
+            "50.000",
+            Payment.Method.CHEQUE,
+            cheque_number="203",
+            cheque_bank="مصرف",
+            cheque_date=self.today,
+        )
+        cancelled = self._pay("60.000")
+        set_cheque_status(self.admin, cleared, Payment.ChequeStatus.CLEARED, None)
+        set_cheque_status(self.admin, bounced, Payment.ChequeStatus.BOUNCED, None)
+        from apps.finance.payments import cancel_payment
+
+        cancel_payment(self.admin, cancelled, "دفعة اختبار ملغاة", None)
+        other_year = AcademicYear.objects.create(
+            name="2039-2040",
+            start_year=2039,
+        )
+        SchoolSetting.objects.update_or_create(
+            key=CURRENT_YEAR_KEY,
+            defaults={"value": str(other_year.pk)},
+        )
+        self._pay("70.000")
+        SchoolSetting.objects.update_or_create(
+            key=CURRENT_YEAR_KEY,
+            defaults={"value": str(self.year.pk)},
+        )
+
+        figures = academic_year_receipts(self.year)
+        self.assertEqual(figures["cash"], Decimal("10.000"))
+        self.assertEqual(figures["bank_transfer"], Decimal("20.000"))
+        self.assertEqual(figures["cleared_cheques"], Decimal("30.000"))
+        self.assertEqual(figures["income_total"], Decimal("60.000"))
+        self.assertEqual(figures["pending_cheques"], Decimal("40.000"))
+
+        self.client.force_login(self.admin)
+        payment_page = self.client.get(reverse("finance:payments"), **HOST)
+        expense_page = self.client.get(reverse("finance:expenses"), **HOST)
+        self.assertEqual(payment_page.context["kpis"]["year_collected"], Decimal("60.000"))
+        self.assertEqual(
+            payment_page.context["kpis"]["pending_cheques"],
+            expense_page.context["year_receipts"]["pending_cheques"],
+        )
+        self.assertEqual(
+            payment_page.context["kpis"]["year_collected"],
+            expense_page.context["year_receipts"]["income_total"],
+        )
+        self.assertContains(payment_page, "صكوك تحت إجراء")
+        self.assertContains(expense_page, "صكوك تحت إجراء")
 
     def test_threshold_approval_and_banner(self):
         _role("admin")
@@ -351,7 +438,8 @@ class TreasuryTests(TestCase):
         self.assertContains(page, "المصروفات وحساب المدرسة")
         self.assertContains(page, "إجمالي المقبوضات")
         self.assertContains(page, "إجمالي المصروفات")
-        self.assertContains(page, "صافي الرصيد")
+        self.assertContains(page, "صكوك تحت إجراء")
+        self.assertNotContains(page, "صافي الرصيد")
         self.assertContains(page, "100,000")
         self.assertContains(page, "30,000")
         self.assertNotContains(page, "لم يتم تحديد حد الموافقة")

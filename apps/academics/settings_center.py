@@ -1,4 +1,7 @@
-"""مركز الإعدادات العامة. ثلاثة تبويبات، والمدير فقط."""
+"""مركز الإعدادات العامة. أربعة تبويبات، والمدير فقط."""
+
+import json
+import re
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -20,6 +23,7 @@ TABS = (
     ("school", "بيانات المدرسة والشعار 🏫"),
     ("classes", "الفصول والسنوات الدراسية 📅"),
     ("security", "الأمان وسجل العمليات 🛡️"),
+    ("custom", "تخصيص الواجهة 🎨"),
 )
 TAB_KEYS = tuple(key for key, _label in TABS)
 
@@ -34,7 +38,133 @@ POST_ACTIONS = {
     "save_limits": "classes",
     "save_payment_settings": "classes",
     "require_change": "security",
+    "save_customization": "custom",
 }
+
+CUSTOM_KEYS = {
+    "label_treasury": "الخزينة",
+    "label_invoices": "المستحقات",
+    "label_optional": "رسوم إضافية وأنشطة",
+    "label_fee_settings": "هيكل الرسوم",
+    "label_fee_items": "أسعار ورسوم الصفوف",
+    "custom_css": "",
+    "custom_links": "[]",
+}
+
+
+def _safe_css(css):
+    css = (css or "").strip()
+    if len(css) > 20000:
+        return None, "كود CSS يتجاوز الحد المسموح."
+    blocked = (
+        r"</?style",
+        r"</?script",
+        r"@import",
+        r"url\s*\(",
+        r"expression\s*\(",
+        r"javascript\s*:",
+        r"behavior\s*:",
+        r"-moz-binding",
+    )
+    if any(re.search(pattern, css, re.IGNORECASE) for pattern in blocked):
+        return None, "كود CSS غير مسموح. لا تستخدم imports أو عناوين خارجية أو JavaScript."
+    return css, ""
+
+
+def _customization_context():
+    values = dict(
+        SchoolSetting.objects.filter(key__in=CUSTOM_KEYS)
+        .values_list("key", "value")
+    )
+    links = []
+    try:
+        links = json.loads(values.get("custom_links", "[]"))
+    except json.JSONDecodeError:
+        links = []
+    if not isinstance(links, list):
+        links = []
+    while len(links) < 3:
+        links.append({"label": "", "url": ""})
+    links = links[:3]
+    context = {"custom_links": links}
+    for key, fallback in CUSTOM_KEYS.items():
+        if key not in ("custom_links",):
+            context[key] = values.get(key, fallback)
+    return context
+
+
+def _save_customization(request):
+    labels = (
+        ("label_treasury", "الخزينة"),
+        ("label_invoices", "المستحقات"),
+        ("label_optional", "رسوم إضافية وأنشطة"),
+        ("label_fee_settings", "هيكل الرسوم"),
+        ("label_fee_items", "أسعار ورسوم الصفوف"),
+    )
+    for key, fallback in labels:
+        value = (request.POST.get(key) or "").strip()[:120] or fallback
+        row, _created = SchoolSetting.objects.get_or_create(key=key, defaults={"value": value})
+        if row.value != value:
+            before = row.value
+            row.value = value
+            row.save(update_fields=["value"])
+            write_audit(
+                request.user,
+                "ui_customization",
+                "school_settings",
+                row.pk,
+                {"before": before, "after": value, "key": key},
+                request=request,
+            )
+
+    css, css_error = _safe_css(request.POST.get("custom_css", ""))
+    if css_error:
+        return css_error
+    row, _created = SchoolSetting.objects.get_or_create(key="custom_css", defaults={"value": css})
+    if row.value != css:
+        before = row.value
+        row.value = css
+        row.save(update_fields=["value"])
+        write_audit(
+            request.user,
+            "ui_customization",
+            "school_settings",
+            row.pk,
+            {"before_length": len(before), "after_length": len(css), "key": "custom_css"},
+            request=request,
+        )
+
+    links = []
+    for index in range(1, 4):
+        label = (request.POST.get(f"link_label_{index}") or "").strip()[:80]
+        url = (request.POST.get(f"link_url_{index}") or "").strip()
+        if not label and not url:
+            continue
+        if not label or not url:
+            return "لكل رابط مخصص، اكتب الاسم والعنوان معًا."
+        if not url.startswith("/") or url.startswith("//") or any(char in url for char in ("\r", "\n")):
+            return "الروابط المخصصة يجب أن تبدأ داخل المنظومة، مثل /fees/invoices/"
+        links.append({"label": label, "url": url})
+
+    encoded_links = json.dumps(links, ensure_ascii=False)
+    row, _created = SchoolSetting.objects.get_or_create(
+        key="custom_links",
+        defaults={"value": encoded_links},
+    )
+    if row.value != encoded_links:
+        before = row.value
+        row.value = encoded_links
+        row.save(update_fields=["value"])
+        write_audit(
+            request.user,
+            "ui_customization",
+            "school_settings",
+            row.pk,
+            {"before": before, "after": encoded_links, "key": "custom_links"},
+            request=request,
+        )
+    messages.success(request, "حُفِظ تخصيص الواجهة.")
+    return ""
 
 
 def _tabs(active):
@@ -73,6 +203,8 @@ def _save_require_change(request):
 
 def _handle_post(request):
     action = request.POST.get("action", "")
+    if action == "save_customization":
+        return _save_customization(request)
     if action == "require_change":
         return _save_require_change(request)
     if action in POST_ACTIONS:
@@ -101,6 +233,8 @@ def settings_center(request):
     context = {"active": "settings", "tabs": _tabs(tab), "tab": tab, "error": error}
     if tab == "classes":
         context.update(classes_context(request))
+    elif tab == "custom":
+        context.update(_customization_context())
     elif tab == "security":
         audit = audit_context(request)
         if isinstance(audit, HttpResponse):

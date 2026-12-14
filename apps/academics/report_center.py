@@ -1,6 +1,6 @@
-"""مركز التقارير: ثلاثة كشوف فقط.
+"""مركز التقارير: ثلاثة كشوف فقط.""
 
-الطلاب والقيد، المقبوضات والخزينة، والكادر والمعلمين.
+تقارير معلومات الطلبة، المدفوعات، والكادر والمعلمين.
 المصروفات وأعمار المتأخرات والحضور ليست هنا: المصروفات شاشة خاصة بالمدير.
 """
 
@@ -27,15 +27,17 @@ from apps.students.models import Student
 PAGE_SIZE = 25
 
 ADMIN = User.Role.ADMIN
+GENERAL = User.Role.GENERAL_STAFF
 FINANCE = User.Role.FINANCE
 REGISTRAR = User.Role.REGISTRAR
 TEACHER = User.Role.TEACHER
 
-STAFF_ROLES = (TEACHER, REGISTRAR, FINANCE)
+STAFF_ROLES = (TEACHER, REGISTRAR, FINANCE, GENERAL)
 STAFF_ROLE_CHOICES = (
     (TEACHER, "معلم"),
     (REGISTRAR, "موظف تسجيل"),
     (FINANCE, "موظف مالية"),
+    (GENERAL, "موظف عام"),
 )
 STUDENT_STATUS_CHOICES = (
     (Student.Status.ACTIVE, "نشط"),
@@ -46,14 +48,17 @@ ORIGIN_CHOICES = (("libyan", "ليبي"), ("foreign", "أجنبي"))
 
 # مفتاح التبويب، اسم المسار، العنوان، والأدوار التي ترى التبويب.
 TABS = (
-    ("students", "academics:report_students", "تقرير الطلاب والقيد 🎓", frozenset({ADMIN, REGISTRAR})),
-    ("treasury", "academics:report_collections", "كشف المقبوضات والخزينة 💵", frozenset({ADMIN, FINANCE})),
+    ("students", "academics:report_students", "تقارير معلومات الطلبة 🎓", frozenset({ADMIN, REGISTRAR})),
+    ("treasury", "academics:report_collections", "المدفوعات 💵", frozenset({ADMIN, FINANCE})),
     ("staff", "academics:report_staff", "كشف الكادر والمعلمين 👥", frozenset({ADMIN})),
 )
 
 STUDENT_HEADERS = ["رقم القيد", "رقم الجلوس", "اسم الطالب", "الصف", "الشعبة", "الجنسية", "هاتف الأب", "الحالة"]
 TREASURY_HEADERS = ["رقم الإيصال", "التاريخ", "اسم العائلة / الطالب", "المبلغ", "طريقة الدفع", "المستلم"]
 STAFF_HEADERS = ["الاسم", "الدور", "الهاتف", "البريد", "المواد المكلف بها", "الحالة"]
+
+UNIFIED_PDF_LABEL = "🖨 طباعة كشف PDF"
+UNIFIED_CSV_LABEL = "📊 تصدير Excel"
 
 
 def _allowed_tabs(user):
@@ -154,13 +159,13 @@ def _students_table(request):
 
 def students_report(request):
     table = _students_table(request)
-    blocked = _export(request, "تقرير الطلاب والقيد", STUDENT_HEADERS, table)
+    blocked = _export(request, "تقارير معلومات الطلبة", STUDENT_HEADERS, table)
     if blocked is not None:
         return blocked
     return _page(
         request,
         "reports/students.html",
-        "تقرير الطلاب والقيد",
+        "تقارير معلومات الطلبة",
         STUDENT_HEADERS,
         table,
         {
@@ -173,8 +178,8 @@ def students_report(request):
             "filter_status": (request.GET.get("status") or "").strip(),
             "filter_origin": (request.GET.get("origin") or "").strip(),
             "filter_q": _term(request),
-            "export_pdf_label": "🖨 طباعة كشف رسمي PDF",
-            "export_csv_label": "📊 تصدير Excel",
+            "export_pdf_label": UNIFIED_PDF_LABEL,
+            "export_csv_label": UNIFIED_CSV_LABEL,
         },
     )
 
@@ -221,13 +226,13 @@ def collections_report(request):
     table, method = _treasury_table(request, start, end)
     summary = treasury_summary((start, end))
     subtitle = f"من {start.isoformat()} إلى {end.isoformat()}"
-    blocked = _export(request, "كشف المقبوضات والخزينة", TREASURY_HEADERS, table, subtitle)
+    blocked = _export(request, "المدفوعات", TREASURY_HEADERS, table, subtitle)
     if blocked is not None:
         return blocked
     return _page(
         request,
         "reports/treasury.html",
-        "كشف المقبوضات والخزينة",
+        "المدفوعات",
         TREASURY_HEADERS,
         table,
         {
@@ -239,7 +244,8 @@ def collections_report(request):
             "methods": Payment.Method.choices,
             "filter_method": method,
             "filter_q": _term(request),
-            "export_pdf_label": "🖨 طباعة كشف الخزينة PDF",
+            "export_pdf_label": UNIFIED_PDF_LABEL,
+            "export_csv_label": UNIFIED_CSV_LABEL,
         },
     )
 
@@ -307,7 +313,8 @@ def staff_report(request):
             "roles": STAFF_ROLE_CHOICES,
             "filter_role": role,
             "filter_q": _term(request),
-            "export_csv_label": "📊 تصدير Excel",
+            "export_pdf_label": UNIFIED_PDF_LABEL,
+            "export_csv_label": UNIFIED_CSV_LABEL,
         },
     )
 
@@ -355,6 +362,8 @@ def withdrawals_report(request):
             "show_withdrawal_filters": True,
             "start": start,
             "end": end,
+            "export_pdf_label": UNIFIED_PDF_LABEL,
+            "export_csv_label": UNIFIED_CSV_LABEL,
         },
     )
 
@@ -369,7 +378,17 @@ def coverage_report(request):
     blocked = _export(request, title, headers, table)
     if blocked is not None:
         return blocked
-    return _page(request, "reports/table.html", title, headers, table, {})
+    return _page(
+        request,
+        "reports/table.html",
+        title,
+        headers,
+        table,
+        {
+            "export_pdf_label": UNIFIED_PDF_LABEL,
+            "export_csv_label": UNIFIED_CSV_LABEL,
+        },
+    )
 
 
 def _export(request, title, headers, table, subtitle=""):
@@ -391,6 +410,8 @@ def _page(request, template, title, headers, table, extra):
         "page": page,
         "total_rows": len(table),
         "kept": _kept(request),
+        "export_pdf_label": UNIFIED_PDF_LABEL,
+        "export_csv_label": UNIFIED_CSV_LABEL,
     }
     context.update(extra)
     return render(request, template, context)

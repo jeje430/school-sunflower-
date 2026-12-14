@@ -49,7 +49,7 @@ def date_problem(user, payment_date, reason):
 
 
 def can_record(user):
-    return getattr(user, "role", "") in (User.Role.ADMIN, User.Role.FINANCE)
+    return user.has_role(User.Role.ADMIN, User.Role.GENERAL_STAFF, User.Role.FINANCE)
 
 
 def can_adjust(user):
@@ -347,10 +347,10 @@ def set_cheque_status(user, payment, new_status, request):
 
 
 def visible_payments(user):
-    """المدير والحسابات يرون الكل. ولي الأمر لاحقًا يرى عائلته فقط."""
+    """المدير والمالية والموظف العام يرون المدفوعات، وولي الأمر يرى عائلته."""
     if not getattr(user, "is_authenticated", False):
         return Payment.objects.none()
-    if user.has_role(User.Role.ADMIN, User.Role.FINANCE):
+    if user.has_role(User.Role.ADMIN, User.Role.GENERAL_STAFF, User.Role.FINANCE):
         return Payment.objects.select_related("family", "academic_year", "received_by", "receipt")
     if user.role == User.Role.GUARDIAN:
         family_id = getattr(user, "family_id", None)

@@ -324,7 +324,7 @@ class GradingStructureTests(TestCase):
     def test_grading_hub_shows_two_tabs(self):
         self.client.force_login(self.admin)
         page = self.client.get("/grading/", **HOST)
-        self.assertContains(page, "الدرجات والصحف الشهرية")
+        self.assertContains(page, "درجات وصحائف الشهرية")
         self.assertContains(page, "رصد درجات المواد")
         self.assertContains(page, "اعتماد وطباعة الصحائف")
         self.assertContains(page, "/grades/entry/")
@@ -347,6 +347,15 @@ class GradingStructureTests(TestCase):
     def test_teacher_sees_only_assigned_students_and_other_roles_are_blocked(self):
         self._subject_row(self.english, self.year, self.school_class, "40.000")
         save_assignment(self.admin, self.year, self.section, self.english, self.program, self.teacher, False, None)
+        term = GradingTerm.objects.create(academic_year=self.year, name="الأول", position=0)
+        month = GradingMonth.objects.create(
+            academic_year=self.year,
+            term=term,
+            name="تشرين",
+            start_date=date(2042, 10, 1),
+            end_date=date(2042, 10, 31),
+            status=GradingMonth.Status.OPEN,
+        )
         own = self._student("في-الشعبة", self.section, "0918111111")
         other = self._student("خارج-الشعبة", self.other_section, "0918222222")
         self.client.force_login(self.teacher)
@@ -363,6 +372,19 @@ class GradingStructureTests(TestCase):
         student_page = self.client.get(f"/grading/mine/students/{own.pk}/", **HOST)
         self.assertContains(student_page, own.full_name)
         self.assertNotContains(student_page, own.national_id)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get("/grading/mine/", **HOST).status_code, 200)
+        entry = self.client.get(
+            f"/grading/entry/{month.pk}/{self.section.pk}/{self.program.pk}/{self.english.pk}/",
+            **HOST,
+        )
+        self.assertEqual(entry.status_code, 200)
+        admin_section = self.client.get(f"/grading/mine/sections/{self.other_section.pk}/", **HOST)
+        self.assertEqual(admin_section.status_code, 200)
+        self.assertContains(admin_section, other.full_name)
+        admin_student = self.client.get(f"/grading/mine/students/{other.pk}/", **HOST)
+        self.assertEqual(admin_student.status_code, 200)
+        self.assertContains(admin_student, other.full_name)
         self.client.force_login(self.guardian)
         self.assertEqual(self.client.get("/grading/mine/", **HOST).status_code, 403)
         self.client.force_login(self.finance)

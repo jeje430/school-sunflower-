@@ -1,0 +1,21 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}لوحة الموظف العام{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>لوحة الموظف العام</h1>
+      <p>{{ weekday }} {{ date_label }} — {{ time_label }}</p>
+    </header>
+    <nav class="roster-tools" aria-label="اختصارات الموظف العام">
+      <a class="gold-btn" href="{% url 'students:list' %}">الطلاب والتسجيل</a>
+      <a class="gold-btn" href="{% url 'accounts:attendance' %}">الحضور</a>
+      <a class="gold-btn" href="{% url 'accounts:section' 'teachers' %}">قائمة المعلمين</a>
+      <a class="gold-btn" href="{% url 'finance:invoices' %}">الرسوم</a>
+      <a class="gold-btn" href="{% url 'finance:reminders' %}">تذكيرات واتساب</a>
+    </nav>
+  </section>
+{% endblock %}

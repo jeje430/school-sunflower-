@@ -1,0 +1,27 @@
+{% extends "app_frame.html" %}
+
+{% block frame_title %}المعلمون{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head">
+      <h1>قائمة المعلمين</h1>
+    </header>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr><th>اسم المعلم</th></tr>
+        </thead>
+        <tbody>
+          {% for teacher in teachers %}
+            <tr><td>{{ teacher.get_full_name|default:"—" }}</td></tr>
+          {% empty %}
+            <tr><td>لا يوجد معلمون نشطون.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

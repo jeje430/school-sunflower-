@@ -1,18 +1,17 @@
 {% extends "app_frame.html" %}
-{% block frame_title %}الأرصدة والمتأخرات{% endblock %}
+{% block frame_title %}المستحقات{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="roster">
     <header class="roster-head">
-      <h1>الأرصدة والمتأخرات</h1>
+      <h1>المستحقات</h1>
       <div class="roster-actions">
         <a class="gold-btn" href="{% url 'finance:payment_create' %}">تسجيل دفعة</a>
         <a class="line-btn" href="{% url 'finance:reminders' %}">تذكيرات واتساب</a>
       </div>
     </header>
     {% include "finance/setup_nav.html" %}
-    {% include "finance/kpi_cards.html" %}
     <h2>حسب الأسرة</h2>
     <div class="table-scroll">
       <table class="roster-table">
@@ -24,7 +23,7 @@
               <td>{{ row.charged }}</td>
               <td>{{ row.paid }}</td>
               <td>{{ row.balance }}</td>
-              <td>{% if row.balance > 0 %}<span class="due-badge">غير خالص</span>{% else %}<span class="clear-badge">خالص بالكامل</span>{% endif %}</td>
+              <td>{% if row.balance > 0 %}<span class="due-badge">غير مدفوع</span>{% else %}<span class="clear-badge">مدفوع</span>{% endif %}</td>
               <td class="row-actions">
                 {% if row.family %}
                   <a class="pay-quiet" href="{% url 'finance:payment_create' %}?family={{ row.family.pk }}">تسجيل دفعة</a>
@@ -50,7 +49,7 @@
               <td>{{ row.charged }}</td>
               <td>{{ row.paid }}</td>
               <td>{{ row.balance }}</td>
-              <td>{% if row.balance > 0 %}<span class="due-badge">غير خالص</span>{% else %}<span class="clear-badge">خالص بالكامل</span>{% endif %}</td>
+              <td>{% if row.balance > 0 %}<span class="due-badge">غير مدفوع</span>{% else %}<span class="clear-badge">مدفوع</span>{% endif %}</td>
               <td class="row-actions">
                 <a href="{% url 'finance:invoice' row.invoice.pk %}">عرض الفاتورة</a>
                 {% if row.invoice.family_id %}<a class="pay-quiet" href="{% url 'finance:payment_create' %}?family={{ row.invoice.family_id }}&amp;student={{ row.invoice.student_id }}">تسجيل دفعة</a>{% endif %}

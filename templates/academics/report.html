@@ -1,26 +1,42 @@
-{% extends "app_frame.html" %}
+s "app_frame.html" %}
 
 {% block frame_title %}صحيفة الطالب الشهرية{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
-{% block sidebar %}{% include "students/sidebar.html" %}{% endblock %}
+{% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
 
 {% block workspace_content %}
   <section class="sheet">
-    <h1>صحيفة الطالب الشهرية</h1>
-    {% if report %}
-      <p class="sheet-state">{% if report.status == "published" %}منشورة{% else %}مسودة{% endif %}</p>
-    {% endif %}
+    <header class="roster-head">
+      <h1>صحيفة الطالب الشهرية</h1>
+      {% if report %}
+        <span class="sheet-state">{% if report.status == "published" %}منشورة{% else %}مسودة{% endif %}</span>
+      {% endif %}
+      <button type="button" class="line-btn" onclick="window.print()">🖨 طباعة الصحيفة</button>
+    </header>
 
     <form class="sheet-picks" method="get">
+      <label>
+        <span>الصف</span>
+        <select name="class_id" onchange="this.form.submit()">
+          <option value="">كل الصفوف</option>
+          {% for cls in classes %}
+            <option value="{{ cls.pk }}" {% if class_id == cls.pk|stringformat:"s" %}selected{% endif %}>{{ cls.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
       <label>
         <span>الطالب</span>
         <select name="student" onchange="this.form.submit()">
           <option value="">اختر الطالب</option>
           {% for item in students %}
-            <option value="{{ item.pk }}" {% if student_id == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.full_name }}</option>
+            <option value="{{ item.pk }}" {% if student_id == item.pk|stringformat:"s" %}selected{% endif %}>
+              {{ item.full_name }}{% if item.school_class %} — {{ item.school_class.name }}{% endif %}
+            </option>
           {% endfor %}
         </select>
       </label>
+
       <label>
         <span>الشهر</span>
         <select name="period" onchange="this.form.submit()">
@@ -33,18 +49,32 @@
     </form>
 
     {% if not students %}
-      <p class="home-note">لا يوجد طلاب بعد. أضف طالبًا من صفحة الطلاب ثم ارجع إلى الصحيفة.</p>
+      <p class="home-note">لا يوجد طلاب نشطون مطابقون. أضف طالبًا من صفحة الطلاب ثم ارجع إلى الصحيفة.</p>
     {% endif %}
 
-    <form method="post">
+    {% if selected_student or period %}
+      <div class="sheet-summary-bar" style="margin: 10px 0; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; gap: 20px; flex-wrap: wrap;">
+        {% if selected_student %}
+          <div><strong>الطالب:</strong> {{ selected_student.full_name }}</div>
+          <div><strong>الصف:</strong> {{ selected_student.school_class.name|default:"—" }}</div>
+          <div><strong>الشعبة:</strong> {{ selected_student.section.name|default:"—" }}</div>
+        {% endif %}
+        {% if period %}
+          <div><strong>الفترة:</strong> {{ period }}</div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <form method="post" id="monthly-sheet-form">
       {% csrf_token %}
+      <input type="hidden" name="class_id" value="{{ class_id }}">
       <input type="hidden" name="student" value="{{ student_id }}">
       <input type="hidden" name="period" value="{{ period }}">
-      {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+      {% if error %}<p class="form-error" style="color:#b91c1c; font-weight:600;">{{ error }}</p>{% endif %}
 
       <div class="sheet-grid">
         <div class="sheet-card">
-          <table class="sheet-table">
+          <table class="sheet-table" id="grades-table">
             <thead>
               <tr>
                 <th>المادة</th>
@@ -54,12 +84,21 @@
             <tbody>
               {% for row in rows %}
                 <tr>
-                  <td><input class="sheet-subject" name="subject" value="{{ row.subject }}" placeholder="المادة"></td>
-                  <td><input class="sheet-score" name="score" value="{{ row.score }}" inputmode="decimal"></td>
+                  <td><input class="sheet-subject" name="subject" value="{{ row.subject }}" placeholder="اسم المادة"></td>
+                  <td><input class="sheet-score" name="score" value="{{ row.score }}" inputmode="decimal" placeholder="0"></td>
                 </tr>
               {% endfor %}
             </tbody>
+            <tfoot>
+              <tr>
+                <th>المجموع</th>
+                <th id="scores-total">{% if score_total is not None %}{{ score_total }}{% else %}—{% endif %}</th>
+              </tr>
+            </tfoot>
           </table>
+          <div style="margin-top: 10px;">
+            <button type="button" class="line-btn" id="add-subject-row">+ إضافة مادة</button>
+          </div>
         </div>
 
         <div class="sheet-notes">
@@ -84,4 +123,47 @@
       </div>
     </form>
   </section>
+
+  <script>
+    (function () {
+      const tableBody = document.querySelector("#grades-table tbody");
+      const addBtn = document.getElementById("add-subject-row");
+      const totalCell = document.getElementById("scores-total");
+
+      function recalcTotal() {
+        if (!tableBody || !totalCell) return;
+        let sum = 0;
+        let hasAny = false;
+        tableBody.querySelectorAll("input.sheet-score").forEach((input) => {
+          const raw = (input.value || "").replace(",", ".").trim();
+          if (raw !== "" && !isNaN(parseFloat(raw))) {
+            sum += parseFloat(raw);
+            hasAny = true;
+          }
+        });
+        totalCell.textContent = hasAny ? (Number.isInteger(sum) ? String(sum) : sum.toFixed(2).replace(/\.?0+$/, "")) : "—";
+      }
+
+      if (addBtn && tableBody) {
+        addBtn.addEventListener("click", function () {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><input class="sheet-subject" name="subject" value="" placeholder="اسم المادة"></td>
+            <td><input class="sheet-score" name="score" value="" inputmode="decimal" placeholder="0"></td>
+          `;
+          tableBody.appendChild(tr);
+        });
+      }
+
+      if (tableBody) {
+        tableBody.addEventListener("input", function (e) {
+          if (e.target && e.target.classList.contains("sheet-score")) {
+            recalcTotal();
+          }
+        });
+      }
+
+      recalcTotal();
+    })();
+  </script>
 {% endblock %}

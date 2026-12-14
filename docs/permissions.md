@@ -17,25 +17,25 @@
 | `academics:years` | السنوات والصفوف | admin |
 | `accounts:activity_disable` | إيقاف من شاشة النشاط | admin |
 | `accounts:activity_user` | نشاط موظف | admin |
-| `accounts:attendance` | الحضور | admin، registrar |
-| `accounts:attendance_absences` | غياب اليوم | admin، registrar |
-| `accounts:attendance_reports` | تقارير الحضور | admin، registrar |
+| `accounts:attendance` | الحضور | admin، general_staff، registrar |
+| `accounts:attendance_absences` | غياب اليوم | admin، general_staff، registrar |
+| `accounts:attendance_reports` | تقارير الحضور | admin، general_staff، registrar |
 | `accounts:attendance_settings` | إعدادات الحضور | admin |
 | `accounts:end_session` | إنهاء الجلسة | admin |
 | `accounts:guardian_reset` | إصدار رمز ولي الأمر | admin |
 | `accounts:guardian_reveal` | عرض رمز ولي الأمر | admin |
 | `accounts:guardian_toggle` | إيقاف أو تفعيل ولي الأمر | admin |
 | `accounts:guardians` | أولياء الأمور | admin |
-| `accounts:logout` | خروج | admin، exams_coordinator، finance، registrar، teacher |
-| `accounts:password_change` | تغيير الرمز | admin، exams_coordinator، finance، registrar، teacher |
-| `accounts:section` | قسم قديم | admin |
+| `accounts:logout` | خروج | admin، exams_coordinator، finance، general_staff، registrar، teacher |
+| `accounts:password_change` | تغيير الرمز | admin، exams_coordinator، finance، general_staff، registrar، teacher |
+| `accounts:section` | المعلمون | admin، general_staff |
 | `accounts:staff_toggle` | إيقاف أو تفعيل | admin |
 | `accounts:user_reset` | إصدار رمز جديد | admin |
 | `accounts:user_reveal` | عرض الرمز | admin |
 | `accounts:user_unlock` | فك القفل | admin |
 | `accounts:users` | المستخدمون | admin |
-| `accounts:welcome` | اللوحة | admin، exams_coordinator، finance، registrar، teacher |
-| `finance:balances` | الأرصدة | admin، finance |
+| `accounts:welcome` | اللوحة | admin، exams_coordinator، finance، general_staff، registrar، teacher |
+| `finance:balances` | الأرصدة | admin، finance، general_staff |
 | `finance:cheque_action` | حالة الصك | admin |
 | `finance:expense_approve` | اعتماد مصروف | admin |
 | `finance:expense_cancel` | إلغاء مصروف | admin |
@@ -44,24 +44,25 @@
 | `finance:expenses` | المصروفات وحساب المدرسة | admin |
 | `finance:expenses_csv` | كشف المصروفات Excel | admin |
 | `finance:expenses_pdf` | كشف المصروفات PDF | admin |
-| `finance:family` | صفحة العائلة | admin، finance |
+| `finance:family` | صفحة العائلة | admin، finance، general_staff |
 | `finance:fee_items` | أسعار ورسوم الصفوف | admin |
 | `finance:fee_settings` | هيكل الرسوم | admin |
 | `finance:fee_types` | أنواع الرسوم | admin |
-| `finance:fees` | الرسوم | admin، finance |
-| `finance:invoice` | فاتورة | admin، finance |
-| `finance:invoices` | الفواتير | admin، finance |
+| `finance:fees` | الرسوم | admin، finance، general_staff |
+| `finance:invoice` | فاتورة | admin، finance، general_staff |
+| `finance:invoices` | الفواتير | admin، finance، general_staff |
+| `finance:management` | الإدارة المالية | admin |
 | `finance:optional` | بند اختياري | admin |
 | `finance:payment_cancel` | إلغاء دفعة | admin |
-| `finance:payment_create` | تسجيل دفعة | admin، finance |
-| `finance:payment_preview` | معاينة التوزيع | admin، finance |
-| `finance:payments` | الدفعات | admin، finance |
+| `finance:payment_create` | تسجيل دفعة | admin، finance، general_staff |
+| `finance:payment_preview` | معاينة التوزيع | admin، finance، general_staff |
+| `finance:payments` | الدفعات | admin، finance، general_staff |
 | `finance:plans` | خطط الأقساط | admin |
-| `finance:receipt` | إيصال | admin، finance |
-| `finance:reminder_open` | فتح تذكير واتساب | admin، finance |
-| `finance:reminder_queue` | طابور التذكير | admin، finance |
+| `finance:receipt` | إيصال | admin، finance، general_staff |
+| `finance:reminder_open` | فتح تذكير واتساب | admin، finance، general_staff |
+| `finance:reminder_queue` | طابور التذكير | admin، finance، general_staff |
 | `finance:reminder_template` | قالب التذكير | admin |
-| `finance:reminders` | التذكير | admin، finance |
+| `finance:reminders` | التذكير | admin، finance، general_staff |
 | `finance:treasury` | الصندوق | admin، finance |
 | `finance:treasury_adjustment` | تسوية صندوق | admin |
 | `finance:treasury_close` | إقفال الصندوق | admin، finance |
@@ -72,14 +73,14 @@
 | `finance:treasury_transfer` | تحويل خزينة | admin، finance |
 | `grades:grade_entry` | إدخال درجات الصحيفة | admin، exams_coordinator، registrar، teacher |
 | `grades:grade_entry_subjects_json` | مواد الصف للقائمة | admin، exams_coordinator، registrar، teacher |
-| `grading:grading_entry` | إدخال الدرجات | teacher |
-| `grading:grading_entry_choose` | اختيار عند التعارض | teacher |
+| `grading:grading_entry` | إدخال الدرجات | admin، teacher |
+| `grading:grading_entry_choose` | اختيار عند التعارض | admin، teacher |
 | `grading:grading_evaluation_entry` | إدخال التقويم | admin، exams_coordinator، teacher |
-| `grading:grading_home` | الدرجات والصحف الشهرية | admin، exams_coordinator، registrar، teacher |
+| `grading:grading_home` | درجات وصحائف الشهرية | admin، exams_coordinator، registrar، teacher |
 | `grading:grading_mark_settings` | إعدادات الدرجات | admin |
-| `grading:grading_my_classes` | صفوفي | teacher |
-| `grading:grading_my_section` | شعبة المعلم | teacher |
-| `grading:grading_my_student` | طالب الشعبة | teacher |
+| `grading:grading_my_classes` | صفوفي | admin، teacher |
+| `grading:grading_my_section` | شعبة المعلم | admin، teacher |
+| `grading:grading_my_student` | طالب الشعبة | admin، teacher |
 | `grading:grading_review` | مراجعة الدرجات | admin، exams_coordinator |
 | `grading:grading_review_approve` | اعتماد الدرجات | admin، exams_coordinator |
 | `grading:grading_review_edit` | تعديل المدير للدرجات | admin |
@@ -119,17 +120,17 @@
 | `parents:sheets` | الصحيفة الشهرية | guardian |
 | `settings:home` | الإعدادات العامة | admin |
 | `students:archive` | أرشفة | admin |
-| `students:create` | إضافة طالب | admin، registrar |
+| `students:create` | إضافة طالب | admin، general_staff، registrar |
 | `students:delete` | حذف طالب | admin |
-| `students:detail` | طالب | admin، registrar |
+| `students:detail` | طالب | admin، general_staff، registrar |
 | `students:leave` | تسجيل انسحاب أو نقل | admin، registrar |
 | `students:leave_letter` | ورقة نقل | admin، registrar |
-| `students:list` | الطلاب | admin، registrar |
-| `students:photo` | صورة الطالب | admin، registrar |
+| `students:list` | الطلاب | admin، general_staff، registrar |
+| `students:photo` | صورة الطالب | admin، general_staff، registrar |
 | `students:re_enroll` | إعادة قيد | admin، registrar |
 | `students:restore` | استعادة | admin |
-| `students:sibling_prices` | أسعار الإخوة | admin، registrar |
-| `students:update` | تعديل طالب | admin، registrar |
+| `students:sibling_prices` | أسعار الإخوة | admin، general_staff، registrar |
+| `students:update` | تعديل طالب | admin، general_staff، registrar |
 | `students:year_rollover` | إغلاق السنة | admin، registrar |
 | `students:year_rollover_confirm` | تأكيد الإغلاق | admin |
 | `students:year_rollover_copy` | نسخ إعدادات السنة | admin |

@@ -154,6 +154,7 @@ def grade_entry(request):
         "grading/official_entry.html",
         {
             "active": "grade_entry",
+            "show_tabs": False,
             "year": year,
             "current_year": current,
             "years": _years(),
@@ -202,6 +203,7 @@ def monthly_sheet(request):
         "grading/official_monthly.html",
         {
             "active": "monthly",
+            "show_tabs": False,
             "year": year,
             "classes": _classes(),
             "school_class": school_class,

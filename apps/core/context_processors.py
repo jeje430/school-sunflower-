@@ -1,8 +1,11 @@
 """بيانات مشتركة لكل القوالب، مثل اسم المدرسة وشعارها."""
 
+import json
+
 from django.conf import settings
 
 from apps.academics.profile import NAME_AR, NAME_EN, get_profile, logo_url
+from apps.academics.models import SchoolSetting
 
 
 def school(request):
@@ -29,6 +32,43 @@ def school(request):
         }
 
 
+def customization(request):
+    """تخصيص الواجهة الآمن الذي يديره المدير فقط."""
+    defaults = {
+        "custom_css": "",
+        "label_treasury": "الخزينة",
+        "label_invoices": "المستحقات",
+        "label_optional": "رسوم إضافية وأنشطة",
+        "label_fee_settings": "هيكل الرسوم",
+        "label_fee_items": "أسعار ورسوم الصفوف",
+        "custom_links": [],
+    }
+    try:
+        values = dict(SchoolSetting.objects.values_list("key", "value"))
+        defaults["custom_css"] = values.get("custom_css", "")
+        for key in (
+            "label_treasury",
+            "label_invoices",
+            "label_optional",
+            "label_fee_settings",
+            "label_fee_items",
+        ):
+            defaults[key] = values.get(key, defaults[key])
+        links = json.loads(values.get("custom_links", "[]"))
+        if isinstance(links, list):
+            defaults["custom_links"] = [
+                item for item in links
+                if isinstance(item, dict)
+                and isinstance(item.get("label"), str)
+                and isinstance(item.get("url"), str)
+                and item["url"].startswith("/")
+                and not item["url"].startswith("//")
+            ][:3]
+    except Exception:
+        pass
+    return defaults
+
+
 # تبويبات مركز التقارير التي تُبنى منها حالة عنصر القائمة الجانبية.
 REPORT_TABS = (
     ("academics", "report_students"),
@@ -50,6 +90,7 @@ ROOT_VIEWS = frozenset(
         "grading:grading_my_classes",
         "finance:invoices",
         "finance:expenses",
+        "finance:management",
         "settings:home",
     }
 )

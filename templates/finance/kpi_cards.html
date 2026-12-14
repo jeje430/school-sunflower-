@@ -1,21 +1,22 @@
 {% if user.role == "admin" or user.role == "finance" %}
   <div class="kpi-row">
+    <!-- الكرت الأول: المقبوضات من بداية العام حتى الآن -->
     <article class="kpi-card">
-      <span>مقبوضات اليوم</span>
-      <strong>{{ kpis.today }}</strong>
+      <span>إجمالي المقبوضات ({{ kpis.year_name }})</span>
+      <strong>{{ kpis.year_collected|default:"0,000" }}</strong>
       <em>د.ل</em>
     </article>
-    {% if kpis.arrears is not None %}
-      <article class="kpi-card">
-        <span>إجمالي المتأخرات</span>
-        <strong>{{ kpis.arrears }}</strong>
-        <em>د.ل</em>
-      </article>
-      <article class="kpi-card">
-        <span>نسبة التحصيل</span>
-        <strong>{{ kpis.rate }}%</strong>
-        <em>من المطلوب</em>
-      </article>
-    {% endif %}
+    <article class="kpi-card">
+      <span>صكوك تحت إجراء</span>
+      <strong>{{ kpis.pending_cheques|default:"0,000" }}</strong>
+      <em>د.ل</em>
+    </article>
+
+    <!-- الكرت الثاني: إجمالي المتبقي للتحصيل -->
+    <article class="kpi-card">
+      <span>إجمالي المتبقي للتحصيل</span>
+      <strong>{{ kpis.arrears|default:"0,000" }}</strong>
+      <em>د.ل</em>
+    </article>
   </div>
 {% endif %}

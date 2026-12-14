@@ -319,7 +319,7 @@ class DashboardReportTests(TestCase):
 
         self.client.force_login(self.finance)
         payments = self.client.get(reverse("finance:payments"), **HOST)
-        self.assertContains(payments, "مقبوضات اليوم")
+        self.assertContains(payments, "إجمالي المقبوضات")
         self.assertNotContains(payments, "إجمالي المتأخرات")
         self.assertNotContains(payments, "نسبة التحصيل")
         self.assertContains(payments, "/reports/center/")
@@ -346,9 +346,9 @@ class DashboardReportTests(TestCase):
 
         self.client.force_login(self.admin)
         admin_payments = self.client.get(reverse("finance:payments"), **HOST)
-        self.assertContains(admin_payments, "إجمالي المتأخرات")
-        self.assertContains(admin_payments, "نسبة التحصيل")
-        self.assertContains(admin_payments, "/fees/expenses/")
+        self.assertContains(admin_payments, "إجمالي المتأخرات للسنة الحالية")
+        self.assertNotContains(admin_payments, "نسبة التحصيل")
+        self.assertContains(admin_payments, "/fees/management/")
         self.assertEqual(self.client.get(reverse("academics:report_staff"), **HOST).status_code, 200)
 
     def test_payments_total_stays_on_treasury_figure(self):

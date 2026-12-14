@@ -1,0 +1,31 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}الإدارة المالية{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "finance/sidebar.html" %}{% endblock %}
+{% block workspace_content %}
+  <section class="roster">
+    <header class="roster-head"><h1>الإدارة المالية</h1></header>
+    <nav class="finance-management-tabs" aria-label="تبويبات الإدارة المالية">
+      <a href="{% url 'finance:expenses' %}">المصروفات</a>
+      {% if request.user.role == "admin" %}
+        <a href="{% url 'finance:fee_settings' %}">هيكل الرسوم</a>
+      {% endif %}
+    </nav>
+    <div class="finance-entry-cards">
+      <a class="finance-entry-card" href="{% url 'finance:expenses' %}">
+        <span class="finance-entry-card-label">المصروفات</span>
+        <h2>المصروفات وحساب المدرسة</h2>
+        <p>تسجيل المصروفات ومراجعة المقبوضات والمصروفات حسب السنة الدراسية.</p>
+        <strong>فتح واجهة المصروفات ←</strong>
+      </a>
+      {% if request.user.role == "admin" %}
+        <a class="finance-entry-card" href="{% url 'finance:fee_settings' %}">
+          <span class="finance-entry-card-label">هيكل الرسوم</span>
+          <h2>هيكل الرسوم وأسعار الصفوف</h2>
+          <p>إدارة تجديد القيد والأسعار العامة واستثناءات الصفوف والرسوم الإضافية.</p>
+          <strong>فتح إعداد الرسوم ←</strong>
+        </a>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

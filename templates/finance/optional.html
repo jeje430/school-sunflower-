@@ -1,11 +1,11 @@
 {% extends "app_frame.html" %}
 {% load school_format %}
-{% block frame_title %}بند اختياري{% endblock %}
+{% block frame_title %}رسوم إضافية وأنشطة{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "students/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="roster">
-    <header class="roster-head"><h1>إضافة بند اختياري</h1></header>
+    <header class="roster-head"><h1>رسوم إضافية وأنشطة</h1></header>
     {% include "finance/setup_nav.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     <form method="post" class="panel optional-form" id="optional-form">

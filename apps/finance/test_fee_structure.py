@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from django.db import connection
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
 
 from apps.academics.models import AcademicYear, AuditLog, SchoolClass
 from apps.academics.profile import apply_digits, school_today
@@ -72,29 +73,137 @@ class FeeStructureTests(TestCase):
 
     def _priced_student(self, name="يوسف", seat="F-1"):
         student = self._student(name, seat)
-        fees.registration_item(self.year)
+        fees.set_registration_general_amount(self.year, Decimal("50.000"))
         fees.set_class_price(self.year, self.grade1, FeeType.Kind.TUITION, Decimal("1000.000"))
         fees.set_class_price(self.year, self.grade1, FeeType.Kind.BOOKS, Decimal("150.000"))
         fees.set_class_price(self.year, self.grade1, FeeType.Kind.UNIFORM, Decimal("80.000"))
         self.assertEqual(generate_invoices([student], self.year, None, "", self._request()), "")
         return student
 
-    def test_registration_item_is_fixed_at_fifty_for_every_class(self):
-        item = fees.registration_item(self.year)
-        self.assertEqual(item.amount, Decimal("50.000"))
-        self.assertEqual(item.fee_type.kind, FeeType.Kind.REGISTRATION)
-        self.assertIsNone(item.school_class_id)
-        self.assertEqual(fees.registration_item(self.year).pk, item.pk)
+    def test_registration_fee_general_and_class_override_are_independent(self):
+        other_class = SchoolClass.objects.get(legacy_code="g2")
+        fees.set_registration_general_amount(self.year, Decimal("50.000"))
+        fees.set_registration_override(self.year, self.grade1, Decimal("25.000"))
+
+        rows = {row["school_class"].pk: row for row in fees.grid_rows(self.year, [self.grade1, other_class])}
+        self.assertEqual(rows[self.grade1.pk]["registration"], Decimal("25.000"))
+        self.assertEqual(rows[self.grade1.pk]["total"], Decimal("25.000"))
+        self.assertEqual(rows[other_class.pk]["registration"], Decimal("50.000"))
+        self.assertEqual(rows[other_class.pk]["total"], Decimal("50.000"))
+
+        fees.set_registration_general_amount(self.year, Decimal("75.000"))
+        rows = {row["school_class"].pk: row for row in fees.grid_rows(self.year, [self.grade1, other_class])}
+        self.assertEqual(rows[self.grade1.pk]["registration"], Decimal("25.000"))
+        self.assertEqual(rows[other_class.pk]["registration"], Decimal("75.000"))
+
+    def test_new_invoice_uses_effective_registration_rate_without_mutating_existing_invoice(self):
+        fees.set_registration_general_amount(self.year, Decimal("50.000"))
+        fees.set_registration_override(self.year, self.grade1, Decimal("25.000"))
+        student = self._priced_student()
+        invoice = student.invoices.get(academic_year=self.year)
+        registration_line = invoice.lines.get(fee_item__fee_type__kind=FeeType.Kind.REGISTRATION)
+        self.assertEqual(registration_line.final_amount, Decimal("25.000"))
+
+        fees.set_registration_general_amount(self.year, Decimal("80.000"))
+        fees.set_registration_override(self.year, self.grade1, Decimal("30.000"))
+        registration_line.refresh_from_db()
+        self.assertEqual(registration_line.final_amount, Decimal("25.000"))
+
+    def test_grid_screen_saves_registration_general_and_class_override(self):
+        self.client.force_login(self.admin)
+        page = self.client.get("/fees/settings/", **HOST)
+        self.assertContains(page, "هيكل الرسوم وأسعار الصفوف")
+        self.assertContains(page, "أسعار ورسوم الصفوف")
+        self.assertNotContains(page, "إعدادات وهيكل الرسوم")
+        self.assertNotContains(page, 'aria-label="العمل اليومي"')
+        self.assertNotContains(page, "/fees/payments/")
+        self.assertNotContains(page, "/fees/optional/")
+        self.assertContains(page, 'class="" href="/fees/dues/">الرسوم</a>')
+        self.assertContains(page, 'class="is-active" href="/fees/management/">الإدارة المالية')
+        self.assertContains(page, "بنود أساسية في الفواتير الجديدة")
+        self.assertContains(page, "اسم الرسم الأساسي")
+        response = self.client.post(
+            "/fees/settings/",
+            {
+                "action": "save",
+                "registration_general": "60.000",
+                f"registration_override_{self.grade1.pk}": "35.000",
+                f"tuition_{self.grade1.pk}": "",
+                f"books_{self.grade1.pk}": "",
+                f"uniform_{self.grade1.pk}": "",
+            },
+            **HOST,
+        )
+        self.assertRedirects(response, "/fees/settings/", fetch_redirect_response=False)
+        self.assertEqual(fees.registration_general_amount(self.year), Decimal("60.000"))
+        self.assertEqual(
+            fees.registration_override(self.year, self.grade1).amount,
+            Decimal("35.000"),
+        )
+
+        updated = self.client.post(
+            "/fees/settings/",
+            {
+                "action": "save",
+                "registration_general": "70.000",
+                f"registration_override_{self.grade1.pk}": "",
+                f"tuition_{self.grade1.pk}": "",
+                f"books_{self.grade1.pk}": "",
+                f"uniform_{self.grade1.pk}": "",
+            },
+            **HOST,
+        )
+        self.assertRedirects(updated, "/fees/settings/", fetch_redirect_response=False)
+        self.assertEqual(fees.registration_general_amount(self.year), Decimal("70.000"))
+        self.assertIsNone(fees.registration_override(self.year, self.grade1))
+
+    def test_financial_management_hub_links_to_expenses_and_fee_setup_for_admin_only(self):
+        self.client.force_login(self.admin)
+        page = self.client.get("/fees/management/", **HOST)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "الإدارة المالية")
+        self.assertContains(page, reverse("finance:expenses"))
+        self.assertContains(page, reverse("finance:fee_settings"))
+        self.assertContains(page, "هيكل الرسوم")
+
+        self.client.force_login(self.finance)
+        self.assertEqual(self.client.get("/fees/management/", **HOST).status_code, 403)
+
+    def test_merged_fee_screen_saves_class_price(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("finance:fee_settings"),
+            {
+                "action": "price_save",
+                "name": "رسوم النشاط",
+                "school_class": str(self.grade1.pk),
+                "amount": "35.000",
+            },
+            **HOST,
+        )
+        self.assertRedirects(response, reverse("finance:fee_settings"), fetch_redirect_response=False)
+        item = FeeItem.objects.get(name="رسوم النشاط", academic_year=self.year)
+        self.assertEqual(item.school_class, self.grade1)
+        self.assertEqual(item.amount, Decimal("35.000"))
+
+    def test_optional_fee_page_uses_additional_fees_heading(self):
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("finance:optional"), **HOST)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "رسوم إضافية وأنشطة")
+        self.assertNotContains(page, "إضافة بند اختياري")
 
     def test_grid_screen_saves_all_classes_and_audits_each_item(self):
         self.client.force_login(self.admin)
         page = self.client.get("/fees/settings/", **HOST)
         self.assertContains(page, "هيكل الرسوم")
-        self.assertContains(page, "رسوم تجديد القيد")
+        self.assertContains(page, "المبلغ العام لتجديد القيد")
         posted = self.client.post(
             "/fees/settings/",
             {
                 "action": "save",
+                "registration_general": "50.000",
+                f"registration_override_{self.grade1.pk}": "",
                 f"tuition_{self.grade1.pk}": "1200.000",
                 f"books_{self.grade1.pk}": "150.000",
                 f"uniform_{self.grade1.pk}": "80.500",
@@ -121,7 +230,7 @@ class FeeStructureTests(TestCase):
             if line.school_class_id == self.grade1.pk
         }
         registration = FeeItem.objects.get(
-            academic_year=self.year, fee_type__kind=FeeType.Kind.REGISTRATION, school_class__isnull=True
+            academic_year=self.year, fee_type__kind=FeeType.Kind.REGISTRATION, school_class=self.grade1
         )
         self.assertEqual(registration.amount, Decimal("50.000"))
         tuition_type = types[FeeType.Kind.TUITION].fee_type

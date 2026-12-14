@@ -7,7 +7,12 @@
   <title>{% block title %}{{ school_name }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}?v=10">
   <link rel="stylesheet" href="{% static 'css/polish.css' %}?v=8">
-  <link rel="stylesheet" href="{% static 'css/modern.css' %}?v=22">
+  <link rel="stylesheet" href="{% static 'css/modern.css' %}?v=23">
+  {% if custom_css %}
+  <style id="school-custom-css">
+{{ custom_css|safe }}
+  </style>
+  {% endif %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
   {% block header %}

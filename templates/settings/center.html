@@ -343,5 +343,38 @@
         </p>
       {% endif %}
     {% endif %}
+
+    {% if tab == "custom" %}
+      <form class="record-form settings-block" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_customization">
+        <h2>أسماء أزرار قسم الرسوم</h2>
+        <div class="form-grid">
+          <label class="form-row"><span>زر الخزينة</span><input class="form-control" name="label_treasury" value="{{ label_treasury }}" maxlength="120"></label>
+          <label class="form-row"><span>زر المستحقات</span><input class="form-control" name="label_invoices" value="{{ label_invoices }}" maxlength="120"></label>
+          <label class="form-row"><span>زر الرسوم الإضافية</span><input class="form-control" name="label_optional" value="{{ label_optional }}" maxlength="120"></label>
+          <label class="form-row"><span>اسم هيكل الرسوم</span><input class="form-control" name="label_fee_settings" value="{{ label_fee_settings }}" maxlength="120"></label>
+          <label class="form-row"><span>اسم أسعار الصفوف</span><input class="form-control" name="label_fee_items" value="{{ label_fee_items }}" maxlength="120"></label>
+        </div>
+
+        <h2>روابط مخصصة داخل المنظومة</h2>
+        <p class="form-hint">استخدم روابط داخلية تبدأ بـ / مثل /students/ أو /reports/.</p>
+        {% for link in custom_links %}
+          <div class="form-grid">
+            <label class="form-row"><span>اسم الرابط {{ forloop.counter }}</span><input class="form-control" name="link_label_{{ forloop.counter }}" value="{{ link.label }}" maxlength="80"></label>
+            <label class="form-row"><span>عنوان الرابط {{ forloop.counter }}</span><input class="form-control" name="link_url_{{ forloop.counter }}" value="{{ link.url }}" placeholder="/students/"></label>
+          </div>
+        {% endfor %}
+
+        <h2>كود CSS آمن</h2>
+        <p class="form-hint">يسمح بتصميم الألوان والأزرار والخطوط فقط. لا يسمح بالـ JavaScript أو imports أو عناوين خارجية.</p>
+        <label class="form-row">
+          <textarea class="form-control" name="custom_css" rows="12" maxlength="20000" spellcheck="false" style="direction:ltr;text-align:left">{{ custom_css }}</textarea>
+        </label>
+        <div class="form-actions">
+          <button class="gold-btn" type="submit">حفظ تخصيص الواجهة</button>
+        </div>
+      </form>
+    {% endif %}
   </section>
 {% endblock %}

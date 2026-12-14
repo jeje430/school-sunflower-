@@ -1,22 +1,154 @@
 {% extends "app_frame.html" %}
 {% load school_format %}
-{% block frame_title %}الحضور{% endblock %}
+{% block frame_title %}الحضور والغياب{% endblock %}
 {% block body_class %}page-app page-roster{% endblock %}
 {% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
+
 {% block workspace_content %}
+  <style>
+    .roll-staff-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+    .staff-stat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 1rem;
+      text-align: center;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .staff-stat-card span {
+      display: block;
+      font-size: 0.85rem;
+      color: #64748b;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+    .staff-stat-card strong {
+      font-size: 1.4rem;
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .roll-radio.is-excused input:checked + span {
+      background: #fef3c7;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+  </style>
+
   <section class="panel">
     <header class="roster-head">
       <div>
-        <h1>{% if tab == "month" %}كشف وسجل الغياب الشهري{% else %}حضور اليوم{% endif %}</h1>
-        {% if tab != "month" %}<p class="family-phone">{{ day_label }} — الكل حاضر حتى يُعلَّم الغياب.</p>{% endif %}
+        <h1>
+          {% if tab == "month" %}
+            كشف وسجل الغياب الشهري للطلاب
+          {% elif tab == "staff" %}
+            حضور وغياب المعلمات والكادر 👩‍🏫
+          {% else %}
+            حضور اليوم للطلاب
+          {% endif %}
+        </h1>
+        <p class="family-phone">{{ day_label }} — سجل الحضور الرسمي.</p>
       </div>
     </header>
+
+    <!-- تبويبات الحضور الثلاثة الموحدة -->
     <nav class="roll-tabs" aria-label="شاشات الحضور">
-      <a class="{% if tab != 'month' %}is-on{% endif %}" href="{% url 'accounts:attendance' %}?day={{ day|date:'Y-m-d' }}{% if school_class %}&amp;school_class={{ school_class.pk }}{% endif %}">رصد الحضور اليومي</a>
-      <a class="{% if tab == 'month' %}is-on{% endif %}" href="{% url 'accounts:attendance' %}?tab=month{% if school_class %}&amp;school_class={{ school_class.pk }}{% endif %}{% if month %}&amp;month={{ month }}{% endif %}">كشف وسجل الغياب الشهري</a>
+      <a class="{% if tab == 'day' %}is-on{% endif %}" href="{% url 'accounts:attendance' %}?tab=day&amp;day={{ day|date:'Y-m-d' }}{% if school_class %}&amp;school_class={{ school_class.pk }}{% endif %}">رصد حضور الطلاب 🎒</a>
+      <a class="{% if tab == 'month' %}is-on{% endif %}" href="{% url 'accounts:attendance' %}?tab=month{% if school_class %}&amp;school_class={{ school_class.pk }}{% endif %}{% if month %}&amp;month={{ month }}{% endif %}">كشف وسجل غياب الطلاب 📊</a>
+      <a class="{% if tab == 'staff' %}is-on{% endif %}" href="{% url 'accounts:attendance' %}?tab=staff&amp;day={{ day|date:'Y-m-d' }}">حضور وغياب المعلمات والكادر 👩‍🏫</a>
     </nav>
 
-    {% if tab == "month" %}
+    <!-- 1. تبويب حضور وغياب المعلمات والكادر -->
+    {% if tab == "staff" %}
+      <form class="roll-filters" method="get">
+        <input type="hidden" name="tab" value="staff">
+        <label class="form-row">
+          <span>التاريخ</span>
+          <input class="form-control" type="date" name="day" value="{{ day|date:'Y-m-d' }}" onchange="this.form.submit()">
+        </label>
+      </form>
+
+      <!-- كروت الملخص السريع لحضور الكادر -->
+      <div class="roll-staff-stats">
+        <div class="staff-stat-card">
+          <span>إجمالي الكادر</span>
+          <strong>{{ total_staff }}</strong>
+        </div>
+        <div class="staff-stat-card">
+          <span style="color: #059669;">الحاضرات اليوم</span>
+          <strong style="color: #059669;">{{ present_count }}</strong>
+        </div>
+        <div class="staff-stat-card">
+          <span style="color: #e11d48;">الغائبات اليوم</span>
+          <strong style="color: #e11d48;">{{ absent_count }}</strong>
+        </div>
+        <div class="staff-stat-card">
+          <span style="color: #d97706;">إجازة / إذن</span>
+          <strong style="color: #d97706;">{{ excused_count }}</strong>
+        </div>
+      </div>
+
+      <form method="post" id="staff-roll-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_staff">
+        <input type="hidden" name="tab" value="staff">
+        <input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}">
+
+        <div class="table-scroll">
+          <table class="roster-table roll-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">#</th>
+                <th>اسم المعلمة / الموظف</th>
+                <th>الدور / التخصص</th>
+                <th style="width: 320px;">حالة الحضور</th>
+                <th>ملاحظات / سبب الإذن</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in staff_rows %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td><strong>{{ row.name }}</strong></td>
+                  <td><span class="pill" style="font-size: 0.8rem;">{{ row.role_label }}</span></td>
+                  <td>
+                    <div class="roll-pair" style="display: flex; gap: 0.4rem;">
+                      <label class="roll-radio">
+                        <input type="radio" name="status-{{ row.member.pk }}" value="present" {% if row.status == 'present' %}checked{% endif %}>
+                        <span>● حاضرة</span>
+                      </label>
+                      <label class="roll-radio is-absent">
+                        <input type="radio" name="status-{{ row.member.pk }}" value="absent" {% if row.status == 'absent' %}checked{% endif %}>
+                        <span>غائبة</span>
+                      </label>
+                      <label class="roll-radio is-excused">
+                        <input type="radio" name="status-{{ row.member.pk }}" value="excused" {% if row.status == 'excused' or row.status == 'late' %}checked{% endif %}>
+                        <span>إذن / إجازة</span>
+                      </label>
+                    </div>
+                  </td>
+                  <td>
+                    <input class="form-control" name="note-{{ row.member.pk }}" value="{{ row.mark.note|default:'' }}" placeholder="سبب الإذن أو الغياب...">
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td class="empty-row" colspan="5">لا يوجد موظفون أو معلمات مسجلون في النظام بعد.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="form-actions" style="margin-top: 1.5rem;">
+          <button class="gold-btn" type="submit">حفظ حضور الكادر 💾</button>
+        </div>
+      </form>
+
+    <!-- 2. تبويب كشف غياب الطلاب الشهري -->
+    {% elif tab == "month" %}
       <form class="roll-filters" method="get">
         <input type="hidden" name="tab" value="month">
         <label class="form-row">
@@ -81,6 +213,8 @@
           </table>
         </div>
       {% endif %}
+
+    <!-- 3. تبويب رصد حضور الطلاب اليومي الافتراضي -->
     {% else %}
       <form class="roll-filters" method="get">
         <label class="form-row">
@@ -158,7 +292,8 @@
       {% endif %}
     {% endif %}
   </section>
-  {% if tab != "month" %}
+
+  {% if tab == "day" %}
     <script>
       (function () {
         var form = document.getElementById("roll-form");

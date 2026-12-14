@@ -11,6 +11,7 @@ from apps.academics.profile import school_now, school_today
 from apps.accounts.models import LoginLock, User
 from apps.accounts.security import LOCK_AFTER
 from apps.finance.balances import ZERO, _money, family_balance
+from apps.finance.billing import current_academic_year
 from apps.finance.models import Payment
 from apps.finance.treasury import (
     TreasuryError,
@@ -291,7 +292,11 @@ def admin_context():
     unclosed = unclosed_school_days(today)
     enrollment_count, _start, _end = _enrollments(today)
     attendance = _section_rows(today)
+    current_year = current_academic_year()
+
     return {
+        "current_year": current_year.name if current_year else "2026-2027",
+        "academic_year": current_year,
         "active_students": Student.objects.filter(status=Student.Status.ACTIVE).count(),
         "active_families": Student.objects.filter(status=Student.Status.ACTIVE, family__isnull=False)
         .values("family_id")
@@ -344,9 +349,48 @@ def _missing_mark_settings():
 
 
 def _late_mark_rows():
+    """تجميع تنبيهات رصد الدرجات المتأخرة لكل فصل وشهر بنظافة وبدون None."""
     from apps.academics.marks import late_rows
 
-    return late_rows()
+    raw = late_rows()
+    grouped = {}
+    for r in raw:
+        month = r.get("month") if isinstance(r, dict) else getattr(r, "month", "")
+
+        # قراءة اسم الصف بدون None
+        s_class = r.get("class_name") or r.get("school_class") if isinstance(r, dict) else getattr(r, "class_name", getattr(r, "school_class", ""))
+        s_class = "" if str(s_class).lower() in ("none", "") else str(s_class)
+
+        # قراءة اسم الشعبة بدون None
+        sec = r.get("section_name") or r.get("section") if isinstance(r, dict) else getattr(r, "section_name", getattr(r, "section", ""))
+        sec = "" if str(sec).lower() in ("none", "—", "") else str(sec)
+
+        key = (str(month), s_class, sec)
+        if key not in grouped:
+            grouped[key] = {
+                "month": month,
+                "school_class": s_class,
+                "section": sec,
+                "count": 0,
+            }
+        grouped[key]["count"] += 1
+
+    summary_rows = []
+    for (m, c, s), data in grouped.items():
+        count = data["count"]
+        # تجهيز النص النظيف
+        parts = [p for p in (c, s) if p and p != "None"]
+        class_str = " / ".join(parts) if parts else "الفصل"
+        summary_rows.append(
+            {
+                "month": m,
+                "school_class": c,
+                "section": s,
+                "count": count,
+                "display_text": f"تسليم درجات متأخر — شهر {m} ({class_str}) : يوجد {count} مواد بانتظار الرصد",
+            }
+        )
+    return summary_rows
 
 
 def finance_context():

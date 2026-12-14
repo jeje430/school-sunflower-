@@ -8,6 +8,8 @@ from django.test import TestCase
 
 from apps.academics.models import AcademicYear, AuditLog, SchoolClass
 from apps.accounts.models import User
+from apps.finance.fees import canonical_type
+from apps.finance.models import FeeType
 from apps.students.forms import StudentForm
 from apps.students.models import Enrollment, Family, Student
 
@@ -25,8 +27,12 @@ class StudentListTests(TestCase):
         self.registrar = User.objects.create_user(
             "list-registrar", "list-registrar@example.com", "pass", role=User.Role.REGISTRAR
         )
+        self.general = User.objects.create_user(
+            "list-general", "list-general@example.com", "pass", role=User.Role.GENERAL_STAFF
+        )
         self.finance = User.objects.create_user("list-finance", "list-finance@example.com", "pass", role=User.Role.FINANCE)
         _role("admin")
+        canonical_type(FeeType.Kind.REGISTRATION)
         self.year = AcademicYear.objects.create(name="2034-2035", start_year=2034)
         self.school_class = SchoolClass.objects.get(legacy_code="g1")
         self.student = self._student(given_name="عبدالله", seat_number="ج-١", national_id="nid-list-1")
@@ -97,6 +103,18 @@ class StudentListTests(TestCase):
         self.client.force_login(self.finance)
         self.assertEqual(self.client.get("/students/", **HOST).status_code, 403)
 
+    def test_general_staff_can_register_and_update_students_but_not_archive(self):
+        self.client.force_login(self.general)
+        self.assertEqual(self.client.get("/students/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/students/new/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get(f"/students/{self.student.pk}/edit/", **HOST).status_code, 200)
+        self.assertEqual(
+            self.client.post(f"/students/{self.student.pk}/archive/", **HOST).status_code,
+            403,
+        )
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.status, Student.Status.ACTIVE)
+
     def test_export_follows_filters_and_hides_identity_fields(self):
         self._student(
             given_name="خالد",
@@ -150,7 +168,7 @@ class StudentListTests(TestCase):
         self.assertContains(detail, "تعديل البيانات")
         self.assertContains(detail, "أرشفة الطالب")
         self.assertContains(detail, "المطلوب")
-        self.assertContains(detail, "خالص بالكامل")
+        self.assertContains(detail, "مدفوع")
         self.assertContains(detail, "رجوع")
         self.assertNotContains(detail, "بند اختياري")
         self.assertNotContains(detail, f"/students/{self.student.pk}/delete/")

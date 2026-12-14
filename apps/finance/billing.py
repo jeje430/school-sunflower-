@@ -112,7 +112,7 @@ def mandatory_items(year, school_class):
         is_active=True,
         fee_type__is_active=True,
         fee_type__is_optional=False,
-    ).select_related("fee_type", "school_class")
+    ).exclude(fee_type__kind=FeeType.Kind.REGISTRATION).select_related("fee_type", "school_class")
     chosen = []
     for item in rows:
         if item.fee_type.pricing_mode == FeeType.Mode.PER_CLASS:
@@ -120,6 +120,16 @@ def mandatory_items(year, school_class):
                 chosen.append(item)
         elif item.school_class_id is None:
             chosen.append(item)
+    if school_class is not None:
+        from .fees import registration_item
+
+        registration = registration_item(year, school_class)
+        if (
+            registration is not None
+            and registration.fee_type.is_active
+            and not registration.fee_type.is_optional
+        ):
+            chosen.append(registration)
     return chosen
 
 
@@ -476,10 +486,10 @@ def invoice_status(invoice, today=None):
 
 
 def visible_invoices(user):
-    """المدير والحسابات يرون الفواتير. ولي الأمر لاحقًا يرى أسرته فقط، والربط لم يُبنَ بعد."""
+    """المدير والمالية والموظف العام يرون فواتير المدرسة."""
     if not getattr(user, "is_authenticated", False):
         return Invoice.objects.none()
-    if user.has_role(User.Role.ADMIN, User.Role.FINANCE):
+    if user.has_role(User.Role.ADMIN, User.Role.GENERAL_STAFF, User.Role.FINANCE):
         return Invoice.objects.select_related("student", "family", "academic_year")
     if user.role == User.Role.GUARDIAN:
         return Invoice.objects.none()

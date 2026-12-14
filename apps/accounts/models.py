@@ -46,6 +46,7 @@ class User(AbstractUser):
 
     class Role(models.TextChoices):
         ADMIN = "admin", "مدير"
+        GENERAL_STAFF = "general_staff", "موظف عام"
         FINANCE = "finance", "موظف مالي"
         REGISTRAR = "registrar", "موظف تسجيل"
         TEACHER = "teacher", "معلم"
@@ -98,6 +99,7 @@ class User(AbstractUser):
         """كل الموظفين يدخلون بكلمة مرور. ولي الأمر له مسار لاحق."""
         return self.role in (
             self.Role.ADMIN,
+            self.Role.GENERAL_STAFF,
             self.Role.FINANCE,
             self.Role.REGISTRAR,
             self.Role.TEACHER,
@@ -132,6 +134,7 @@ class User(AbstractUser):
     def ordered_roles(self):
         order = (
             self.Role.ADMIN,
+            self.Role.GENERAL_STAFF,
             self.Role.REGISTRAR,
             self.Role.FINANCE,
             self.Role.TEACHER,
@@ -147,7 +150,13 @@ class User(AbstractUser):
 
     def replace_roles(self, roles):
         """يستبدل أدوار الموظف. المدير يبقى وحده إن وُجد في القائمة."""
-        order = (self.Role.REGISTRAR, self.Role.FINANCE, self.Role.TEACHER, self.Role.EXAMS)
+        order = (
+            self.Role.GENERAL_STAFF,
+            self.Role.REGISTRAR,
+            self.Role.FINANCE,
+            self.Role.TEACHER,
+            self.Role.EXAMS,
+        )
         if self.Role.ADMIN in roles:
             chosen = [self.Role.ADMIN]
         else:

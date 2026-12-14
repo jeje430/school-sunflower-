@@ -53,7 +53,7 @@ def _admin(request):
 def _invoice_reader(request):
     return _login_or_forbidden(
         request,
-        (User.Role.ADMIN, User.Role.FINANCE),
+        (User.Role.ADMIN, User.Role.GENERAL_STAFF, User.Role.FINANCE),
         "الفواتير للمدير والحسابات فقط.",
     )
 
@@ -289,38 +289,15 @@ def _price_rows(year, query):
 
 @login_required
 def fee_items(request):
+    return _fee_management(request)
+
+
+@login_required
+def financial_management(request):
     blocked = _admin(request)
     if blocked:
         return blocked
-    error = ""
-    year = current_academic_year()
-    if request.method == "POST":
-        if year is None:
-            error = "حدّد السنة الدراسية أولًا."
-        elif request.POST.get("action") == "delete":
-            error = _delete_price(request)
-        else:
-            error = _save_price(request, year)
-        if not error:
-            return redirect("finance:fee_items")
-    query = (request.GET.get("q") or "").strip()
-    editing = None
-    edit_id = (request.GET.get("edit") or "").strip()
-    if edit_id.isdigit():
-        editing = FeeItem.objects.filter(pk=edit_id).select_related("school_class").first()
-    return render(
-        request,
-        "finance/fee_items.html",
-        {
-            "active": "fees",
-            "rows": _price_rows(year, query),
-            "classes": SchoolClass.objects.filter(is_active=True),
-            "year": year,
-            "query": query,
-            "editing": editing,
-            "error": error,
-        },
-    )
+    return render(request, "finance/management.html", {"active": "finance"})
 
 
 GRID_FIELDS = (
@@ -353,23 +330,63 @@ def _grid_scope(request, classes):
 
 def _collect_grid(request, classes):
     """يقرأ خانات الجدول. يعيد القيم أو خطأ الإدخال."""
+    general, error = _grid_value(request.POST.get("registration_general"))
+    if error or general is None:
+        return None, error or "اكتب مبلغ تجديد القيد العام."
     values = {}
     for school_class in classes:
         row = {}
+        override, error = _grid_value(request.POST.get(f"registration_override_{school_class.pk}"))
+        if error:
+            return None, error
+        row["registration_override"] = override
         for field, kind in GRID_FIELDS:
             amount, error = _grid_value(request.POST.get(f"{field}_{school_class.pk}"))
             if error:
                 return None, error
             row[kind] = amount
         values[school_class.pk] = row
-    return values, ""
+    return {"general_registration": general, "classes": values}, ""
 
 
 def _save_grid(request, year, classes, values):
-    """يثبّت أسعار البنود الثلاثة لكل صف مع سجل تدقيق لكل تغيير."""
+    """يحفظ السعر العام واستثناءات الصفوف وأسعار البنود مع سجل تدقيق."""
     with transaction.atomic():
+        old_general = fees.registration_general_amount(year)
+        new_general = values["general_registration"]
+        fees.set_registration_general_amount(year, new_general)
+        if old_general != new_general:
+            write_audit(
+                request.user,
+                "save_registration_general",
+                "registration_fee_rates",
+                year.pk,
+                old_value={"amount": str(old_general)},
+                new_value={"amount": str(new_general), "year": year.name},
+                request=request,
+            )
         for school_class in classes:
-            row = values[school_class.pk]
+            row = values["classes"][school_class.pk]
+            previous_override = fees.registration_override(year, school_class)
+            before_override = str(previous_override.amount) if previous_override is not None else None
+            new_override = row["registration_override"]
+            if before_override != (str(new_override) if new_override is not None else None):
+                updated_override = fees.set_registration_override(year, school_class, new_override)
+                write_audit(
+                    request.user,
+                    "save_registration_class",
+                    "registration_fee_rates",
+                    updated_override.pk if updated_override is not None else (
+                        previous_override.pk if previous_override is not None else year.pk
+                    ),
+                    old_value={"amount": before_override, "class": school_class.name},
+                    new_value={
+                        "amount": str(new_override) if new_override is not None else None,
+                        "class": school_class.name,
+                        "year": year.name,
+                    },
+                    request=request,
+                )
             for _field, kind in GRID_FIELDS:
                 amount = row[kind]
                 if amount is None:
@@ -390,37 +407,67 @@ def _save_grid(request, year, classes, values):
                     )
 
 
-@login_required
-def fee_settings(request):
-    """جدول هيكل الرسوم: رسم القيد ثابت، وأسعار البنود الثلاثة لكل صف في شاشة واحدة."""
+def _fee_management(request):
+    """إعداد رسم القيد وأسعار الرسوم الإضافية من صفحة واحدة."""
     blocked = _admin(request)
     if blocked:
         return blocked
     error = ""
     year = current_academic_year()
     classes = fees.classes_for_grid()
+    route_name = getattr(request.resolver_match, "url_name", "")
+    action = request.POST.get("action") or ""
+    price_action = action in ("price_save", "price_delete") or route_name == "fee_items"
     if request.method == "POST":
-        scope = _grid_scope(request, classes)
         if year is None:
             error = "حدّد السنة الدراسية أولًا."
-        else:
+        elif price_action:
+            if action == "price_delete":
+                error = _delete_price(request)
+            elif action == "delete":
+                error = _delete_price(request)
+            else:
+                error = _save_price(request, year)
+            if not error:
+                return redirect("finance:fee_settings")
+        elif action == "save":
+            scope = _grid_scope(request, classes)
             values, error = _collect_grid(request, scope)
             if not error:
                 _save_grid(request, year, scope, values)
                 messages.success(request, "حُفظ هيكل الرسوم.")
                 return redirect("finance:fee_settings")
+        else:
+            error = "تعذّر تحديد الإجراء المطلوب."
     rows = fees.grid_rows(year, classes) if year is not None else []
+    query = (request.GET.get("q") or request.POST.get("q") or "").strip()
+    edit_id = (request.GET.get("edit") or "").strip()
+    if not edit_id and error and price_action:
+        edit_id = (request.POST.get("pk") or "").strip()
+    editing = None
+    if edit_id.isdigit():
+        editing = FeeItem.objects.filter(pk=edit_id).select_related("school_class").first()
     return render(
         request,
         "finance/fee_settings.html",
         {
-            "active": "fees",
+            "active": "finance",
             "rows": rows,
             "year": year,
-            "registration_amount": fees.REGISTRATION_AMOUNT,
+            "registration_general_amount": fees.registration_general_amount(year),
+            "price_rows": _price_rows(year, query),
+            "classes": SchoolClass.objects.filter(is_active=True),
+            "query": query,
+            "editing": editing,
             "error": error,
         },
     )
+
+
+@login_required
+def fee_settings(request):
+    """إعداد هيكل الرسوم وأسعار الصفوف في صفحة موحدة."""
+    return _fee_management(request)
 
 
 @login_required

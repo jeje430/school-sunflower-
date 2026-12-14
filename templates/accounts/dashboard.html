@@ -15,28 +15,49 @@
       .dash-split {
         display: grid;
         grid-template-columns: 1fr;
-        gap: 1rem;
-        margin-bottom: 1rem;
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
       }
       .dash-empty {
         margin: 0;
-        padding: 1.1rem 0.2rem;
+        padding: 2rem 0.5rem;
         text-align: center;
         color: #64748b;
+        font-weight: 600;
+        font-size: 1.05rem;
+      }
+      .badge-notified {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        padding: 3px 10px;
+        border-radius: 9999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+      .badge-unnotified {
+        background: #fff1f2;
+        color: #e11d48;
+        border: 1px solid #fecdd3;
+        padding: 3px 10px;
+        border-radius: 9999px;
+        font-size: 0.8rem;
         font-weight: 600;
       }
       @media (min-width: 900px) {
         .dash-split {
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: 1.2fr 1fr;
         }
       }
     </style>
 
     <section class="home">
-      <header class="roster-head">
-        <h1>لوحة التحكم الرئيسية</h1>
+      <header class="roster-head" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h1 style="margin: 0; font-size: 1.6rem; font-weight: 800; color: #1e293b;">لوحة التحكم الرئيسية</h1>
         <div class="roster-actions">
-          {% if academic_year %}<span class="pill">السنة الدراسية {{ academic_year.name }}</span>{% endif %}
+          <span class="pill" style="background: #fffbeb; color: #b45309; border: 1.5px solid #fde68a; font-weight: 700; padding: 6px 16px; border-radius: 9999px; font-size: 0.9rem;">
+            السنة الدراسية: {{ current_year|default:academic_year.name|default:"2026-2027" }}
+          </span>
         </div>
       </header>
 
@@ -61,20 +82,35 @@
 
       <div class="dash-split">
         <section class="home-panel">
-          <h2>تنبيهات تحتاج انتباهك 🔔</h2>
+          <h2 style="display: flex; align-items: center; gap: 0.5rem;">تنبيهات تحتاج انتباهك 🔔</h2>
           {% if late_mark_rows or attendance.absences %}
             <ul class="parent-list">
               {% for row in late_mark_rows %}
-                <li>
-                  <span>تسليم درجات متأخر — {{ row.month }} / {{ row.section }} / {{ row.subject }}</span>
-                  <strong>{{ row.teacher }}</strong>
-                  {% if row.link %}<a href="{{ row.link }}">واتساب</a>{% endif %}
+                <li style="display: flex; justify-content: space-between; align-items: center; padding: 12px 8px; border-bottom: 1px solid #f1f5f9;">
+                  <span style="font-weight: 600; color: #334155; font-size: 0.92rem;">
+                    {% if row.display_text %}
+                      {{ row.display_text }}
+                    {% else %}
+                      تسليم درجات متأخر — {{ row.month }} / {{ row.section }} / {{ row.subject }}
+                    {% endif %}
+                  </span>
+                  {% if row.link %}
+                    <a href="{{ row.link }}" style="color: #059669; font-weight: 700; text-decoration: none; font-size: 0.85rem;" target="_blank">واتساب 💬</a>
+                  {% endif %}
                 </li>
               {% endfor %}
               {% for row in attendance.absences %}
-                <li>
-                  <span>غياب اليوم — {{ row.name }} ({{ row.section }})</span>
-                  <strong>{% if row.notified %}تم الإبلاغ{% else %}لم يُبلَّغ{% endif %}</strong>
+                <li style="display: flex; justify-content: space-between; align-items: center; padding: 12px 8px; border-bottom: 1px solid #f1f5f9;">
+                  <span style="font-weight: 500; color: #334155;">
+                    غياب اليوم — <strong style="color: #0f172a;">{{ row.name }}</strong> ({{ row.section }})
+                  </span>
+                  <span>
+                    {% if row.notified %}
+                      <span class="badge-notified">تم الإبلاغ</span>
+                    {% else %}
+                      <span class="badge-unnotified">لم يُبلَّغ</span>
+                    {% endif %}
+                  </span>
                 </li>
               {% endfor %}
             </ul>
@@ -84,17 +120,15 @@
         </section>
 
         <section class="home-panel">
-          <h2>ملخص حركة الخزينة 📊</h2>
+          <h2 style="display: flex; align-items: center; gap: 0.5rem;">ملخص حركة الخزينة 📊</h2>
           <ul class="parent-list">
-            <li><span>إجمالي المقبوضات (الشهر)</span><strong>{{ month_summary.income_total }} د.ل</strong></li>
+            <li><span>إجمالي المدخول (الشهر)</span><strong>{{ month_summary.income_total }} د.ل</strong></li>
             <li><span>إجمالي المصروفات (الشهر)</span><strong>{{ month_summary.expense_total }} د.ل</strong></li>
             <li><span>صافي الشهر</span><strong>{{ month_summary.net }} د.ل</strong></li>
             <li><span>صكوك بانتظار التحصيل</span><strong>{{ pending_cheques }} د.ل</strong></li>
           </ul>
         </section>
       </div>
-
-      <p class="home-note">الأرقام من رصيد العائلة وملخص الصندوق وملخص الحضور.</p>
     </section>
   {% endif %}
 {% endblock %}

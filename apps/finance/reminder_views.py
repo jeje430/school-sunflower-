@@ -35,7 +35,7 @@ INDEX = "reminder_index"
 
 
 def _staff(request):
-    if not request.user.has_role(User.Role.ADMIN, User.Role.FINANCE):
+    if not request.user.has_role(User.Role.ADMIN, User.Role.GENERAL_STAFF, User.Role.FINANCE):
         return HttpResponseForbidden("التذكير للمدير والحسابات فقط.")
     return None
 

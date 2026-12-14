@@ -11,11 +11,12 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 from django.test import TestCase
 from django.urls import get_resolver, reverse
 from django.utils import timezone
 
-from apps.academics.models import AuditLog
+from apps.academics.models import AcademicYear, AuditLog, SchoolSetting
 from apps.accounts.access import MATRIX, PUBLIC, matrix_document
 from apps.accounts.models import LoginLock
 from apps.accounts.security import (
@@ -30,6 +31,7 @@ from apps.accounts.security import (
     register_failure,
     session_timeout_minutes,
 )
+from apps.finance.billing import CURRENT_YEAR_KEY
 
 User = get_user_model()
 HOST = {"HTTP_HOST": "127.0.0.1"}
@@ -48,6 +50,16 @@ def _user(username, role, password=GOOD, **extra):
         role=role,
         phone="0912345678",
         **extra,
+    )
+
+
+def _set_current_year():
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT set_config('app.user_role', %s, false)", ["admin"])
+    year = AcademicYear.objects.create(name="صلاحيات-2088", start_year=2088)
+    SchoolSetting.objects.update_or_create(
+        key=CURRENT_YEAR_KEY,
+        defaults={"value": str(year.pk)},
     )
 
 
@@ -76,7 +88,7 @@ def _path(namespace, name, pattern):
     for token in pattern.split("<int:")[1:]:
         kwargs[token.split(">")[0]] = 1
     if "<slug:key>" in pattern:
-        kwargs["key"] = "students"
+        kwargs["key"] = "teachers" if name == "section" else "students"
     viewname = f"{namespace}:{name}" if namespace else name
     return reverse(viewname, kwargs=kwargs)
 
@@ -306,10 +318,12 @@ class StaffSecurityTests(TestCase):
         self.assertEqual(self.client.get("/fees/payments/", **HOST).status_code, 403)
 
     def test_permission_matrix_matches_every_route(self):
+        _set_current_year()
         document = Path(settings.BASE_DIR, "docs", "permissions.md").read_text(encoding="utf-8")
         self.assertEqual(document.strip(), matrix_document().strip())
         users = {
             User.Role.ADMIN: _user("matrix-admin", User.Role.ADMIN, is_staff=True, is_superuser=True),
+            User.Role.GENERAL_STAFF: _user("matrix-general", User.Role.GENERAL_STAFF),
             User.Role.FINANCE: _user("matrix-finance", User.Role.FINANCE),
             User.Role.REGISTRAR: _user("matrix-registrar", User.Role.REGISTRAR),
             User.Role.TEACHER: _user("matrix-teacher", User.Role.TEACHER),
@@ -341,6 +355,91 @@ class StaffSecurityTests(TestCase):
                     self.assertNotEqual(response.status_code, 403, f"{role} {path}")
                 else:
                     self.assertEqual(response.status_code, 403, f"{role} {path}")
+
+    def test_general_staff_has_only_the_requested_server_access(self):
+        admin = _user("general-admin", User.Role.ADMIN, is_staff=True, is_superuser=True)
+        teacher = _user("listed-teacher", User.Role.TEACHER, first_name="معلم", last_name="اختبار")
+        self.client.force_login(admin)
+        created = self.client.post(
+            "/users/",
+            {
+                "action": "create",
+                "full_name": "موظف عام",
+                "roles": [User.Role.GENERAL_STAFF],
+                "email": "general.staff@example.com",
+                "phone": "0912000003",
+            },
+            **HOST,
+        )
+        self.assertEqual(created.status_code, 302)
+        account = User.objects.get(email="general.staff@example.com")
+        self.assertEqual(account.role, User.Role.GENERAL_STAFF)
+        self.assertTrue(account.uses_password_login)
+        account.set_password(GOOD)
+        account.save(update_fields=["password"])
+
+        self.client.logout()
+        login = self.client.post(
+            "/",
+            {"identifier": account.email, "code": GOOD},
+            **HOST,
+        )
+        self.assertRedirects(login, "/welcome/", fetch_redirect_response=False)
+        home = self.client.get("/welcome/", **HOST)
+        self.assertEqual(home.status_code, 200)
+        self.assertContains(home, "لوحة الموظف العام")
+        self.assertContains(home, "/fees/reminders/")
+        self.assertEqual(self.client.get("/students/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get(reverse("students:create"), **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/attendance/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/attendance/?tab=staff", **HOST).status_code, 200)
+        teacher_list = self.client.get(reverse("accounts:section", args=["teachers"]), **HOST)
+        self.assertEqual(teacher_list.status_code, 200)
+        self.assertContains(teacher_list, "معلم اختبار")
+        self.assertNotContains(teacher_list, teacher.email)
+
+        for route in (
+            "finance:fees",
+            "finance:invoices",
+            "finance:payments",
+            "finance:payment_create",
+            "finance:reminders",
+            "finance:reminder_queue",
+        ):
+            response = self.client.get(reverse(route), **HOST)
+            self.assertNotEqual(response.status_code, 403, route)
+
+        for route in (
+            "finance:management",
+            "finance:expenses",
+            "finance:treasury",
+            "finance:fee_settings",
+            "finance:reminder_template",
+            "accounts:users",
+            "grading:grading_my_classes",
+        ):
+            response = self.client.get(reverse(route), **HOST)
+            self.assertEqual(response.status_code, 403, route)
+        self.assertEqual(
+            self.client.post(
+                reverse("finance:expenses"),
+                {"action": "save"},
+                **HOST,
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("finance:reminder_template"),
+                {"action": "save", "body": "لا"},
+                **HOST,
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.get(reverse("accounts:section", args=["staff"]), **HOST).status_code,
+            403,
+        )
 
     def test_password_hasher_is_strong_outside_the_test_run(self):
         self.assertEqual(settings.PASSWORD_HASHERS[0], "django.contrib.auth.hashers.MD5PasswordHasher")
@@ -378,7 +477,7 @@ class MultiRoleTests(TestCase):
         self.assertIn(User.Role.FINANCE, opened.new_value["roles"])
         self.client.force_login(account)
         self.assertEqual(self.client.get("/grading/mine/", **HOST).status_code, 200)
-        self.assertEqual(self.client.get("/fees/invoices/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get(reverse("finance:invoices"), **HOST).status_code, 200)
         self.assertEqual(self.client.get("/students/", **HOST).status_code, 403)
         home = self.client.get("/welcome/", **HOST)
         self.assertContains(home, "/grading/mine/")
@@ -396,12 +495,37 @@ class MultiRoleTests(TestCase):
         changed = AuditLog.objects.filter(action="staff_roles", row_id=str(account.pk)).latest("id")
         self.assertEqual(changed.new_value["roles"], [User.Role.TEACHER])
         self.client.force_login(account)
-        self.assertEqual(self.client.get("/fees/invoices/", **HOST).status_code, 403)
+        self.assertEqual(self.client.get(reverse("finance:invoices"), **HOST).status_code, 403)
+        self.assertEqual(self.client.get("/grading/mine/", **HOST).status_code, 200)
+
+    def test_general_staff_combines_with_other_assigned_roles(self):
+        self.client.force_login(_user("roles-general-admin", User.Role.ADMIN, is_staff=True, is_superuser=True))
+        created = self.client.post(
+            "/users/",
+            {
+                "action": "create",
+                "full_name": "موظف ومعلم",
+                "roles": [User.Role.GENERAL_STAFF, User.Role.TEACHER],
+                "email": "general.teacher@example.com",
+                "phone": "0912000004",
+            },
+            **HOST,
+        )
+        self.assertEqual(created.status_code, 302)
+        account = User.objects.get(email="general.teacher@example.com")
+        self.assertEqual(
+            set(account.role_names()),
+            {User.Role.GENERAL_STAFF, User.Role.TEACHER},
+        )
+        self.client.force_login(account)
+        self.assertEqual(self.client.get("/students/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/fees/", **HOST).status_code, 200)
         self.assertEqual(self.client.get("/grading/mine/", **HOST).status_code, 200)
 
 
 class IdleLogoutTests(TestCase):
     def test_thirty_minutes_is_fixed_and_the_staff_screen_has_no_timeout_box(self):
+        _set_current_year()
         self.assertEqual(settings.SESSION_COOKIE_AGE, 1800)
         self.assertTrue(settings.SESSION_SAVE_EVERY_REQUEST)
         self.assertEqual(session_timeout_minutes(), 30)

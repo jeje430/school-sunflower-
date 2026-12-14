@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from django.db import connection
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
 
 from apps.academics.models import AcademicYear, AuditLog, ClassFee, SchoolClass, StudentFee
 from apps.accounts.models import User
@@ -33,6 +34,9 @@ class BillingTests(TestCase):
         self.admin = User.objects.create_user("bill-admin", "bill-admin@example.com", "pass", role=User.Role.ADMIN)
         self.registrar = User.objects.create_user(
             "bill-registrar", "bill-registrar@example.com", "pass", role=User.Role.REGISTRAR
+        )
+        self.general = User.objects.create_user(
+            "bill-general", "bill-general@example.com", "pass", role=User.Role.GENERAL_STAFF
         )
         self.finance = User.objects.create_user("bill-finance", "bill-finance@example.com", "pass", role=User.Role.FINANCE)
         _role("admin")
@@ -101,6 +105,23 @@ class BillingTests(TestCase):
         line.refresh_from_db()
         self.assertEqual(line.final_amount, Decimal("1200.000"))
         self.assertEqual(FeeItem.objects.get(pk=item.pk).amount, Decimal("1500.000"))
+
+    def test_general_staff_can_read_invoices_but_not_edit_fee_structure(self):
+        student = self._student("يوسف", self.nursery, "B-general")
+        item = self._item(self.tuition, "100.000", self.nursery, name="رسوم التعليم")
+        generate_invoices([student], self.year, None, "", self._request())
+        self.assertEqual(visible_invoices(self.general).count(), 1)
+        self.client.force_login(self.general)
+        self.assertEqual(self.client.get(reverse("finance:invoices"), **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/fees/settings/", **HOST).status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                "/fees/settings/",
+                {"action": "save", "name": item.name, "amount": "200"},
+                **HOST,
+            ).status_code,
+            403,
+        )
 
     def test_flat_and_per_class_items_are_charged_differently(self):
         books = FeeType.objects.create(name="كتب فحص", pricing_mode=FeeType.Mode.FLAT, is_optional=False)
@@ -206,11 +227,11 @@ class BillingTests(TestCase):
         self.client.force_login(self.registrar)
         self.assertEqual(self.client.get("/fees/types/", **HOST).status_code, 403)
         self.assertEqual(self.client.post("/fees/types/", {"name": "نشاط", "pricing_mode": "flat"}, **HOST).status_code, 403)
-        self.assertEqual(self.client.get("/fees/invoices/", **HOST).status_code, 403)
+        self.assertEqual(self.client.get(reverse("finance:invoices"), **HOST).status_code, 403)
         self.client.force_login(self.finance)
         self.assertEqual(self.client.get("/fees/types/", **HOST).status_code, 403)
         self.assertEqual(self.client.post("/fees/items/", {"name": "كتب", "amount": "10"}, **HOST).status_code, 403)
-        self.assertEqual(self.client.get("/fees/invoices/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get(reverse("finance:invoices"), **HOST).status_code, 200)
         self.assertEqual(self.client.get("/fees/balances/", **HOST).status_code, 200)
         self.assertEqual(visible_invoices(self.registrar).count(), 0)
         self.assertEqual(visible_invoices(self.finance).count(), Invoice.objects.count())

@@ -25,6 +25,14 @@
           {% endfor %}
         </select>
       </label>
+
+      <!-- خيارات الدفع الأربعة لكل طالب على حدة مع القيمة الأساسية للسنة -->
+      <fieldset class="pay-children-panel" id="pay-children-panel" style="border:1px solid #e2e8f0; border-radius:10px; padding:14px; margin:12px 0;">
+        <legend>الدفع حسب كل طالب — اختر البند (الأقساط السنوية، تجديد القيد، الكتب، الزي المدرسي)</legend>
+        <p class="pay-items-hint" id="pay-children-hint">اختر العائلة لعرض كل طالب على حدة وخيارات الدفع الأربعة وقيمتها الأساسية للسنة.</p>
+        <div id="pay-children-list"></div>
+      </fieldset>
+
       <fieldset class="pay-items">
         <legend>البنود غير المسددة — اختر ما يُسدد اليوم، أو اتركها فارغة للتوزيع التلقائي (قيد ثم زي وكتب ثم دراسية)</legend>
         <p class="pay-items-hint" id="pay-items-hint">اختر العائلة لعرض البنود غير المسددة.</p>
@@ -72,6 +80,74 @@
       if (!form || !catalogNode) return;
       var catalog = JSON.parse(catalogNode.textContent);
       var selected = (form.dataset.selected || "").split(",").filter(Boolean);
+
+      function renderChildrenFourOptions(row) {
+        var container = document.getElementById("pay-children-list");
+        var hint = document.getElementById("pay-children-hint");
+        if (!container) return;
+        container.innerHTML = "";
+        var children = (row && row.children) || [];
+        if (hint) hint.hidden = children.length > 0;
+        children.forEach(function (child) {
+          var box = document.createElement("div");
+          box.style.border = "1px solid #cbd5e1";
+          box.style.borderRadius = "8px";
+          box.style.padding = "10px";
+          box.style.marginBottom = "10px";
+
+          var title = document.createElement("div");
+          title.style.fontWeight = "700";
+          title.style.marginBottom = "8px";
+          title.textContent = "الطالب: " + child.student_name + " (" + child.class_name + ")";
+          box.appendChild(title);
+
+          var grid = document.createElement("div");
+          grid.style.display = "grid";
+          grid.style.gridTemplateColumns = "repeat(auto-fit, minmax(170px, 1fr))";
+          grid.style.gap = "8px";
+
+          (child.options || []).forEach(function (opt) {
+            var lbl = document.createElement("label");
+            lbl.style.display = "flex";
+            lbl.style.flexDirection = "column";
+            lbl.style.gap = "3px";
+            lbl.style.padding = "8px";
+            lbl.style.border = "1px solid #e2e8f0";
+            lbl.style.borderRadius = "8px";
+            lbl.style.cursor = "pointer";
+
+            var top = document.createElement("span");
+            top.style.display = "flex";
+            top.style.alignItems = "center";
+            top.style.gap = "6px";
+            top.style.fontWeight = "600";
+
+            var cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.name = "child_fee_choice";
+            cb.value = child.student_id + ":" + opt.key;
+            cb.dataset.baseAmount = opt.raw_base || "";
+
+            var nameSpan = document.createElement("span");
+            nameSpan.textContent = opt.label;
+
+            top.appendChild(cb);
+            top.appendChild(nameSpan);
+
+            var sub = document.createElement("small");
+            sub.style.color = "#64748b";
+            sub.textContent = "القيمة الأساسية للسنة: " + opt.base_amount + (opt.base_amount !== "غير محدد" ? " د.ل" : "");
+
+            lbl.appendChild(top);
+            lbl.appendChild(sub);
+            grid.appendChild(lbl);
+          });
+
+          box.appendChild(grid);
+          container.appendChild(box);
+        });
+      }
+
       function renderItems(row) {
         var list = document.getElementById("pay-items-list");
         var hint = document.getElementById("pay-items-hint");
@@ -102,12 +178,14 @@
         if (!row) {
           title.textContent = "اختر العائلة";
           badge.hidden = true;
+          renderChildrenFourOptions(null);
           renderItems(null);
           return;
         }
         title.textContent = row.name;
         badge.hidden = false;
         badge.textContent = "المتأخر " + row.overdue + " د.ل";
+        renderChildrenFourOptions(row);
         renderItems(row);
       }
       function setGroup(group, shown) {

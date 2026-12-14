@@ -25,7 +25,7 @@ class FeeType(models.Model):
         TUITION = "tuition", "رسوم دراسية"
         BOOKS = "books", "كتب مدرسية"
         UNIFORM = "uniform", "زي مدرسي"
-        OTHER = "other", "بنود أخرى"
+        OTHER = "other", "رسوم إضافية وأنشطة"
 
     name = models.CharField("الاسم", max_length=120)
     kind = models.CharField("البند القياسي", max_length=20, choices=Kind.choices, default=Kind.OTHER)
@@ -98,6 +98,42 @@ class FeeItem(models.Model):
             raise ValidationError("بند حسب الصف يحتاج صفًا.")
         if self.fee_type_id and self.fee_type.pricing_mode == FeeType.Mode.FLAT and self.school_class_id:
             raise ValidationError("البند الموحّد لا يرتبط بصف.")
+
+
+class RegistrationFeeRate(models.Model):
+    """السعر العام لتجديد القيد في سنة، مع سعر بديل اختياري لكل صف."""
+
+    academic_year = models.ForeignKey(
+        "academics.AcademicYear",
+        verbose_name="السنة الدراسية",
+        on_delete=models.PROTECT,
+        related_name="registration_fee_rates",
+    )
+    school_class = models.ForeignKey(
+        "academics.SchoolClass",
+        verbose_name="الصف",
+        on_delete=models.PROTECT,
+        related_name="registration_fee_rates",
+        null=True,
+        blank=True,
+    )
+    amount = models.DecimalField("المبلغ", max_digits=12, decimal_places=3)
+
+    class Meta:
+        verbose_name = "سعر تجديد قيد"
+        verbose_name_plural = "أسعار تجديد القيد"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("academic_year",),
+                condition=Q(school_class__isnull=True),
+                name="reg_fee_unique_year_general",
+            ),
+            models.UniqueConstraint(
+                fields=("academic_year", "school_class"),
+                condition=Q(school_class__isnull=False),
+                name="reg_fee_unique_year_class",
+            ),
+        ]
 
 
 class InstallmentPlan(models.Model):

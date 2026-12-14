@@ -37,6 +37,7 @@
             <strong>{{ user.get_full_name|default:user.username }}</strong>
             <small>
               {% if user.role == "finance" %}الحسابات
+              {% elif user.role == "general_staff" %}موظف عام
               {% elif user.role == "registrar" %}التسجيل
               {% elif user.role == "teacher" %}معلم
               {% elif user.role == "admin" %}مدير النظام

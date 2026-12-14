@@ -1,4 +1,4 @@
-"""سجل الحضور اليومي وغياب اليوم والتقارير."""
+"""سجل الحضور اليومي وغياب اليوم وتقارير الطلاب والمعلمات."""
 
 from io import BytesIO
 import csv
@@ -34,7 +34,7 @@ from apps.students.attendance import (
     school_day_names,
     school_today,
 )
-from apps.students.models import AbsenceNotice, AttendanceMark, Student
+from apps.students.models import AbsenceNotice, AttendanceMark, StaffAttendance, Student
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -67,24 +67,23 @@ def _selected_day(request):
 
 MONTH_NAMES = (
     "",
-    "يناير",
-    "فبراير",
-    "مارس",
-    "أبريل",
-    "مايو",
-    "يونيو",
-    "يوليو",
-    "أغسطس",
-    "سبتمبر",
-    "أكتوبر",
-    "نوفمبر",
-    "ديسمبر",
+    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
 )
 
 
 def register(request):
-    if (request.GET.get("tab") or "") == "month" and request.method != "POST":
+    tab = request.GET.get("tab") or request.POST.get("tab") or "day"
+
+    # 1. تبويب غياب الطلاب الشهري
+    if tab == "month" and request.method != "POST":
         return _month_register(request)
+
+    # 2. تبويب حضور وغياب المعلمات والكادر
+    if tab == "staff":
+        return _staff_register(request)
+
+    # 3. تبويب رصد حضور الطلاب اليومي الافتراضي
     school_class = _selected_class(request)
     section = _selected_section(request, school_class)
     day = _selected_day(request)
@@ -123,7 +122,7 @@ def register(request):
         except AttendanceError as exc:
             messages.error(request, exc.message)
         else:
-            messages.success(request, f"حُفظ الحضور. السجلات المتغيرة: {changed}.")
+            messages.success(request, f"حُفظ حضور الطلاب بنجاح.")
             return redirect(_back(day, school_class, section))
     return render(
         request,
@@ -142,6 +141,95 @@ def register(request):
             "day_label": DAY_LABELS[DAY_ORDER[day.weekday()]],
             "needs_reason": (school_today() - day).days > edit_window_days(),
             "tab": "day",
+            "is_admin": request.user.role == User.Role.ADMIN,
+        },
+    )
+
+
+def _staff_register(request):
+    """رصد حضور وغياب المعلمات والكادر الإداري."""
+    day = _selected_day(request)
+
+    # جلب جميع أعضاء الكادر (معلمات، تسجيل، مالية، مدير)
+    staff_members = User.objects.filter(is_active=True).exclude(
+        role__in=["parent", "guardian"]
+    ).order_by("id")
+
+    if request.method == "POST" and request.POST.get("action") == "save_staff":
+        changed = 0
+        for member in staff_members:
+            raw_status = (request.POST.get(f"status-{member.pk}") or "").strip()
+            note = (request.POST.get(f"note-{member.pk}") or "").strip()
+            if not raw_status:
+                raw_status = StaffAttendance.Status.PRESENT
+
+            existing = StaffAttendance.objects.filter(user=member, day=day).first()
+            if existing is None:
+                StaffAttendance.objects.create(
+                    user=member,
+                    day=day,
+                    status=raw_status,
+                    note=note,
+                    recorded_by=request.user,
+                )
+                changed += 1
+            else:
+                if existing.status != raw_status or existing.note != note:
+                    existing.status = raw_status
+                    existing.note = note
+                    existing.recorded_by = request.user
+                    existing.save(update_fields=["status", "note", "recorded_by", "updated_at"])
+                    changed += 1
+
+        messages.success(request, f"حُفظ حضور المعلمات والكادر بنجاح. السجلات المحدثة: {changed}")
+        return redirect(f"/attendance/?tab=staff&day={day.isoformat()}")
+
+    # حسابات الحضور الحالية لهذا اليوم
+    marks = {
+        m.user_id: m
+        for m in StaffAttendance.objects.filter(user__in=staff_members, day=day)
+    }
+
+    staff_rows = []
+    present_count = 0
+    absent_count = 0
+    excused_count = 0
+
+    for member in staff_members:
+        mark = marks.get(member.pk)
+        current_status = mark.status if mark else StaffAttendance.Status.PRESENT
+
+        if current_status == StaffAttendance.Status.PRESENT:
+            present_count += 1
+        elif current_status == StaffAttendance.Status.ABSENT:
+            absent_count += 1
+        else:
+            excused_count += 1
+
+        name = member.get_full_name() if member.get_full_name() else member.username
+        role_label = member.get_role_display() if hasattr(member, "get_role_display") else str(member.role)
+
+        staff_rows.append({
+            "member": member,
+            "name": name,
+            "role_label": role_label,
+            "mark": mark,
+            "status": current_status,
+        })
+
+    return render(
+        request,
+        "attendance/register.html",
+        {
+            "active": "attendance",
+            "tab": "staff",
+            "day": day,
+            "day_label": DAY_LABELS[DAY_ORDER[day.weekday()]],
+            "staff_rows": staff_rows,
+            "total_staff": len(staff_members),
+            "present_count": present_count,
+            "absent_count": absent_count,
+            "excused_count": excused_count,
             "is_admin": request.user.role == User.Role.ADMIN,
         },
     )

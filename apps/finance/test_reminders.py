@@ -44,6 +44,9 @@ class PhoneTests(TestCase):
 class ReminderTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user("rem-admin", "rem-admin@example.com", "pass", role=User.Role.ADMIN)
+        self.general = User.objects.create_user(
+            "rem-general", "rem-general@example.com", "pass", role=User.Role.GENERAL_STAFF
+        )
         self.finance = User.objects.create_user("rem-fin", "rem-fin@example.com", "pass", role=User.Role.FINANCE)
         self.registrar = User.objects.create_user("rem-reg", "rem-reg@example.com", "pass", role=User.Role.REGISTRAR)
         self.teacher = User.objects.create_user("rem-teacher", "rem-teacher@example.com", "pass", role=User.Role.TEACHER)
@@ -211,6 +214,26 @@ class ReminderTests(TestCase):
         self.assertIn("المبلغ المتبقي", audit.old_value["body"])
         self.assertEqual(audit.new_value["body"], "أهلًا {family_name} المتبقي {remaining_balance}")
         self.assertEqual(audit.actor_id, self.admin.pk)
+
+    def test_general_staff_can_send_reminders_but_cannot_edit_the_template(self):
+        self.client.force_login(self.general)
+        self.assertEqual(self.client.get("/fees/reminders/", **HOST).status_code, 200)
+        queued = self.client.post(
+            "/fees/reminders/queue/",
+            {"action": "filtered"},
+            **HOST,
+        )
+        self.assertEqual(queued.status_code, 302)
+        self.assertEqual(self.client.get("/fees/reminders/queue/", **HOST).status_code, 200)
+        self.assertEqual(self.client.get("/fees/reminders/template/", **HOST).status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                "/fees/reminders/template/",
+                {"action": "save", "body": "غير مسموح"},
+                **HOST,
+            ).status_code,
+            403,
+        )
 
     def test_queue_skips_a_bad_number_and_warns_about_a_recent_contact(self):
         student = self._student("ليلى", "R-4")

@@ -53,7 +53,7 @@ def _lines_for(report):
         rows.append({"subject": "", "score": ""})
     return rows
 
-
+from .views_monthly_report import monthly_report  # noqa: F401
 @login_required
 def monthly_report(request):
     blocked = _admin_or_login(request)

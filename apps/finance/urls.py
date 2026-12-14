@@ -6,12 +6,13 @@ app_name = "finance"
 
 urlpatterns = [
     path("", billing_views.invoices, name="fees"),
+    path("management/", billing_views.financial_management, name="management"),
     path("types/", billing_views.fee_types, name="fee_types"),
     path("items/", billing_views.fee_items, name="fee_items"),
     path("settings/", billing_views.fee_settings, name="fee_settings"),
     path("plans/", billing_views.plans, name="plans"),
     path("optional/", billing_views.optional_fee, name="optional"),
-    path("invoices/", billing_views.invoices, name="invoices"),
+    path("dues/", billing_views.invoices, name="invoices"),
     path("invoices/<int:pk>/", billing_views.invoice_detail, name="invoice"),
     path("balances/", billing_views.balances, name="balances"),
     path("payments/", payment_views.payments_list, name="payments"),

@@ -39,6 +39,9 @@ class AttendanceTests(TestCase):
         self.registrar = User.objects.create_user(
             "att-reg", "att-reg@example.com", "pass", role=User.Role.REGISTRAR, first_name="مسجل", last_name="الحضور"
         )
+        self.general = User.objects.create_user(
+            "att-general", "att-general@example.com", "pass", role=User.Role.GENERAL_STAFF
+        )
         self.finance = User.objects.create_user("att-fin", "att-fin@example.com", "pass", role=User.Role.FINANCE)
         self.teacher = User.objects.create_user("att-teacher", "att-teacher@example.com", "pass", role=User.Role.TEACHER)
         self.year = AcademicYear.objects.create(name="2040-2041", start_year=2040)
@@ -334,3 +337,17 @@ class AttendanceTests(TestCase):
         self.assertContains(added, "موعد طبي")
         self.client.force_login(self.guardian)
         self.assertEqual(self.client.get("/attendance/", **HOST).status_code, 403)
+
+    def test_general_staff_can_record_attendance_but_not_change_attendance_settings(self):
+        saved = self._save(
+            self.general,
+            TODAY,
+            self.nursery,
+            self.section,
+            {f"status-{self.child.pk}": AttendanceMark.Status.PRESENT},
+        )
+        self.assertEqual(saved.status_code, 302)
+        mark = AttendanceMark.objects.get(student=self.child, day=TODAY)
+        self.assertEqual(mark.recorded_by_id, self.general.pk)
+        self.client.force_login(self.general)
+        self.assertEqual(self.client.get("/attendance/settings/", **HOST).status_code, 403)

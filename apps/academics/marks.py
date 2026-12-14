@@ -237,14 +237,22 @@ def class_subject_for(section, program_id, subject_id):
 
 
 def load_mark_entry(user, month, section, program_id, subject_id):
-    if not user.has_role(User.Role.TEACHER):
+    is_admin = user.has_role(User.Role.ADMIN)
+    # السماح للمعلم أو المدير بالدخول لرصد الدرجات
+    if not (user.has_role(User.Role.TEACHER) or is_admin):
         return None
     if month.status != GradingMonth.Status.OPEN or month.academic_year_id != section.year_id:
         return None
+
     assignment = _assignment(user, section, program_id, subject_id)
     subject_row = class_subject_for(section, program_id, subject_id)
-    if assignment is None or subject_row is None:
+    if subject_row is None:
         return None
+
+    # إذا لم يكن مخصصاً كمعلم للمادة، يُسمح فقط للمدير كـ (رصد طارئ/بديل)
+    if assignment is None and not is_admin:
+        return None
+
     roster = month_roster(section, month)
     marks = {
         row.student_id: row
@@ -276,6 +284,7 @@ def load_mark_entry(user, month, section, program_id, subject_id):
         "lines": lines,
         "entered": len(marks),
         "settings": _raw_map(),
+        "is_admin_override": is_admin and (assignment is None),
     }
 
 

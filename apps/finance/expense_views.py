@@ -25,6 +25,8 @@ from apps.finance.expenses import (
 )
 from apps.finance.files import expense_file_path
 from apps.finance.models import Expense, ExpenseCategory
+from apps.finance.billing import current_academic_year
+from apps.finance.presentation import academic_year_receipts
 from apps.finance.receipts import _ensure_font, draw_rtl
 from apps.finance.treasury import approval_threshold, save_threshold, threshold_unset, treasury_summary
 
@@ -117,6 +119,7 @@ def _ledger_rows(request):
 
 def _ledger_context(request, error=""):
     window, rows = _ledger_rows(request)
+    accounting_year = window["year"] or current_academic_year()
     months = [
         {"value": moment.strftime("%Y-%m"), "label": _month_label(moment.strftime("%Y-%m"))}
         for moment in Expense.objects.filter(
@@ -132,6 +135,8 @@ def _ledger_context(request, error=""):
         "error": error,
         "years": AcademicYear.objects.all(),
         "year": window["year"],
+        "accounting_year": accounting_year,
+        "year_receipts": academic_year_receipts(accounting_year),
         "month": window["month"],
         "months": months,
         "summary": treasury_summary((window["start"], window["end"])),

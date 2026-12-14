@@ -1,0 +1,46 @@
+
+
+
+<!-- واجهة دفع لكل طفل على حدة مع الخيارات الأربعة والقيمة الأساسية للسنة -->
+ {% include "finance/child_four_options_payment.html" %}
+<div class="child-payment-panel" style="border:1px solid #e2e8f0; border-radius:10px; padding:16px; margin:14px 0;">
+  <h3 style="margin:0 0 12px 0;">تحديد الدفع حسب الطالب والبند ({% if selected_year %}{{ selected_year.name }}{% else %}السنة الحالية{% endif %})</h3>
+
+  {% if children %}
+    {% for child in children %}
+      <div class="child-payment-box" style="border:1px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:12px;">
+        <div style="font-weight:700; margin-bottom:10px;">
+          الطالب: {{ child.full_name }}
+          {% if child.school_class %} — <span style="color:#475569;">{{ child.school_class.name }}</span>{% endif %}
+        </div>
+
+        <div class="four-fee-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px;">
+          {% for opt_key, opt_label, _kind in four_options %}
+            <label class="fee-choice-card" style="display:flex; flex-direction:column; gap:4px; padding:10px; border:1px solid #e2e8f0; border-radius:8px; cursor:pointer;">
+              <span style="display:flex; align-items:center; gap:6px; font-weight:600;">
+                <input type="checkbox"
+                       name="child_fee_choice"
+                       value="{{ child.pk }}:{{ opt_key }}"
+                       data-student-id="{{ child.pk }}"
+                       data-fee-key="{{ opt_key }}"
+                       class="child-fee-checkbox">
+                <span>{{ opt_label }}</span>
+              </span>
+              <small style="color:#64748b;">
+                القيمة الأساسية للسنة:
+                <strong>
+                  {% if opt_key == "tuition" %}{{ year_base_amounts.tuition|default:"غير محدد" }}
+                  {% elif opt_key == "registration" %}{{ year_base_amounts.registration|default:"غير محدد" }}
+                  {% elif opt_key == "books" %}{{ year_base_amounts.books|default:"غير محدد" }}
+                  {% else %}{{ year_base_amounts.uniform|default:"غير محدد" }}{% endif %}
+                </strong>
+              </small>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p style="margin:0; color:#64748b;">اختر العائلة لعرض كل طفل على حدة وخيارات الدفع الأربعة له.</p>
+  {% endif %}
+</div>

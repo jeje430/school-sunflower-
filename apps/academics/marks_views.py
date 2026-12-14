@@ -125,7 +125,10 @@ def entry(request, month_id, section_id, program_id, subject_id):
     else:
         cells = _cells(request, roster)
     try:
-        mark_set = save_marks(
+       is_admin_override = request.user.has_role(User.Role.ADMIN) and (page.get("is_admin_override", False))
+       override_reason = request.POST.get("override_reason") or "رصد استثنائي بواسطة إدارة المدرسة لغياب المعلمة"
+
+       mark_set = save_marks(
             request.user,
             month,
             section,
@@ -133,8 +136,10 @@ def entry(request, month_id, section_id, program_id, subject_id):
             request.POST.get("version"),
             cells,
             request,
+            as_admin=is_admin_override,
+            reason=override_reason if is_admin_override else "",
         )
-        if action == "submit":
+       if action == "submit":
             submit_marks(request.user, mark_set, request.POST.get("missing_reason"), request)
     except MarkConflict as conflict:
         return _entry_page(request, page, conflict=conflict)

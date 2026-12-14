@@ -18,6 +18,7 @@ from .security import (
 
 STAFF_ROLES = (
     User.Role.ADMIN,
+    User.Role.GENERAL_STAFF,
     User.Role.FINANCE,
     User.Role.REGISTRAR,
     User.Role.TEACHER,
@@ -38,7 +39,13 @@ def _staff_accounts():
 def _posted_roles(post):
     if post.get("director") == "1":
         return [User.Role.ADMIN]
-    order = (User.Role.REGISTRAR, User.Role.FINANCE, User.Role.TEACHER, User.Role.EXAMS)
+    order = (
+        User.Role.GENERAL_STAFF,
+        User.Role.REGISTRAR,
+        User.Role.FINANCE,
+        User.Role.TEACHER,
+        User.Role.EXAMS,
+    )
     posted = set(post.getlist("roles"))
     return [role for role in order if role in posted]
 

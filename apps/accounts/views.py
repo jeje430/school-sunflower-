@@ -26,6 +26,7 @@ from .security import (
 
 STAFF_ROLES = (
     User.Role.ADMIN,
+    User.Role.GENERAL_STAFF,
     User.Role.FINANCE,
     User.Role.REGISTRAR,
     User.Role.TEACHER,
@@ -187,6 +188,12 @@ def welcome(request):
     """لوحة حسب الدور. المعلم لا يرى أعداد الطلاب."""
     now = school_now()
     role = request.user.role
+    if role == User.Role.GENERAL_STAFF:
+        return render(
+            request,
+            "accounts/general_home.html",
+            {"active": "dashboard", **_clock(now)},
+        )
     if role == User.Role.TEACHER:
         from apps.academics.marks import teacher_tasks
 
@@ -257,10 +264,23 @@ def welcome(request):
 
 @login_required
 def section(request, key):
-    """صفحة قسم من القائمة. فارغة إلى أن نبني سجلاتها."""
-    blocked = _admin_or_login(request)
-    if blocked:
-        return blocked
+    """صفحة أقسام المدير، مع قائمة المعلمين لموظف عام."""
+    if not request.user.is_authenticated:
+        return redirect("accounts:login")
+    if key == "teachers" and request.user.has_role(User.Role.ADMIN, User.Role.GENERAL_STAFF):
+        teachers = (
+            User.objects.with_role(User.Role.TEACHER)
+            .filter(is_active=True)
+            .only("first_name", "last_name")
+            .order_by("first_name", "last_name", "id")
+        )
+        return render(
+            request,
+            "accounts/teachers.html",
+            {"active": "teachers", "teachers": teachers},
+        )
+    if request.user.role != User.Role.ADMIN:
+        return HttpResponseForbidden("هذه الصفحة للمدير فقط.")
     if key == "students":
         return redirect("students:list")
     if key == "reports":

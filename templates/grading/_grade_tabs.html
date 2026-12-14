@@ -1,4 +1,4 @@
-<nav class="report-tabs" aria-label="تبويبات الدرجات والصحف الشهرية">
+<nav class="report-tabs" aria-label="تبويبات درجات وصحائف الشهرية">
   <a class="{% if active == 'grade_entry' %}is-active{% endif %}" href="{% url 'grades:grade_entry' %}">رصد درجات المواد ✍️</a>
   {% if "admin" in user.role_names or "exams_coordinator" in user.role_names %}
     <a class="{% if active == 'monthly' %}is-active{% endif %}" href="{% url 'academics:monthly_sheet' %}">اعتماد وطباعة الصحائف 🖨️</a>

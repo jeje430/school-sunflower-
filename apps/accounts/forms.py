@@ -10,6 +10,7 @@ from .models import GuardianProfile, User
 from .security import generate_access_code, require_code_change
 
 ORDINARY_ROLE_CHOICES = (
+    (User.Role.GENERAL_STAFF, "موظف عام"),
     (User.Role.REGISTRAR, "موظف تسجيل وحضور"),
     (User.Role.FINANCE, "موظف مالية"),
     (User.Role.TEACHER, "معلم"),

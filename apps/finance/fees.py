@@ -9,16 +9,21 @@ from decimal import Decimal
 from apps.academics.models import SchoolClass
 from apps.academics.profile import school_today
 
-from .models import FeeItem, FeeType
+from .models import FeeItem, FeeType, RegistrationFeeRate
 
-REGISTRATION_AMOUNT = Decimal("50.000")
+ZERO = Decimal("0.000")
 CANONICAL_NAMES = {
     FeeType.Kind.REGISTRATION: "تجديد القيد",
     FeeType.Kind.TUITION: "رسوم دراسية",
     FeeType.Kind.BOOKS: "كتب مدرسية",
     FeeType.Kind.UNIFORM: "زي مدرسي",
 }
-PER_CLASS_KINDS = (FeeType.Kind.TUITION, FeeType.Kind.BOOKS, FeeType.Kind.UNIFORM)
+PER_CLASS_KINDS = (
+    FeeType.Kind.REGISTRATION,
+    FeeType.Kind.TUITION,
+    FeeType.Kind.BOOKS,
+    FeeType.Kind.UNIFORM,
+)
 # ترتيب السداد الافتراضي: القيد أولًا ثم الزي والكتب ثم الأقساط الدراسية.
 KIND_PRIORITY = {
     FeeType.Kind.REGISTRATION: 0,
@@ -99,36 +104,84 @@ def _apply_amount(item, amount):
         item.save(update_fields=["amount"])
 
 
-def registration_item(year):
-    """بند تجديد القيد: مبلغ واحد ثابت 50.000 لكل المدرسة، يُنشأ إن غاب."""
+def registration_general_amount(year):
+    rate = RegistrationFeeRate.objects.filter(academic_year=year, school_class__isnull=True).first()
+    return rate.amount if rate is not None else ZERO
+
+
+def registration_override(year, school_class):
+    return RegistrationFeeRate.objects.filter(
+        academic_year=year,
+        school_class=school_class,
+    ).first()
+
+
+def registration_amount(year, school_class):
+    override = registration_override(year, school_class)
+    return override.amount if override is not None else registration_general_amount(year)
+
+
+def set_registration_general_amount(year, amount):
+    rate, _created = RegistrationFeeRate.objects.update_or_create(
+        academic_year=year,
+        school_class=None,
+        defaults={"amount": amount},
+    )
+    return rate
+
+
+def set_registration_override(year, school_class, amount):
+    if amount is None:
+        RegistrationFeeRate.objects.filter(
+            academic_year=year,
+            school_class=school_class,
+        ).delete()
+        return None
+    rate, _created = RegistrationFeeRate.objects.update_or_create(
+        academic_year=year,
+        school_class=school_class,
+        defaults={"amount": amount},
+    )
+    return rate
+
+
+def registration_item(year, school_class):
+    """سطر الرسوم الدراسية للفصل، بمبلغ العام أو استثناء الفصل."""
     fee_type = canonical_type(FeeType.Kind.REGISTRATION)
+    if fee_type.pricing_mode != FeeType.Mode.PER_CLASS:
+        fee_type.pricing_mode = FeeType.Mode.PER_CLASS
+        fee_type.save(update_fields=["pricing_mode"])
+    amount = registration_amount(year, school_class)
     due = year.start_date or school_today()
     item = FeeItem.objects.filter(
-        academic_year=year, fee_type=fee_type, school_class__isnull=True
+        academic_year=year, fee_type=fee_type, school_class=school_class
     ).first()
     if item is None:
+        if amount <= 0:
+            return None
         return FeeItem.objects.create(
             academic_year=year,
             fee_type=fee_type,
-            name=fee_type.name,
-            amount=REGISTRATION_AMOUNT,
+            name=f"{fee_type.name} — {school_class.name}",
+            amount=amount,
             due_date=due,
-            school_class=None,
+            school_class=school_class,
             is_active=True,
         )
     changed = False
-    if item.amount != REGISTRATION_AMOUNT:
-        item.amount = REGISTRATION_AMOUNT
+    if item.amount != amount:
+        item.amount = amount
         changed = True
     if item.due_date is None:
         item.due_date = due
         changed = True
-    if not item.is_active:
-        item.is_active = True
+    active = amount > 0
+    if item.is_active != active:
+        item.is_active = active
         changed = True
     if changed:
         item.save(update_fields=["amount", "due_date", "is_active"])
-    return item
+    return item if active else None
 
 
 def class_item(year, school_class, kind):
@@ -175,8 +228,7 @@ def set_class_price(year, school_class, kind, amount):
 
 
 def grid_rows(year, classes):
-    """صفوف جدول الإعداد: لكل صف أسعار البنود الثلاثة والإجمالي مع رسم القيد."""
-    registration_item(year)
+    """صفوف جدول الإعداد مع سعر القيد الفعلي لكل صف."""
     items = FeeItem.objects.filter(
         academic_year=year,
         fee_type__kind__in=PER_CLASS_KINDS,
@@ -187,17 +239,20 @@ def grid_rows(year, classes):
         index[(item.school_class_id, item.fee_type.kind)] = item
     rows = []
     for school_class in classes:
+        override = registration_override(year, school_class)
+        registration = override.amount if override is not None else registration_general_amount(year)
         tuition = index.get((school_class.pk, FeeType.Kind.TUITION))
         books = index.get((school_class.pk, FeeType.Kind.BOOKS))
         uniform = index.get((school_class.pk, FeeType.Kind.UNIFORM))
-        total = REGISTRATION_AMOUNT
+        total = registration
         for item in (tuition, books, uniform):
             if item is not None:
                 total += item.amount
         rows.append(
             {
                 "school_class": school_class,
-                "registration": REGISTRATION_AMOUNT,
+                "registration": registration,
+                "registration_override": override.amount if override is not None else None,
                 "tuition": tuition,
                 "books": books,
                 "uniform": uniform,

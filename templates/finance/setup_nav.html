@@ -2,21 +2,15 @@
 <div class="finance-bar">
   <nav class="finance-nav" aria-label="العمل اليومي">
     {% if "admin" in request.user.role_names or "finance" in request.user.role_names %}
-      <a class="line-btn{% if name == 'payments' or name == 'payment_create' or name == 'receipt' %} is-on{% endif %}" href="{% url 'finance:payments' %}">الدفعات والخزينة</a>
-      <a class="line-btn{% if name == 'invoices' or name == 'balances' or name == 'invoice' %} is-on{% endif %}" href="{% url 'finance:invoices' %}">الأرصدة والمتأخرات</a>
+      <a class="line-btn{% if name == 'payments' or name == 'payment_create' or name == 'receipt' %} is-on{% endif %}" href="{% url 'finance:payments' %}">{{ label_treasury }}</a>
+      <a class="line-btn{% if name == 'invoices' or name == 'balances' or name == 'invoice' %} is-on{% endif %}" href="{% url 'finance:invoices' %}">{{ label_invoices }}</a>
     {% endif %}
     {% if request.user.role == "admin" %}
-      <a class="line-btn{% if name == 'optional' %} is-on{% endif %}" href="{% url 'finance:optional' %}">بند اختياري</a>
+      <a class="line-btn{% if name == 'optional' %} is-on{% endif %}" href="{% url 'finance:optional' %}">{{ label_optional }}</a>
     {% endif %}
+    {% for link in custom_links %}
+      <a class="line-btn" href="{{ link.url }}">{{ link.label }}</a>
+    {% endfor %}
   </nav>
-  {% if request.user.role == "admin" %}
-    <details class="fee-menu">
-      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.2 2.6-1.7-.3a6.7 6.7 0 0 0-.7-1.6l1-1.4a.9.9 0 0 0-.1-1.2l-1.3-1.3a.9.9 0 0 0-1.2-.1l-1.4 1a6.7 6.7 0 0 0-1.6-.7l-.3-1.7A.9.9 0 0 0 12 3h-1.8a.9.9 0 0 0-.9.8l-.3 1.7a6.7 6.7 0 0 0-1.6.7l-1.4-1a.9.9 0 0 0-1.2.1L3.5 6.6a.9.9 0 0 0-.1 1.2l1 1.4a6.7 6.7 0 0 0-.7 1.6l-1.7.3a.9.9 0 0 0-.8.9V13.8c0 .4.3.8.8.9l1.7.3c.1.6.4 1.1.7 1.6l-1 1.4a.9.9 0 0 0 .1 1.2l1.3 1.3c.3.3.8.4 1.2.1l1.4-1c.5.3 1 .5 1.6.7l.3 1.7c.1.4.5.8.9.8H12c.4 0 .8-.4.9-.8l.3-1.7c.6-.2 1.1-.4 1.6-.7l1.4 1c.4.3.9.2 1.2-.1l1.3-1.3a.9.9 0 0 0 .1-1.2l-1-1.4c.3-.5.5-1 .7-1.6l1.7-.3c.5-.1.8-.5.8-.9v-1.8a.9.9 0 0 0-.8-.9Z"/></svg> إعدادات وهيكل الرسوم</summary>
-      <div class="fee-menu-panel">
-        <a class="{% if name == 'fee_settings' %}is-on{% endif %}" href="{% url 'finance:fee_settings' %}">هيكل الرسوم</a>
-        <a class="{% if name == 'fee_items' or name == 'fee_types' or name == 'plans' %}is-on{% endif %}" href="{% url 'finance:fee_items' %}">أسعار ورسوم الصفوف</a>
-      </div>
-    </details>
-  {% endif %}
 </div>
 {% endwith %}

@@ -13,7 +13,7 @@ from apps.academics.models import AcademicYear, AuditLog
 from apps.accounts.models import User
 from apps.finance.balances import family_balance, student_balance
 from apps.finance.models import Installment, Invoice, Payment, PaymentAllocation, Receipt
-from apps.finance.payments import next_receipt_sequence, record_payment
+from apps.finance.payments import next_receipt_sequence, record_payment, visible_payments
 from apps.finance.words import amount_in_words
 from apps.students.models import Family, Student
 
@@ -28,6 +28,9 @@ def _role(value):
 class PaymentTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user("pay-admin", "pay-admin@example.com", "pass", role=User.Role.ADMIN)
+        self.general = User.objects.create_user(
+            "pay-general", "pay-general@example.com", "pass", role=User.Role.GENERAL_STAFF
+        )
         self.finance = User.objects.create_user("pay-fin", "pay-fin@example.com", "pass", role=User.Role.FINANCE)
         self.registrar = User.objects.create_user("pay-reg", "pay-reg@example.com", "pass", role=User.Role.REGISTRAR)
         self.teacher = User.objects.create_user("pay-teacher", "pay-teacher@example.com", "pass", role=User.Role.TEACHER)
@@ -118,6 +121,24 @@ class PaymentTests(TestCase):
         balance = family_balance(self.family)
         self.assertEqual(balance.remaining, Decimal("50.000"))
         self.assertEqual(balance.credit, Decimal("0.000"))
+
+    def test_general_staff_can_record_fees_but_cannot_cancel_them(self):
+        student = self._student("يوسف", "P-general")
+        self._installment(student, self.year, "100.000", timezone.localdate())
+        payment = self._pay("40.000", user=self.general)
+        self.assertEqual(payment.received_by_id, self.general.pk)
+        self.assertEqual(visible_payments(self.general).get(pk=payment.pk), payment)
+        self.client.force_login(self.general)
+        receipt = self.client.get(f"/fees/payments/{payment.pk}/", **HOST)
+        self.assertEqual(receipt.status_code, 200)
+        denied = self.client.post(
+            f"/fees/payments/{payment.pk}/cancel/",
+            {"reason": "محاولة"},
+            **HOST,
+        )
+        self.assertEqual(denied.status_code, 403)
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, Payment.Status.VALID)
 
     def test_overpayment_credit_is_applied_to_a_later_installment(self):
         student = self._student("يوسف", "P-2")

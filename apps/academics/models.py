@@ -191,7 +191,7 @@ class SchoolSetting(models.Model):
     """إعداد واحد قابل للتعديل، مثل الحد الأعلى لعدد الإخوة في النموذج."""
 
     key = models.CharField("المفتاح", max_length=60, unique=True)
-    value = models.CharField("القيمة", max_length=60)
+    value = models.CharField("القيمة", max_length=20000)
 
     class Meta:
         db_table = "school_settings"

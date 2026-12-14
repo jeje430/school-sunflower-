@@ -17,18 +17,18 @@
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     <div class="kpi-row">
       <article class="kpi-card">
-        <span>إجمالي المقبوضات</span>
-        <strong>{{ summary.income_total }}</strong>
+        <span>إجمالي المقبوضات ({{ accounting_year.name|default:"السنة الدراسية الحالية" }})</span>
+        <strong>{{ year_receipts.income_total }}</strong>
+        <em>د.ل</em>
+      </article>
+      <article class="kpi-card">
+        <span>صكوك تحت إجراء</span>
+        <strong>{{ year_receipts.pending_cheques }}</strong>
         <em>د.ل</em>
       </article>
       <article class="kpi-card">
         <span>إجمالي المصروفات</span>
         <strong>{{ summary.expense_total }}</strong>
-        <em>د.ل</em>
-      </article>
-      <article class="kpi-card">
-        <span>صافي الرصيد (السيولة)</span>
-        <strong>{{ summary.net }}</strong>
         <em>د.ل</em>
       </article>
     </div>

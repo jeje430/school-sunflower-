@@ -34,6 +34,7 @@ from .staff_views import STAFF_ROLES, is_last_active_admin
 
 ROLE_LABELS = {
     User.Role.ADMIN: "مدير",
+    User.Role.GENERAL_STAFF: "موظف عام",
     User.Role.FINANCE: "موظف مالي",
     User.Role.REGISTRAR: "موظف تسجيل",
     User.Role.TEACHER: "معلم",

@@ -245,9 +245,64 @@ class Student(models.Model):
             sequence = int(last[len(prefix):]) + 1
         return f"{prefix}{sequence:03d}"
 
+# =======================================================
+# حضور وغياب المعلمات والكادر الإداري
+# =======================================================
+class StaffAttendance(models.Model):
+    """سجل حضور وغياب المعلمات والموظفين يومياً."""
+
+    class Status(models.TextChoices):
+        PRESENT = "present", "حاضرة / حاضر"
+        ABSENT = "absent", "غائبة / غائب"
+        LATE = "late", "تأخير"
+        EXCUSED = "excused", "إذن / إجازة"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="الموظف / المعلمة",
+        on_delete=models.CASCADE,
+        related_name="staff_attendance_marks",
+    )
+    day = models.DateField("اليوم")
+    status = models.CharField(
+        "الحالة",
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PRESENT,
+    )
+    note = models.CharField("ملاحظة / سبب الإذن", max_length=255, blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="سجّلها",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="recorded_staff_attendance",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "staff_attendance_marks"
+        verbose_name = "حضور الكادر"
+        verbose_name_plural = "سجل حضور الكادر"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("user", "day"),
+                name="one_staff_mark_per_user_day",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["day"], name="staff_attendance_day_idx"),
+        ]
+        ordering = ("day", "user")
+
+    def __str__(self):
+        return f"{self.student} {self.day} {self.get_status_display()}"
+
 
 class AttendanceMark(models.Model):
-    """علامة حضور ليوم واحد. اليوم بلا علامة لا يُحسب غيابًا."""
+    """حضور طالب واحد في يوم واحد."""
 
     class Status(models.TextChoices):
         PRESENT = "present", "حاضر"
@@ -262,7 +317,11 @@ class AttendanceMark(models.Model):
         related_name="attendance_marks",
     )
     day = models.DateField("اليوم")
-    status = models.CharField("الحالة", max_length=20, choices=Status.choices)
+    status = models.CharField(
+        "الحالة",
+        max_length=20,
+        choices=Status.choices,
+    )
     note = models.TextField("ملاحظة الموظف", blank=True)
     reason = models.ForeignKey(
         "academics.ExcuseReason",
@@ -286,13 +345,10 @@ class AttendanceMark(models.Model):
         db_table = "attendance_marks"
         verbose_name = "حضور"
         verbose_name_plural = "سجل الحضور"
+        ordering = ("day", "student")
         constraints = [
             models.UniqueConstraint(fields=("student", "day"), name="one_mark_per_student_day"),
         ]
-        indexes = [
-            models.Index(fields=["day"], name="attendance_day_idx"),
-        ]
-        ordering = ("day", "student")
 
     def __str__(self):
         return f"{self.student} {self.day} {self.get_status_display()}"

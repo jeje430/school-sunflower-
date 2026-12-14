@@ -9,10 +9,10 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET
 
 from apps.academics.audit import write_audit
-from apps.academics.models import SchoolSetting
+from apps.academics.models import AcademicYear, SchoolSetting
 from apps.academics.profile import apply_digits, school_today
 from apps.accounts.models import User
-from apps.students.models import Family
+from apps.students.models import Family, Student
 
 from .balances import (
     BACKDATE_SETTING,
@@ -23,7 +23,7 @@ from .balances import (
     setting_value,
 )
 from .billing import current_academic_year
-from .models import Payment
+from .models import FeeItem, FeeType, Payment
 from .presentation import screen_figures
 from .payments import (
     PaymentError,
@@ -39,11 +39,19 @@ from .payments import (
 )
 from .receipts import receipt_payload, render_payment_pdf
 
+# البنود الأربعة المعتمدة لكل سنة دراسية: الأقساط السنوية، تجديد القيد، الكتب، الزي المدرسي
+FOUR_FEE_KINDS = (
+    ("tuition", "الأقساط السنوية", FeeType.Kind.TUITION),
+    ("registration", "تجديد القيد", FeeType.Kind.REGISTRATION),
+    ("books", "الكتب", FeeType.Kind.BOOKS),
+    ("uniform", "الزي المدرسي", FeeType.Kind.UNIFORM),
+)
+
 
 def _staff(request):
     if not request.user.is_authenticated:
         return redirect("accounts:login")
-    if not request.user.has_role(User.Role.ADMIN, User.Role.FINANCE):
+    if not request.user.has_role(User.Role.ADMIN, User.Role.GENERAL_STAFF, User.Role.FINANCE):
         return HttpResponseForbidden("الدفعات للمدير والحسابات فقط.")
     return None
 
@@ -52,14 +60,74 @@ def _families():
     return Family.objects.order_by("family_name", "father_name", "id")
 
 
-def _cashier_catalog(families):
-    """بيانات كل عائلة لشاشة الدفع: المتأخر وقائمة البنود غير المسددة."""
+def _years():
+    return AcademicYear.objects.order_by("-start_year", "-id")
+
+
+def _selected_year(request):
+    raw = (request.GET.get("year") or request.POST.get("year") or "").strip()
+    if raw.isdigit():
+        year = AcademicYear.objects.filter(pk=int(raw)).first()
+        if year is not None:
+            return year
+    return current_academic_year()
+
+
+def _base_amounts_for_year(year):
+    """القيم الأساسية لكل بند من البنود الأربعة للسنة المختارة كما أدخلها المدير."""
+    defaults = {key: None for key, _label, _kind in FOUR_FEE_KINDS}
+    if year is None:
+        return defaults
+    kind_to_key = {kind: key for key, _label, kind in FOUR_FEE_KINDS}
+    items = FeeItem.objects.filter(
+        academic_year=year,
+        is_active=True,
+        fee_type__is_active=True,
+    ).select_related("fee_type", "school_class")
+    for item in items:
+        key = kind_to_key.get(item.fee_type.kind)
+        if not key:
+            continue
+        if defaults[key] is None:
+            defaults[key] = item.amount
+    return defaults
+
+
+def _student_payment_options(student, year):
+    """خيارات الدفع الأربعة لكل طالب على حدة مع القيمة الأساسية للسنة."""
+    base_map = _base_amounts_for_year(year)
+    options = []
+    for key, label, _kind in FOUR_FEE_KINDS:
+        base_val = base_map.get(key)
+        options.append(
+            {
+                "key": key,
+                "label": label,
+                "base_amount": apply_digits(f"{base_val:.3f}") if base_val is not None else "غير محدد",
+                "raw_base": str(base_val) if base_val is not None else "",
+            }
+        )
+    return {
+        "student_id": student.pk,
+        "student_name": student.full_name,
+        "class_name": student.school_class.name if student.school_class else "—",
+        "options": options,
+    }
+
+
+def _cashier_catalog(families, year=None):
+    """بيانات كل عائلة وطلابها لشاشة الدفع: المتأخر، البنود المفتوحة، وخيارات الدفع الأربعة لكل طالب."""
     catalog = {}
     for family in families:
         balance, items = family_open_items(family)
+        children_options = [
+            _student_payment_options(child, year)
+            for child in family.children.select_related("school_class").order_by("given_name", "id")
+        ]
         catalog[str(family.pk)] = {
             "name": f"{family.father_name} {family.family_name}".strip(),
             "overdue": apply_digits(balance.overdue_amount),
+            "children": children_options,
             "items": [
                 {
                     "id": str(row["installment_id"]),
@@ -109,16 +177,27 @@ def _save_payment_settings(request):
 
 def _form_context(request, error="", preview=None, credit=None):
     families = list(_families())
+    selected_year = _selected_year(request)
     family_id = request.POST.get("family") or request.GET.get("family") or ""
     family = next((item for item in families if str(item.pk) == str(family_id)), None)
     entered = parse_date(request.POST.get("payment_date") or "")
     too_old = bool(entered and (school_today() - entered).days > backdate_limit_days())
     balance = family_balance(family) if family else None
+    children = (
+        list(family.children.select_related("school_class").order_by("given_name", "id"))
+        if family
+        else []
+    )
     return {
         "active": "fees",
         "error": error,
+        "years": _years(),
+        "selected_year": selected_year,
         "families": families,
         "family": family,
+        "children": children,
+        "four_options": FOUR_FEE_KINDS,
+        "year_base_amounts": _base_amounts_for_year(selected_year),
         "methods": Payment.Method.choices,
         "selected_family": family_id,
         "preview": preview or [],
@@ -129,7 +208,7 @@ def _form_context(request, error="", preview=None, credit=None):
         "today": school_today().isoformat(),
         "payment_date": request.POST.get("payment_date") or school_today().isoformat(),
         "overdue": apply_digits(balance.overdue_amount) if balance else "",
-        "pay_catalog": _cashier_catalog(families),
+        "pay_catalog": _cashier_catalog(families, selected_year),
         "selected_items": request.POST.getlist("items"),
         "post": request.POST,
         "alerts": bounced_cheques(),
@@ -142,7 +221,10 @@ def payments_list(request):
     if blocked:
         return blocked
     error = ""
+    selected_year = _selected_year(request)
     rows = visible_payments(request.user)
+    if selected_year is not None:
+        rows = rows.filter(academic_year=selected_year)
     query = (request.GET.get("q") or "").strip()
     method = (request.GET.get("method") or "").strip()
     status = (request.GET.get("status") or "").strip()
@@ -163,6 +245,8 @@ def payments_list(request):
         "finance/payments.html",
         {
             "active": "fees",
+            "years": _years(),
+            "selected_year": selected_year,
             "rows": rows.order_by("-payment_date", "-id")[:200],
             "query": query,
             "method": method,
@@ -173,7 +257,7 @@ def payments_list(request):
             "can_record": can_record(request.user),
             "is_admin": request.user.role == User.Role.ADMIN,
             "error": error,
-            "kpis": screen_figures(request.user),
+            "kpis": screen_figures(request.user, selected_year),
         },
     )
 
@@ -186,7 +270,7 @@ def payment_create(request):
     if request.method != "POST":
         return render(request, "finance/payment_form.html", _form_context(request))
     family = Family.objects.filter(pk=request.POST.get("family") or 0).first()
-    year = current_academic_year()
+    year = _selected_year(request) or current_academic_year()
     try:
         amount = parse_amount(request.POST.get("amount"))
         if family is None:
@@ -333,7 +417,11 @@ def family_page(request, pk):
             "balance": balance,
             "payments": payments,
             "can_record": can_record(request.user),
-            "can_open_student": request.user.has_role(User.Role.ADMIN, User.Role.REGISTRAR),
+            "can_open_student": request.user.has_role(
+                User.Role.ADMIN,
+                User.Role.GENERAL_STAFF,
+                User.Role.REGISTRAR,
+            ),
             "can_add_guardian": can_add_guardian,
             "guardians": family.guardians.select_related("user") if can_add_guardian else [],
             "guardian_email": family.parent_email or "",

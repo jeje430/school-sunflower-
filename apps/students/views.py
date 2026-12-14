@@ -30,7 +30,7 @@ def _guard(request):
     """القائمة والإضافة والتعديل للمدير وموظف التسجيل. غيرهما 403."""
     if not request.user.is_authenticated:
         return redirect("accounts:login")
-    if request.user.has_role(User.Role.ADMIN, User.Role.REGISTRAR):
+    if request.user.has_role(User.Role.ADMIN, User.Role.GENERAL_STAFF, User.Role.REGISTRAR):
         return None
     return HttpResponseForbidden("قائمة الطلاب لمدير المدرسة وموظف التسجيل.")
 
