@@ -1770,6 +1770,54 @@ html:has(.page-parent),
   background: #b45309;
 }
 
+.years-page-head {
+  flex-wrap: wrap;
+}
+
+.years-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.years-page-actions .btn-back,
+.years-page-actions .gold-btn {
+  min-height: 44px;
+  text-decoration: none;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.years-page-actions .btn-back:hover,
+.years-page-actions .gold-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(15, 23, 42, 0.16);
+}
+
+.years-page-actions .btn-back:active,
+.years-page-actions .gold-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+}
+
+.years-page-actions .btn-back:focus-visible,
+.years-page-actions .gold-btn:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  .years-page-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .years-page-actions .btn-back,
+  .years-page-actions .gold-btn {
+    width: 100%;
+  }
+}
+
 .danger-btn {
   height: 42px;
   border: 0;

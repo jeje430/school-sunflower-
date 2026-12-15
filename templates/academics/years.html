@@ -1,15 +1,19 @@
 {% extends "app_frame.html" %}
 
 {% block frame_title %}السنوات الدراسية والصفوف{% endblock %}
-{% block body_class %}page-app page-roster{% endblock %}
+{% block body_class %}page-app page-roster page-years{% endblock %}
 {% block sidebar %}{% include "shell/sidebar.html" %}{% endblock %}
+{% block page_back_button %}{% endblock %}
 
 {% block workspace_content %}
   <section class="home">
-    <header class="roster-head">
+    <header class="roster-head years-page-head">
       <h1>السنوات الدراسية والصفوف</h1>
+      <nav class="years-page-actions" aria-label="روابط السنة والمواد">
+        <button type="button" class="btn-back" onclick="window.history.back()">← رجوع</button>
+        <a class="gold-btn" href="{% url 'academics:subject_list' %}">المواد وتنسيب المعلمين</a>
+      </nav>
     </header>
-    <p><a class="line-btn" href="{% url 'academics:subject_list' %}">المواد وتنسيب المعلمين</a></p>
 
     <form class="record-form year-create" method="post">
       {% csrf_token %}
