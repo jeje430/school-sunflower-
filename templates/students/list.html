@@ -11,7 +11,7 @@
   <section class="roster">
     <header class="roster-head">
       <h1>الطلاب</h1>
-      <div class="roster-actions">
+      <div class="roster-actions form-actions">
         <a class="gold-btn" href="{% url 'students:create' %}">+ إضافة طالب</a>
         <a class="line-btn" href="?export=1{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if year %}&amp;year={{ year }}{% endif %}{% if grade %}&amp;grade={{ grade }}{% endif %}{% if status %}&amp;status={{ status }}{% endif %}{% if origin %}&amp;origin={{ origin }}{% endif %}">تصدير Excel</a>
       </div>

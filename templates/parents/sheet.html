@@ -4,7 +4,12 @@
 {% block content %}
   <div class="parent-shell">
     {% include "parents/nav.html" %}
-    {% include "grading/sheet_body.html" %}
+    {% if sheet %}{% include "grading/sheet_body.html" %}{% endif %}
+    {% for snapshot in official_reports %}
+      {% if snapshot.payload.official_paper %}
+        {% include "grading/_official_paper.html" with paper=snapshot.payload.official_paper %}
+      {% endif %}
+    {% endfor %}
     <p>
       <a href="{% url 'parents:sheet_pdf' student.pk %}">PDF</a>
       <a href="{% url 'parents:sheet_png' student.pk %}">صورة</a>

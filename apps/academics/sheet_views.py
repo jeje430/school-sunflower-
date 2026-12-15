@@ -125,7 +125,7 @@ def reissue_student(request, pk):
     if request.method != "POST":
         return redirect("grading:grading_sheet_student", pk=pk)
     student = get_object_or_404(Student, pk=pk)
-    snapshot = current_snapshots(student)
+    snapshot = current_snapshots(student, ReportSnapshot.ReportType.MONTHLY)
     month = get_object_or_404(GradingMonth, pk=request.POST.get("month"))
     current = next((row for row in snapshot if row.month_id == month.pk), None)
     if current is None:

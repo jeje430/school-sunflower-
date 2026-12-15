@@ -27,6 +27,7 @@
     {% block content %}{% endblock %}
   </main>
 
+  <script src="{% static 'js/cb-list-box.js' %}" defer></script>
   {% block extra_js %}{% endblock %}
   {% if user.is_authenticated %}
   <script>

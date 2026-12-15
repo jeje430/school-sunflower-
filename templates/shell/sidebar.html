@@ -12,7 +12,7 @@
     <a class="{% if active == 'attendance' %}is-active{% endif %}" href="{% url 'accounts:attendance' %}">الحضور</a>
   {% endif %}
   {% if "admin" in user.role_names or "exams_coordinator" in user.role_names or "teacher" in user.role_names or "registrar" in user.role_names %}
-    <a class="{% if active == 'grading' or active == 'grade_entry' or active == 'monthly' %}is-active{% endif %}" href="{% url 'grading:grading_home' %}">درجات وصحائف الشهرية 📊</a>
+    <a class="{% if active == 'grading' or active == 'grade_entry' or active == 'monthly' %}is-active{% endif %}" href="{% url 'grading:grading_home' %}">درجات وصحائف الشهرية</a>
   {% endif %}
   {% if user.role == "admin" %}
     <a class="{% if active == 'subjects' %}is-active{% endif %}" href="{% url 'academics:subject_list' %}">المواد وتنسيب المعلمين</a>
@@ -24,12 +24,12 @@
     <a class="{% if active == 'fees' %}is-active{% endif %}" href="{% url 'finance:invoices' %}">الرسوم</a>
   {% endif %}
   {% if nav_expenses %}
-    <a class="{% if active == 'expenses' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:management' %}">الإدارة المالية 💼</a>
+    <a class="{% if active == 'expenses' or active == 'finance' %}is-active{% endif %}" href="{% url 'finance:management' %}">الإدارة المالية</a>
   {% endif %}
   {% if user.role == "admin" %}
     <a class="{% if active == 'staff' %}is-active{% endif %}" href="{% url 'accounts:users' %}">المستخدمون</a>
     <a class="{% if active == 'guardians' %}is-active{% endif %}" href="{% url 'accounts:guardians' %}">أولياء الأمور</a>
-    <a class="{% if active == 'settings' %}is-active{% endif %}" href="{% url 'settings:home' %}">الإعدادات العامة ⚙️</a>
+    <a class="{% if active == 'settings' %}is-active{% endif %}" href="{% url 'settings:home' %}">الإعدادات العامة</a>
   {% endif %}
 </nav>
 <form class="side-logout" method="post" action="{% url 'accounts:logout' %}">

@@ -24,7 +24,7 @@
         <a class="{% if active == 'schedule' %}is-active{% endif %}" href="{% url 'accounts:section' 'schedule' %}">جدول دراسي</a>
         <a class="{% if active == 'finance' %}is-active{% endif %}" href="{% url 'accounts:section' 'finance' %}">إدارة مالية</a>
       </nav>
-      <a class="side-settings {% if active == 'settings' %}is-active{% endif %}" href="{% url 'settings:home' %}">الإعدادات العامة ⚙️</a>
+      <a class="side-settings {% if active == 'settings' %}is-active{% endif %}" href="{% url 'settings:home' %}">الإعدادات العامة</a>
       {% endblock %}
     </aside>
 

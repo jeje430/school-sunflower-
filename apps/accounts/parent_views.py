@@ -360,10 +360,16 @@ def parent_sheets(request):
 def parent_sheet(request, pk):
     profile = _profile(request.user)
     student = _family_student(profile, pk)
+    from apps.academics.models import ReportSnapshot
     from apps.academics.sheets import history_snapshots, mark_viewed, sheet_context, yearly_sheet
 
     sheet = yearly_sheet(student)
-    if sheet is None:
+    official_reports = list(
+        ReportSnapshot.objects.filter(student=student, is_current=True)
+        .select_related("academic_year", "term", "month")
+        .order_by("-published_at")
+    )
+    if sheet is None and not official_reports:
         raise Http404()
     mark_viewed(request.user, student)
     month_id = request.GET.get("month")
@@ -374,11 +380,16 @@ def parent_sheet(request, pk):
         month = GradingMonth.objects.filter(pk=int(month_id)).first()
         if month is not None:
             history = history_snapshots(student, month)
-    return render(
-        request,
-        "parents/sheet.html",
-        {"profile": profile, "student": student, "history": history, **sheet_context(sheet)},
-    )
+    context = {
+        "profile": profile,
+        "student": student,
+        "history": history,
+        "sheet": sheet,
+        "official_reports": official_reports,
+    }
+    if sheet is not None:
+        context.update(sheet_context(sheet))
+    return render(request, "parents/sheet.html", context)
 
 
 @require_POST
@@ -397,9 +408,22 @@ def parent_sheet_ack(request, pk):
 def parent_sheet_pdf(request, pk):
     profile = _profile(request.user)
     student = _family_student(profile, pk)
+    from apps.academics.models import ReportSnapshot
+    from apps.academics.official_pdf import render_papers
     from apps.academics.sheet_pdf import render_pdf
     from apps.academics.sheets import yearly_sheet
 
+    snapshot = (
+        ReportSnapshot.objects.filter(student=student, is_current=True)
+        .order_by("-published_at")
+        .first()
+    )
+    official_paper = None if snapshot is None else snapshot.payload.get("official_paper")
+    if official_paper is not None:
+        payload = render_papers([official_paper])
+        response = HttpResponse(payload, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="official-sheet-{student.pk}.pdf"'
+        return response
     sheet = yearly_sheet(student)
     if sheet is None:
         raise Http404()
@@ -412,9 +436,22 @@ def parent_sheet_pdf(request, pk):
 def parent_sheet_png(request, pk):
     profile = _profile(request.user)
     student = _family_student(profile, pk)
+    from apps.academics.models import ReportSnapshot
+    from apps.academics.official_pdf import render_papers
     from apps.academics.sheet_pdf import render_pdf, render_png
     from apps.academics.sheets import yearly_sheet
 
+    snapshot = (
+        ReportSnapshot.objects.filter(student=student, is_current=True)
+        .order_by("-published_at")
+        .first()
+    )
+    official_paper = None if snapshot is None else snapshot.payload.get("official_paper")
+    if official_paper is not None:
+        payload = render_png(render_papers([official_paper]))
+        response = HttpResponse(payload, content_type="image/png")
+        response["Content-Disposition"] = f'attachment; filename="official-sheet-{student.pk}.png"'
+        return response
     sheet = yearly_sheet(student)
     if sheet is None:
         raise Http404()

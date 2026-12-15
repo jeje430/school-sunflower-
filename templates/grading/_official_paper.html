@@ -1,0 +1,96 @@
+<article class="official-paper" data-paper>
+  <header class="official-head">
+    {% if paper.logo_url %}<img class="official-logo" src="{{ paper.logo_url }}" alt="">{% endif %}
+    <div class="official-school">
+      <strong>{{ paper.school_ar }}</strong>
+      {% if paper.school_en %}<span>{{ paper.school_en }}</span>{% endif %}
+      {% for line in paper.header_lines %}<span>{{ line }}</span>{% endfor %}
+    </div>
+    <div class="official-title">
+      <strong>{{ paper.title }}</strong>
+      <span>{{ paper.period_label }} — {{ paper.year_label }}</span>
+    </div>
+  </header>
+
+  <section class="official-student-grid" aria-label="بيانات الطالب">
+    <div><span>اسم الطالب</span><strong>{{ paper.student_name }}</strong></div>
+    <div><span>رقم القيد</span><strong>{{ paper.student_number|default:"—" }}</strong></div>
+    <div><span>الصف والشعبة</span><strong>{{ paper.class_name }}{% if paper.section_name %} / {{ paper.section_name }}{% endif %}</strong></div>
+    <div><span>ولي الأمر</span><strong>{{ paper.guardian_name|default:"—" }}</strong></div>
+  </section>
+
+  {% for table in paper.program_tables %}
+    <section class="official-subjects">
+      <h2>{{ table.title }}</h2>
+      <div class="table-scroll">
+        <table dir="{% if table.direction == 'ltr' %}ltr{% else %}rtl{% endif %}">
+          <thead>
+            <tr>
+             <th>{% if table.direction == 'ltr' %}{{ paper.template.subject_heading_ltr }}{% else %}{{ paper.template.subject_heading }}{% endif %}</th>
+              <th>{% if table.direction == 'ltr' %}{{ paper.template.final_heading_ltr }}{% else %}{{ paper.template.final_heading }}{% endif %}</th>
+              {% for column in paper.columns %}<th>{{ column }}</th>{% endfor %}
+              <th>نتيجة الفترة</th>
+              <th>التقدير</th>
+              <th>ملاحظات المعلم</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in table.rows %}
+              <tr>
+                <td>{{ row.name }}</td>
+                <td>{{ row.final }}</td>
+                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+                <td>{{ row.period_grade }}</td>
+                <td>{{ row.rating }}</td>
+                <td>{{ row.note }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="20">لا توجد مواد مضافة لهذا الصف والسنة.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endfor %}
+
+  <section class="official-summary" aria-label="ملخص النتائج">
+    <div><span>المجموع الكلي</span><strong>{{ paper.total|default:"—" }}</strong></div>
+    <div><span>النسبة المئوية</span><strong>{% if paper.percentage %}{{ paper.percentage }}٪{% else %}—{% endif %}</strong></div>
+    <div><span>التقدير العام</span><strong>{{ paper.overall_rating|default:"—" }}</strong></div>
+    <div><span>الحضور والغياب</span><strong>حضور {{ paper.attendance.present }} · غياب {{ paper.attendance.absent }}</strong></div>
+  </section>
+
+  {% if paper.show_evaluation %}
+    <section class="official-behavior">
+      <h2>{{ paper.behavior_title }}</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>البند</th>{% for month in paper.month_names %}<th>{{ month }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in paper.behavior %}
+              <tr><td>{{ row.name }}</td>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+            {% empty %}
+              <tr><td colspan="20">لا توجد بنود تقويم مفعّلة.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if paper.report_type == "final" %}
+    <section class="official-decision">
+      <strong>القرار النهائي</strong>
+      <span>{{ paper.decision|default:"—" }}</span>
+      {% if paper.decision_subjects %}<span>مواد الدور الثاني: {{ paper.decision_subjects }}</span>{% endif %}
+    </section>
+  {% endif %}
+
+  {% if paper.template.show_signoff %}
+    <footer class="official-signatures">
+      {% for signature in paper.signatures %}
+        <div><span>{{ signature }}</span><span class="signature-line"></span></div>
+      {% endfor %}
+    </footer>
+  {% endif %}
+</article>

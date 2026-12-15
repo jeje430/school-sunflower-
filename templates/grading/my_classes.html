@@ -5,27 +5,29 @@
 {% block workspace_content %}
   <section class="home">
     <header class="roster-head"><h1>صفوفي</h1></header>
-    <table class="roster-table">
-      <thead><tr><th>السنة</th><th>الشعبة</th><th>المادة</th><th>البرنامج</th><th>الشهر المفتوح</th></tr></thead>
-      <tbody>
-        {% for row in rows %}
-          <tr>
-            <td>{{ row.academic_year.name }}</td>
-            <td><a href="{% url 'grading:grading_my_section' row.section_id %}">{{ row.section.school_class.name }} / {{ row.section.name }}</a></td>
-            <td dir="auto">{{ row.subject.name }}</td>
-            <td dir="auto">{{ row.program.title }}</td>
-            <td>
-              {% for month in open_months %}
-                {% if month.academic_year_id == row.academic_year_id %}
-                  <a href="{% url 'grading:grading_entry' month.pk row.section_id row.program_id row.subject_id %}">{{ month.name }}</a>
-                {% endif %}
-              {% endfor %}
-            </td>
-          </tr>
-        {% empty %}
-          <tr><td class="empty-row" colspan="5">لا توزيعات سارية.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>السنة</th><th>الشعبة</th><th>المادة</th><th>البرنامج</th><th>الشهر المفتوح</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.academic_year.name }}</td>
+              <td><a href="{% url 'grading:grading_my_section' row.section_id %}">{{ row.section.school_class.name }} / {{ row.section.name }}</a></td>
+              <td dir="auto">{{ row.subject.name }}</td>
+              <td dir="auto">{{ row.program.title }}</td>
+              <td>
+                {% for month in open_months %}
+                  {% if month.academic_year_id == row.academic_year_id %}
+                    <a href="{% url 'grading:grading_entry' month.pk row.section_id row.program_id row.subject_id %}">{{ month.name }}</a>
+                  {% endif %}
+                {% endfor %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="5">لا توزيعات سارية.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
 {% endblock %}

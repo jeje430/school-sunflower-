@@ -52,10 +52,10 @@
     </style>
 
     <section class="home">
-      <header class="roster-head" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-        <h1 style="margin: 0; font-size: 1.6rem; font-weight: 800; color: #1e293b;">لوحة التحكم الرئيسية</h1>
-        <div class="roster-actions">
-          <span class="pill" style="background: #fffbeb; color: #b45309; border: 1.5px solid #fde68a; font-weight: 700; padding: 6px 16px; border-radius: 9999px; font-size: 0.9rem;">
+      <header class="roster-head dashboard-heading">
+        <h1 class="dashboard-title">لوحة التحكم الرئيسية</h1>
+        <div class="roster-actions form-actions">
+          <span class="pill dashboard-year-pill">
             السنة الدراسية:
             {% if current_year %}{{ current_year }}{% elif academic_year %}{{ academic_year.name }}{% else %}2026-2027{% endif %}
           </span>
@@ -83,12 +83,12 @@
 
       <div class="dash-split">
         <section class="home-panel">
-          <h2 style="display: flex; align-items: center; gap: 0.5rem;">تنبيهات تحتاج انتباهك 🔔</h2>
+          <h2 class="dashboard-panel-title">تنبيهات تحتاج انتباهك 🔔</h2>
           {% if late_mark_rows or attendance.absences %}
             <ul class="parent-list">
               {% for row in late_mark_rows %}
-                <li style="display: flex; justify-content: space-between; align-items: center; padding: 12px 8px; border-bottom: 1px solid #f1f5f9;">
-                  <span style="font-weight: 600; color: #334155; font-size: 0.92rem;">
+                <li class="dashboard-list-row">
+                  <span class="dashboard-notice-text">
                     {% if row.display_text %}
                       {{ row.display_text }}
                     {% else %}
@@ -97,17 +97,17 @@
                   </span>
                   {% if row.links %}
                     {% for reminder in row.links %}
-                      <a href="{{ reminder.url }}" style="color: #059669; font-weight: 700; text-decoration: none; font-size: 0.85rem;" target="_blank">واتساب{% if reminder.subject %} — {{ reminder.subject }}{% endif %} 💬</a>
+                      <a class="dashboard-whatsapp-link" href="{{ reminder.url }}" target="_blank">واتساب{% if reminder.subject %} — {{ reminder.subject }}{% endif %} 💬</a>
                     {% endfor %}
                   {% elif row.link %}
-                    <a href="{{ row.link }}" style="color: #059669; font-weight: 700; text-decoration: none; font-size: 0.85rem;" target="_blank">واتساب 💬</a>
+                    <a class="dashboard-whatsapp-link" href="{{ row.link }}" target="_blank">واتساب 💬</a>
                   {% endif %}
                 </li>
               {% endfor %}
               {% for row in attendance.absences %}
-                <li style="display: flex; justify-content: space-between; align-items: center; padding: 12px 8px; border-bottom: 1px solid #f1f5f9;">
-                  <span style="font-weight: 500; color: #334155;">
-                    غياب اليوم — <strong style="color: #0f172a;">{{ row.name }}</strong> ({{ row.section }})
+                <li class="dashboard-list-row">
+                  <span class="dashboard-absence-text">
+                    غياب اليوم — <strong class="dashboard-absence-name">{{ row.name }}</strong> ({{ row.section }})
                   </span>
                   <span>
                     {% if row.notified %}
@@ -125,7 +125,7 @@
         </section>
 
         <section class="home-panel">
-          <h2 style="display: flex; align-items: center; gap: 0.5rem;">ملخص حركة الخزينة 📊</h2>
+          <h2 class="dashboard-panel-title">ملخص حركة الخزينة 📊</h2>
           <ul class="parent-list">
             <li><span>إجمالي المدخول (الشهر)</span><strong>{{ month_summary.income_total }} د.ل</strong></li>
             <li><span>إجمالي المصروفات (الشهر)</span><strong>{{ month_summary.expense_total }} د.ل</strong></li>

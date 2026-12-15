@@ -6,7 +6,9 @@
 
 {% block workspace_content %}
   <section class="home">
-    <h1>معاينة الإغلاق</h1>
+    <header class="roster-head">
+      <h1>معاينة الإغلاق</h1>
+    </header>
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     <ul class="parent-list">
       <li><span>ترفيع</span><strong>{{ counts.promote }}</strong></li>
@@ -20,7 +22,9 @@
         <label>اكتب: {{ phrase }}
           <input name="phrase" autocomplete="off">
         </label>
-        <button class="gold-btn" type="submit">تأكيد الإغلاق</button>
+        <div class="form-actions">
+          <button class="gold-btn" type="submit">تأكيد الإغلاق</button>
+        </div>
       </form>
     {% endif %}
   </section>

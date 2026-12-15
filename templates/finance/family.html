@@ -10,7 +10,7 @@
         <h1>عائلة {{ family.father_name }} {{ family.family_name }}</h1>
         <p class="family-phone">{% if family.father_phone %}{{ family.father_phone }}{% else %}—{% endif %}</p>
       </div>
-      <div class="roster-actions">
+      <div class="roster-actions form-actions">
         {% if can_record %}
           <a class="gold-btn pay-link" href="{% url 'finance:payment_create' %}?family={{ family.pk }}">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h9l3 3v15H6V3Z"/><path d="M15 3v3h3M8 11h8M8 15h5"/></svg>

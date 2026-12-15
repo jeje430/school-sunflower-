@@ -8,7 +8,9 @@
   <section class="home">
     <header class="roster-head">
       <h1>{{ title }}</h1>
-      <a href="{% url 'academics:reports_center' %}">التقارير</a>
+      <div class="form-actions">
+        <a class="line-btn" href="{% url 'academics:reports_center' %}">التقارير</a>
+      </div>
     </header>
     {% if export_message %}<p class="form-warning">{{ export_message }}</p>{% endif %}
     {% if show_student_filters %}

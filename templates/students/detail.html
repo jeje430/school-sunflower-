@@ -9,18 +9,18 @@
   <section class="panel">
     <header class="roster-head">
       <h1>{{ student.full_name }}</h1>
-      <div class="roster-actions">
+      <div class="roster-actions form-actions">
         {% if can_reenroll %}
-          <button class="gold-btn reenroll-btn" type="button" id="open-reenroll">إعادة قيد في سنة جديدة 🎓</button>
+          <button class="gold-btn reenroll-btn" type="button" id="open-reenroll">إعادة قيد في سنة جديدة</button>
+        {% endif %}
+        {% if can_edit %}
+          <a class="gold-btn" href="{% url 'students:update' student.pk %}">تعديل البيانات</a>
         {% endif %}
         {% if can_leave %}
           <button class="line-btn" type="button" id="open-leave">تسجيل انسحاب / نقل 📄</button>
         {% endif %}
         {% if can_leave_letter %}
           <a class="line-btn" href="{% url 'students:leave_letter' student.pk %}">إصدار ورقة نقل / إخلاء طرف رسمية</a>
-        {% endif %}
-        {% if can_edit %}
-          <a class="gold-btn" href="{% url 'students:update' student.pk %}">تعديل البيانات</a>
         {% endif %}
         {% if can_archive %}
           {% if student.status == "archived" %}

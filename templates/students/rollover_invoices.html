@@ -6,7 +6,9 @@
 
 {% block workspace_content %}
   <section class="home">
-    <h1>إنشاء فواتير {{ rollover.target_year.name }}</h1>
+    <header class="roster-head">
+      <h1>إنشاء فواتير {{ rollover.target_year.name }}</h1>
+    </header>
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     <p>البنود الإلزامية فقط. متأخرات السنة السابقة تبقى في رصيد العائلة ولا تُنسخ.</p>
     <ul class="parent-list">
@@ -19,7 +21,9 @@
     </ul>
     <form method="post">
       {% csrf_token %}
-      <button class="gold-btn" type="submit">إنشاء الفواتير</button>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">إنشاء الفواتير</button>
+      </div>
     </form>
     <h2>تصحيح قيد</h2>
     <ul class="parent-list">

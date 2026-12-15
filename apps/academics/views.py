@@ -14,17 +14,29 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.models import User
 from apps.accounts.views import _admin_or_login, forbid_unless_admin
+from apps.finance.billing import current_academic_year
 from apps.students.models import Student
 
 from .audit import write_audit
 from .grading import GradingError, replace_teacher_assignment, save_assignment
+from .official import OfficialError, seed_default_subjects
+from .structure_lock import (
+    StructureLockError,
+    has_marks,
+    relock_structure,
+    require_structure_editable,
+    structure_is_locked,
+    unlock_structure,
+)
 from .models import (
     AcademicYear,
+    ClassProgram,
     ClassFee,
     ClassSection,
     ClassSubject,
     MonthlyReport,
     Program,
+    ReportStructureLock,
     RatingLabel,
     RatingScale,
     ReportLine,
@@ -444,6 +456,154 @@ def subject_list_view(request):
                     )
                 messages.success(request, "تمت إضافة المادة.")
                 return redirect("academics:subject_list")
+        elif action == "assign_subject_classes":
+            subject_id = (request.POST.get("subject") or "").strip()
+            year_id = (request.POST.get("year") or "").strip()
+            program_id = (request.POST.get("program") or "").strip()
+            class_ids = request.POST.getlist("school_classes")
+            subject = Subject.objects.filter(pk=subject_id, is_active=True).first() if subject_id.isdigit() else None
+            year = AcademicYear.objects.filter(pk=year_id).first() if year_id.isdigit() else None
+            program = Program.objects.filter(pk=program_id).first() if program_id.isdigit() else None
+            classes = list(SchoolClass.objects.filter(pk__in=class_ids, is_active=True).order_by("sort_order", "id"))
+            if subject is None or year is None or program is None or not classes or len(classes) != len(set(class_ids)):
+                error = "اختر مادة وسنة وبرنامجًا وصفًا واحدًا على الأقل."
+            else:
+                try:
+                    require_structure_editable(year)
+                    grades = {}
+                    if subject.grading_type == Subject.GradingType.NUMERIC:
+                        for school_class in classes:
+                            raw_grade = (request.POST.get(f"final_grade_{school_class.pk}") or "").strip()
+                            try:
+                                grade = Decimal(raw_grade.replace(",", ".")).quantize(Decimal("0.001"))
+                            except (InvalidOperation, AttributeError):
+                                error = f"أدخل الدرجة النهائية لصف {school_class.name}."
+                                break
+                            if not grade.is_finite() or grade <= 0:
+                                error = f"الدرجة النهائية لصف {school_class.name} يجب أن تكون أكبر من صفر."
+                                break
+                            grades[school_class.pk] = grade
+                    if error:
+                        raise StructureLockError(error)
+                    with transaction.atomic():
+                        changed = []
+                        for school_class in classes:
+                            row = ClassSubject.objects.filter(
+                                academic_year=year,
+                                school_class=school_class,
+                                program=program,
+                                subject=subject,
+                            ).first()
+                            old_grade = None if row is None else row.final_grade
+                            if row is None:
+                                position = (
+                                    ClassSubject.objects.filter(
+                                        academic_year=year,
+                                        school_class=school_class,
+                                        program=program,
+                                    ).aggregate(max_position=Max("position"))["max_position"]
+                                )
+                                row = ClassSubject.objects.create(
+                                    academic_year=year,
+                                    school_class=school_class,
+                                    program=program,
+                                    subject=subject,
+                                    final_grade=grades.get(school_class.pk),
+                                    rating_scale=(
+                                        _default_subject_rating_scale()
+                                        if subject.grading_type == Subject.GradingType.RATING
+                                        else None
+                                    ),
+                                    position=0 if position is None else position + 1,
+                                )
+                                ClassProgram.objects.get_or_create(
+                                    academic_year=year,
+                                    school_class=school_class,
+                                    program=program,
+                                )
+                                changed.append((row, old_grade))
+                            elif subject.grading_type == Subject.GradingType.NUMERIC:
+                                new_grade = grades[school_class.pk]
+                                if old_grade != new_grade:
+                                    row.final_grade = new_grade
+                                    row.save(update_fields=["final_grade"])
+                                    changed.append((row, old_grade))
+                        for row, old_grade in changed:
+                            write_audit(
+                                request.user,
+                                "save_class_subject",
+                                "class_subjects",
+                                row.pk,
+                                old_value={"final_grade": None if old_grade is None else str(old_grade)},
+                                new_value={
+                                    "year": year.pk,
+                                    "school_class": row.school_class_id,
+                                    "program": program.pk,
+                                    "subject": subject.pk,
+                                    "final_grade": None if row.final_grade is None else str(row.final_grade),
+                                },
+                                request=request,
+                            )
+                except StructureLockError as exc:
+                    error = str(exc)
+                except (IntegrityError, ValidationError) as exc:
+                    error = " ".join(exc.messages) if isinstance(exc, ValidationError) else "تعذّر حفظ تنسيب المادة."
+                else:
+                    messages.success(request, "تم حفظ المادة للصفوف المختارة.")
+                    return redirect("academics:subject_list")
+        elif action == "seed_default_subjects":
+            year_id = (request.POST.get("year") or "").strip()
+            class_id = (request.POST.get("school_class") or "").strip()
+            year = AcademicYear.objects.filter(pk=year_id).first() if year_id.isdigit() else None
+            school_class = (
+                SchoolClass.objects.filter(pk=class_id, is_active=True).first() if class_id.isdigit() else None
+            )
+            try:
+                require_structure_editable(year)
+                before = 0 if year is None or school_class is None else ClassSubject.objects.filter(
+                    academic_year=year, school_class=school_class
+                ).count()
+                seed_default_subjects(year, school_class)
+                after = ClassSubject.objects.filter(academic_year=year, school_class=school_class).count()
+                write_audit(
+                    request.user,
+                    "seed_default_subjects",
+                    "class_subjects",
+                    f"{year.pk}:{school_class.pk}",
+                    new_value={"added": after - before},
+                    request=request,
+                )
+            except (StructureLockError, OfficialError) as exc:
+                error = str(exc) if isinstance(exc, StructureLockError) else exc.message
+            else:
+                messages.success(request, f"أُضيفت {after - before} مادة افتراضية ناقصة دون تغيير المواد الموجودة.")
+                return redirect("academics:subject_list")
+        elif action == "unlock_structure":
+            year_id = (request.POST.get("structure_year") or "").strip()
+            year = AcademicYear.objects.filter(pk=year_id).first() if year_id.isdigit() else None
+            try:
+                unlock_structure(
+                    request.user,
+                    year,
+                    request.POST.get("reason"),
+                    request.POST.get("confirmation"),
+                    request,
+                )
+            except StructureLockError as exc:
+                error = str(exc)
+            else:
+                messages.success(request, "فُتح هيكل الدرجات لهذه السنة. أعد قفله يدويًا بعد الانتهاء.")
+                return redirect("academics:subject_list")
+        elif action == "relock_structure":
+            year_id = (request.POST.get("structure_year") or "").strip()
+            year = AcademicYear.objects.filter(pk=year_id).first() if year_id.isdigit() else None
+            try:
+                relock_structure(request.user, year, request)
+            except StructureLockError as exc:
+                error = str(exc)
+            else:
+                messages.success(request, "أُعيد قفل هيكل الدرجات.")
+                return redirect("academics:subject_list")
         elif action == "replace_teacher":
             assignment_id = (request.POST.get("assignment") or "").strip()
             teacher_id = (request.POST.get("teacher") or "").strip()
@@ -590,6 +750,11 @@ def subject_list_view(request):
                         )
                     ):
                         error = "هيكل المادة في هذا الصف غير مكتمل. أكمل الدرجة النهائية أو سلم التقدير أولًا."
+                    if class_subject is None and not error:
+                        try:
+                            require_structure_editable(year)
+                        except StructureLockError as exc:
+                            error = str(exc)
 
                 if not error:
                     try:
@@ -676,6 +841,15 @@ def subject_list_view(request):
         else:
             error = "تعذّر تحديد الإجراء المطلوب."
 
+    structure_year = current_academic_year()
+    if structure_year is None and request.GET.get("structure_year", "").isdigit():
+        structure_year = AcademicYear.objects.filter(pk=request.GET.get("structure_year")).first()
+    structure_lock = (
+        None
+        if structure_year is None
+        else ReportStructureLock.objects.filter(academic_year=structure_year).first()
+    )
+    attempts_used = 0 if structure_lock is None else structure_lock.unlock_attempts_used
     return render(
         request,
         "academics/subjects.html",
@@ -694,6 +868,11 @@ def subject_list_view(request):
             "teachers": User.objects.filter(role=User.Role.TEACHER, is_active=True).order_by(
                 "first_name", "last_name", "username"
             ),
+            "structure_year": structure_year,
+            "structure_locked": structure_is_locked(structure_year),
+            "structure_has_marks": has_marks(structure_year),
+            "unlock_attempts_used": attempts_used,
+            "unlock_attempts_left": max(0, 3 - attempts_used),
             "assignments": TeacherAssignment.objects.filter(
                 status=TeacherAssignment.Status.ACTIVE
             ).select_related(

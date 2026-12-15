@@ -8,10 +8,12 @@ s "app_frame.html" %}
   <section class="sheet">
     <header class="roster-head">
       <h1>صحيفة الطالب الشهرية</h1>
-      {% if report %}
-        <span class="sheet-state">{% if report.status == "published" %}منشورة{% else %}مسودة{% endif %}</span>
-      {% endif %}
-      <button type="button" class="line-btn" onclick="window.print()">🖨 طباعة الصحيفة</button>
+      <div class="form-actions">
+        {% if report %}
+          <span class="sheet-state">{% if report.status == "published" %}منشورة{% else %}مسودة{% endif %}</span>
+        {% endif %}
+        <button type="button" class="line-btn" onclick="window.print()">🖨 طباعة الصحيفة</button>
+      </div>
     </header>
 
     <form class="sheet-picks" method="get">
@@ -53,7 +55,7 @@ s "app_frame.html" %}
     {% endif %}
 
     {% if selected_student or period %}
-      <div class="sheet-summary-bar" style="margin: 10px 0; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; gap: 20px; flex-wrap: wrap;">
+      <div class="sheet-summary-bar">
         {% if selected_student %}
           <div><strong>الطالب:</strong> {{ selected_student.full_name }}</div>
           <div><strong>الصف:</strong> {{ selected_student.school_class.name|default:"—" }}</div>
@@ -70,7 +72,7 @@ s "app_frame.html" %}
       <input type="hidden" name="class_id" value="{{ class_id }}">
       <input type="hidden" name="student" value="{{ student_id }}">
       <input type="hidden" name="period" value="{{ period }}">
-      {% if error %}<p class="form-error" style="color:#b91c1c; font-weight:600;">{{ error }}</p>{% endif %}
+      {% if error %}<p class="form-error report-form-error">{{ error }}</p>{% endif %}
 
       <div class="sheet-grid">
         <div class="sheet-card">
@@ -96,7 +98,7 @@ s "app_frame.html" %}
               </tr>
             </tfoot>
           </table>
-          <div style="margin-top: 10px;">
+          <div class="sheet-add-subject-actions">
             <button type="button" class="line-btn" id="add-subject-row">+ إضافة مادة</button>
           </div>
         </div>

@@ -56,12 +56,12 @@
               <td>{{ row.item.amount }}</td>
               <td>{% if row.added %}{{ row.added|school_date }}{% else %}—{% endif %}</td>
               <td class="row-actions">
-                <a class="line-btn" href="?edit={{ row.item.pk }}{% if query %}&amp;q={{ query }}{% endif %}">تعديل ✏️</a>
+                <a class="line-btn" href="?edit={{ row.item.pk }}{% if query %}&amp;q={{ query }}{% endif %}">تعديل</a>
                 <form method="post">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="delete">
                   <input type="hidden" name="pk" value="{{ row.item.pk }}">
-                  <button class="line-btn" type="submit">حذف 🗑️</button>
+                  <button class="line-btn" type="submit">حذف</button>
                 </form>
               </td>
             </tr>

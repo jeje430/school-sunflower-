@@ -8,20 +8,22 @@
     <p>الحالة: {{ evaluation_set.get_status_display }} {% if ready %}— الشعبة جاهزة للنشر{% endif %}</p>
     {% if warning %}<p class="form-warning">{{ warning }}</p>{% endif %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    <table class="roster-table">
-      <thead>
-        <tr><th>الاسم</th><th>الغياب</th>{% for item in items %}<th>{{ item.name }}</th>{% endfor %}</tr>
-      </thead>
-      <tbody>
-        {% for line in lines %}
-          <tr>
-            <td>{{ line.student.full_name }}</td>
-            <td>{{ line.absence }}</td>
-            {% for cell in line.cells %}<td>{{ cell }}</td>{% endfor %}
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead>
+          <tr><th>الاسم</th><th>الغياب</th>{% for item in items %}<th>{{ item.name }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for line in lines %}
+            <tr>
+              <td>{{ line.student.full_name }}</td>
+              <td>{{ line.absence }}</td>
+              {% for cell in line.cells %}<td>{{ cell }}</td>{% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     <form method="post" action="{% url 'grading:grading_review_evaluation_return' evaluation_set.pk %}">{% csrf_token %}
       <label>ملاحظة <input name="note"></label><button type="submit">إرجاع</button>
     </form>

@@ -27,7 +27,7 @@
       </label>
 
       <!-- خيارات الدفع الأربعة لكل طالب على حدة مع القيمة الأساسية للسنة -->
-      <fieldset class="pay-children-panel" id="pay-children-panel" style="border:1px solid #e2e8f0; border-radius:10px; padding:14px; margin:12px 0;">
+      <fieldset class="pay-children-panel" id="pay-children-panel">
         <legend>الدفع حسب كل طالب — اختر البند (الأقساط السنوية، تجديد القيد، الكتب، الزي المدرسي)</legend>
         <p class="pay-items-hint" id="pay-children-hint">اختر العائلة لعرض كل طالب على حدة وخيارات الدفع الأربعة وقيمتها الأساسية للسنة.</p>
         <div id="pay-children-list"></div>
@@ -68,7 +68,7 @@
         </div>
       {% endif %}
       <div class="form-actions">
-        <button class="gold-btn pay-save" type="submit" name="action" value="save">حفظ الدفعة وطباعة الإيصال 🖨️</button>
+        <button class="gold-btn pay-save" type="submit" name="action" value="save">حفظ الدفعة وطباعة الإيصال</button>
       </div>
     </form>
     {{ pay_catalog|json_script:"pay-catalog" }}

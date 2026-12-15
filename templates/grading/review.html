@@ -18,26 +18,28 @@
       <h2>{{ row.section.school_class.name }} / {{ row.section.name }}
         {% if row.ready %}— جاهزة للنشر{% endif %}
       </h2>
-      <table class="roster-table">
-        <thead><tr><th>المادة</th><th>الحالة</th><th>الناقص</th></tr></thead>
-        <tbody>
-          {% for cell in row.cells %}
-            <tr>
-              <td dir="auto">
-                {% if cell.set and cell.kind == "mark" %}
-                  <a href="{% url 'grading:grading_review_marks' cell.set.pk %}">{{ cell.name }}</a>
-                {% elif cell.set %}
-                  <a href="{% url 'grading:grading_review_evaluation' cell.set.pk %}">{{ cell.name }}</a>
-                {% else %}
-                  {{ cell.name }}
-                {% endif %}
-              </td>
-              <td>{{ cell.status|default:"لم تبدأ" }}</td>
-              <td>{{ cell.missing }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead><tr><th>المادة</th><th>الحالة</th><th>الناقص</th></tr></thead>
+          <tbody>
+            {% for cell in row.cells %}
+              <tr>
+                <td dir="auto">
+                  {% if cell.set and cell.kind == "mark" %}
+                    <a href="{% url 'grading:grading_review_marks' cell.set.pk %}">{{ cell.name }}</a>
+                  {% elif cell.set %}
+                    <a href="{% url 'grading:grading_review_evaluation' cell.set.pk %}">{{ cell.name }}</a>
+                  {% else %}
+                    {{ cell.name }}
+                  {% endif %}
+                </td>
+                <td>{{ cell.status|default:"لم تبدأ" }}</td>
+                <td>{{ cell.missing }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% empty %}
       <p>لا شعب في هذا الشهر.</p>
     {% endfor %}

@@ -19,6 +19,7 @@ from apps.academics.models import (
     Subject,
     TeacherAssignment,
 )
+from apps.academics.structure_lock import StructureLockError, require_structure_editable
 from apps.accounts.models import User
 
 TERM_COUNT_KEY = "grading_term_count"
@@ -256,6 +257,10 @@ def copy_structure(user, source_class, source_year, target_class, target_year, r
     _admin(user)
     if source_class is None or target_class is None or source_year is None or target_year is None:
         raise GradingError("اختر الصف والسنة المصدر والوجهة.")
+    try:
+        require_structure_editable(target_year)
+    except StructureLockError as exc:
+        raise GradingError(exc) from exc
     if ClassSubject.objects.filter(school_class=target_class, academic_year=target_year).exists():
         raise GradingError("هيكل الصف الوجهة فيه مواد. عدّله مباشرة أو افرغه أولًا.")
     links = []

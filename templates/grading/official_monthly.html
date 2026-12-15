@@ -6,17 +6,32 @@
   <section class="home">
     <header class="roster-head">
       <h1>اعتماد وطباعة الصحائف</h1>
-      {% if school_class and month %}
-        <div class="form-actions">
-          <a class="line-btn" href="?school_class={{ school_class.pk }}&month={{ month.pk }}&export=pdf">🖨️ طباعة الصحائف المجمعة PDF</a>
-          <a class="line-btn" href="#notify">📲 إشعار أولياء الأمور عبر واتساب</a>
-        </div>
-      {% endif %}
+      <div class="form-actions">
+        <a class="line-btn" href="?{% if year %}year={{ year.pk }}&{% endif %}{% if school_class %}school_class={{ school_class.pk }}&{% endif %}report_type={{ report_type }}&preview=sample">معاينة نموذج شكل الصحيفة</a>
+        {% if papers %}
+          <button class="line-btn" type="button" onclick="window.print()">طباعة مباشرة</button>
+          <button class="gold-btn" type="submit" form="print-reports" name="export" value="pdf">تحميل PDF</button>
+        {% endif %}
+        {% if school_class and papers and report_type == "monthly" and month and not is_sample_preview %}
+          <a class="line-btn" href="#notify">إشعار أولياء الأمور عبر واتساب</a>
+        {% endif %}
+      </div>
     </header>
     {% include "grading/_grade_tabs.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
+    {% if empty_class_notice %}<p class="form-warning">{{ empty_class_notice }}</p>{% endif %}
     {% if notice %}<p class="profile-note">{{ notice }}</p>{% endif %}
+    {% if is_sample_preview %}<p class="profile-note">هذا نموذج معاينة توضيحي لشكل الصحيفة حسب إعدادات القالب الحالية (وليس لبيانات طالب حقيقي).</p>{% endif %}
+
     <form method="get" class="roll-filters">
+      <label class="form-row">
+        <span>السنة الدراسية</span>
+        <select class="form-control" name="year" onchange="this.form.submit()">
+          {% for item in years %}
+            <option value="{{ item.pk }}" {% if year and year.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
       <label class="form-row">
         <span>الصف</span>
         <select class="form-control" name="school_class" onchange="this.form.submit()">
@@ -27,131 +42,213 @@
         </select>
       </label>
       <label class="form-row">
-        <span>الشهر</span>
-        <select class="form-control" name="month" onchange="this.form.submit()">
-          <option value="">اختر الشهر</option>
-          {% for item in months %}
-            <option value="{{ item.pk }}" {% if month and month.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+        <span>نوع الصحيفة</span>
+        <select class="form-control" name="report_type" onchange="this.form.submit()">
+          {% for value, label in report_types %}
+            <option value="{{ value }}" {% if report_type == value %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </label>
+      {% if report_type == "monthly" %}
+        <label class="form-row">
+          <span>الشهر</span>
+          <select class="form-control" name="month" onchange="this.form.submit()">
+            <option value="">اختر الشهر</option>
+            {% for item in months %}
+              <option value="{{ item.pk }}" {% if month and month.pk == item.pk %}selected{% endif %}>{{ item.start_date.month }} - {{ item.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      {% elif report_type == "midterm" %}
+        <label class="form-row">
+          <span>الفترة الدراسية</span>
+          <select class="form-control" name="term" onchange="this.form.submit()">
+            <option value="">اختر الفترة</option>
+            {% for item in terms %}
+              <option value="{{ item.pk }}" {% if term and term.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      {% endif %}
+      {% for class_id in selected_print_ids %}<input type="hidden" name="school_classes" value="{{ class_id }}">{% endfor %}
+      {% for mid in selected_month_ids %}<input type="hidden" name="display_months" value="{{ mid }}">{% endfor %}
     </form>
-    {% if school_class and month %}
-      <form method="post">
+
+    {% if school_class and year and enabled_types %}
+      <p class="profile-note">الأنواع المفعّلة لهذا الصف: {% for value, label in report_types %}{% if value in enabled_types %}{{ label }}{% if not forloop.last %}، {% endif %}{% endif %}{% endfor %}</p>
+    {% endif %}
+
+    {% if school_class and year %}
+      <form method="post" class="form-actions">
         {% csrf_token %}
         <input type="hidden" name="action" value="publish">
+        <input type="hidden" name="year" value="{{ year.pk }}">
         <input type="hidden" name="school_class" value="{{ school_class.pk }}">
-        <input type="hidden" name="month" value="{{ month.pk }}">
-        <button class="gold-btn" type="submit">🚀 اعتماد ونشر للبوابة</button>
+        <input type="hidden" name="report_type" value="{{ report_type }}">
+        {% if month %}<input type="hidden" name="month" value="{{ month.pk }}">{% endif %}
+        {% if term %}<input type="hidden" name="term" value="{{ term.pk }}">{% endif %}
+        {% if report_type == "monthly" and month or report_type == "midterm" and term or report_type == "final" %}
+          <button class="gold-btn" type="submit">اعتماد ونشر للبوابة</button>
+        {% else %}
+          <button class="gold-btn" type="button" disabled>اختر فترة الصحيفة أولاً</button>
+        {% endif %}
       </form>
     {% endif %}
+
     {% for paper in papers %}
-      <article class="official-paper">
-        <header class="official-head">
-          <div>
-            <strong>{{ paper.school_ar }}</strong>
-            <p>{{ paper.school_en }}</p>
-          </div>
-          <div>
-            <strong>{{ paper.title }}</strong>
-            <p>للسنة {{ paper.year_label }}</p>
-          </div>
-          <div>
-            <p>{{ paper.libya.0 }}</p>
-            <p>{{ paper.libya.1 }}</p>
-            <p>{{ paper.school_ar }}</p>
-          </div>
-        </header>
-        <p class="official-meta">الطالب/ة: {{ paper.student_name }} | الصف: {{ paper.class_name }}</p>
-        <h2>{{ paper.ministry_title }}</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>المواد الدراسية</th><th>الدرجة النهائية</th>
-              {% for name in paper.months %}<th>{{ name }}</th>{% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in paper.ministry %}
-              <tr>
-                <td>{{ row.name }}</td><td>{{ row.final }}</td>
-                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
-              </tr>
-            {% endfor %}
-            <tr>
-              <td>المجموع العام</td><td>{{ paper.ministry_total_final }}</td>
-              {% for cell in paper.ministry_totals %}<td>{{ cell }}</td>{% endfor %}
-            </tr>
-          </tbody>
-        </table>
-        <h2>{{ paper.international_title }}</h2>
-        <table dir="ltr">
-          <thead>
-            <tr>
-              <th>Subject</th><th>Final Grade</th>
-              {% for name in paper.english_months %}<th>{{ name }}</th>{% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in paper.international %}
-              <tr>
-                <td>{{ row.name }}</td><td>{{ row.final }}</td>
-                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        <h2>{{ paper.behavior_title }}</h2>
-        <table>
-          <thead>
-            <tr>
-              <th></th>
-              {% for name in paper.months %}<th>{{ name }}</th>{% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in paper.behavior %}
-              <tr>
-                <td>{{ row.name }}</td>
-                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        <h2>{{ paper.sign_title }}</h2>
-        <table>
-          <thead>
-            <tr>
-              <th></th>
-              {% for name in paper.signs %}<th>{{ name }}</th>{% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for name in paper.months %}
-              <tr>
-                <td>{{ name }}</td><td></td><td></td><td></td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </article>
+      {% include "grading/_official_paper.html" with paper=paper %}
+    {% empty %}
+      <p class="empty-state">اختر السنة والصف (مثل صف فيه طلاب كـ "فصل رابع") والفترة لعرض الصحيفة، أو اضغط على زر <strong>معاينة نموذج شكل الصحيفة</strong> بالأعلى.</p>
     {% endfor %}
-    <section id="notify">
-      <h2>إشعار أولياء الأمور</h2>
-      {% if not month %}
-        <p>اختر الصف والشهر لإظهار روابط واتساب.</p>
-      {% else %}
-        <ul class="parent-list">
-          {% for row in links %}
-            <li>
-              {{ row.student.full_name }}
-              {% if row.link %}<a href="{{ row.link }}" target="_blank" rel="noopener">واتساب</a>{% else %}لا رقم واتساب{% endif %}
-            </li>
-          {% empty %}
-            <li>لا طلاب في هذا الصف.</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    </section>
+
+    {% if year and months %}
+      <details class="report-settings" {% if selected_month_ids %}open{% endif %}>
+        <summary>تحديد الشهور المعروضة في الصحيفة (من 1 إلى 12)</summary>
+        <form method="get" class="stack-form">
+          <input type="hidden" name="year" value="{{ year.pk }}">
+          {% if school_class %}<input type="hidden" name="school_class" value="{{ school_class.pk }}">{% endif %}
+          <input type="hidden" name="report_type" value="{{ report_type }}">
+          {% if month %}<input type="hidden" name="month" value="{{ month.pk }}">{% endif %}
+          {% if term %}<input type="hidden" name="term" value="{{ term.pk }}">{% endif %}
+          {% for class_id in selected_print_ids %}<input type="hidden" name="school_classes" value="{{ class_id }}">{% endfor %}
+          <fieldset class="cb-list-box" data-checkbox-list>
+            <legend>الشهور المطلوب إظهارها في أعمدة الصحيفة</legend>
+            <div class="cb-list-toolbar">
+              <label><input type="checkbox" data-select-all> تحديد الكل</label>
+              <span data-selection-count>0 محدد</span>
+            </div>
+            <div class="cb-list-items">
+              {% for item in months %}
+                <label class="cb-list-item">
+                  <input type="checkbox" name="display_months" value="{{ item.pk }}" data-list-item {% if item.pk|stringformat:"s" in selected_month_ids %}checked{% endif %}>
+                  <span>{{ item.start_date.month }} - {{ item.name }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <button class="gold-btn" type="submit">تطبيق الشهور على المعاينة</button>
+        </form>
+      </details>
+    {% endif %}
+
+    <details class="report-settings">
+      <summary>طباعة PDF لعدة صفوف دفعة واحدة</summary>
+      <form id="print-reports" method="get" class="stack-form">
+        <input type="hidden" name="year" value="{{ year.pk }}">
+        {% if school_class %}<input type="hidden" name="school_class" value="{{ school_class.pk }}">{% endif %}
+        <input type="hidden" name="report_type" value="{{ report_type }}">
+        {% if month %}<input type="hidden" name="month" value="{{ month.pk }}">{% endif %}
+        {% if term %}<input type="hidden" name="term" value="{{ term.pk }}">{% endif %}
+        {% if is_sample_preview %}<input type="hidden" name="preview" value="sample">{% endif %}
+        {% for mid in selected_month_ids %}<input type="hidden" name="display_months" value="{{ mid }}">{% endfor %}
+        <fieldset class="cb-list-box" data-checkbox-list>
+          <legend>الصفوف المطلوب طباعة صحائفها</legend>
+          <div class="cb-list-toolbar">
+            <label><input type="checkbox" data-select-all> تحديد الكل</label>
+            <span data-selection-count>0 محدد</span>
+            <input type="search" data-list-search placeholder="ابحث عن صف">
+          </div>
+          <div class="cb-list-items">
+            {% for item in classes %}
+              <label class="cb-list-item">
+                <input type="checkbox" name="school_classes" value="{{ item.pk }}" data-list-item {% if school_class and school_class.pk == item.pk or item.pk|stringformat:"s" in selected_print_ids %}checked{% endif %}>
+                <span>{{ item.name }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <button class="line-btn" type="submit" name="export" value="pdf">طباعة PDF للصفوف المحددة</button>
+      </form>
+    </details>
+
+    <details class="report-settings">
+      <summary>اعتماد ونشر الصحائف لعدة صفوف</summary>
+      <form method="post" class="stack-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="publish_bulk">
+        <input type="hidden" name="year" value="{{ year.pk }}">
+        {% if school_class %}<input type="hidden" name="school_class" value="{{ school_class.pk }}">{% endif %}
+        <input type="hidden" name="report_type" value="{{ report_type }}">
+        {% if month %}<input type="hidden" name="month" value="{{ month.pk }}">{% endif %}
+        {% if term %}<input type="hidden" name="term" value="{{ term.pk }}">{% endif %}
+        <fieldset class="cb-list-box" data-checkbox-list>
+          <legend>اعتماد الصحائف لعدة صفوف</legend>
+          <div class="cb-list-toolbar">
+            <label><input type="checkbox" data-select-all> تحديد الكل</label>
+            <span data-selection-count>0 محدد</span>
+            <input type="search" data-list-search placeholder="ابحث عن صف">
+          </div>
+          <div class="cb-list-items">
+            {% for item in classes %}
+              <label class="cb-list-item">
+                <input type="checkbox" name="bulk_classes" value="{{ item.pk }}" data-list-item>
+                <span>{{ item.name }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <button class="gold-btn" type="submit">اعتماد ونشر للصفوف المحددة</button>
+      </form>
+    </details>
+
+    {% if user.role == "admin" and year %}
+      <details class="report-settings">
+        <summary>تخصيص أنواع الصحائف للصفوف</summary>
+        <form method="post" class="stack-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save_report_types">
+          <input type="hidden" name="year" value="{{ year.pk }}">
+          <fieldset class="cb-list-box" data-checkbox-list>
+            <legend>الصفوف المراد تحديثها</legend>
+            <div class="cb-list-toolbar">
+              <label><input type="checkbox" data-select-all> تحديد الكل</label>
+              <span data-selection-count>0 محدد</span>
+              <input type="search" data-list-search placeholder="ابحث عن صف">
+            </div>
+            <div class="cb-list-items">
+              {% for config in report_configs %}
+                <label class="cb-list-item">
+                  <input type="checkbox" name="config_classes" value="{{ config.school_class.pk }}" data-list-item>
+                  <span>{{ config.school_class.name }}</span>
+                  <small>{% for value, label in report_types %}{% if value in config.enabled_types %}{{ label }}{% if not forloop.last %}، {% endif %}{% endif %}{% endfor %}</small>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <fieldset class="cb-list-box" data-checkbox-list>
+            <legend>أنواع الصحائف (اختاري نوعين أو ثلاثة)</legend>
+            <div class="cb-list-items">
+              {% for value, label in report_types %}
+                <label class="cb-list-item">
+                  <input type="checkbox" name="enabled_types" value="{{ value }}" data-list-item {% if value in enabled_types %}checked{% endif %}>
+                  <span>{{ label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <button class="gold-btn" type="submit">حفظ تخصيص الصحائف</button>
+        </form>
+      </details>
+    {% endif %}
+
+    {% if report_type == "monthly" %}
+      <section id="notify">
+        <h2>إشعار أولياء الأمور</h2>
+        {% if not month %}
+          <p>اختر الشهر لإظهار روابط واتساب.</p>
+        {% else %}
+          <ul class="parent-list">
+            {% for row in links %}
+              <li>
+                {{ row.student.full_name }}
+                {% if row.link %}<a href="{{ row.link }}" target="_blank" rel="noopener">واتساب</a>{% else %}لا رقم واتساب{% endif %}
+              </li>
+            {% empty %}
+              <li>لا طلاب في هذا الصف.</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </section>
+    {% endif %}
   </section>
 {% endblock %}

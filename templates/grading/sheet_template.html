@@ -4,30 +4,181 @@
 {% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="home">
-    <header class="roster-head"><h1>قالب الصحيفة</h1></header>
+    <header class="roster-head">
+      <div>
+        <h1>قالب وتنسيق الصحيفة</h1>
+        <p class="template-subtitle">ضبط النصوص الرسمية أعلى الصحيفة وعناوين الجداول والتوقيعات ورسالة ولي الأمر.</p>
+      </div>
+    </header>
+
+    {% include "grading/_grade_tabs.html" %}
+
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    {% if not portal_ok %}<p class="form-warning">عنوان بوابة ولي الأمر غير محفوظ أو يشير إلى هذا الجهاز.</p>{% endif %}
-    <form method="post">
+    {% if not portal_ok %}
+      <p class="form-warning">تنبيه: عنوان بوابة ولي الأمر غير محفوظ بعد أو يشير إلى الجهاز المحلي. أدخِل رابط الموقع الحقيقي بالأسفل ثم اضغط حفظ.</p>
+    {% endif %}
+
+    <form method="post" class="template-form">
       {% csrf_token %}
-      <label>أسطر الترويسة <textarea name="header_lines" rows="3">{{ template.header_lines }}</textarea></label>
-      <label>العنوان <input name="title" value="{{ template.title }}"></label>
-      <label>عمود المادة <input name="subject_heading" value="{{ template.subject_heading }}"></label>
-      <label>الدرجة النهائية <input name="final_heading" value="{{ template.final_heading }}"></label>
-      <label>Subject <input name="subject_heading_ltr" value="{{ template.subject_heading_ltr }}"></label>
-      <label>Final Grade <input name="final_heading_ltr" value="{{ template.final_heading_ltr }}"></label>
-      <label>عنوان التقويم <input name="evaluation_title" value="{{ template.evaluation_title }}"></label>
-      <label>ترتيب الأقسام <input name="block_order" value="{{ template.block_order }}"></label>
-      <label>توقيع الإدارة <input name="signoff_admin" value="{{ template.signoff_admin }}"></label>
-      <label>توقيع الامتحانات <input name="signoff_exams" value="{{ template.signoff_exams }}"></label>
-      <label>توقيع ولي الأمر <input name="signoff_parent" value="{{ template.signoff_parent }}"></label>
-      <label><input type="checkbox" name="show_evaluation" value="1" {% if template.show_evaluation %}checked{% endif %}> إظهار التقويم</label>
-      <label><input type="checkbox" name="show_signoff" value="1" {% if template.show_signoff %}checked{% endif %}> إظهار التوقيع</label>
-      <label><input type="checkbox" name="show_average" value="1" {% if template.show_average %}checked{% endif %}> متوسط الشعبة</label>
-      <label><input type="checkbox" name="show_rank" value="1" {% if template.show_rank %}checked{% endif %}> ترتيب الطالب</label>
-      <label>حد طباعة الشعبة <input name="batch_cap" value="{{ batch_cap }}"></label>
-      <label>عنوان بوابة ولي الأمر <input name="portal_base" value="{{ portal_base }}" placeholder="https://school.example/parents"></label>
-      <label>رسالة واتساب <textarea name="notice_body" rows="4">{{ notice }}</textarea></label>
-      <button class="gold-btn" type="submit">حفظ</button>
+
+      <section class="template-card">
+        <div class="template-card-head">
+          <h2>1. البيانات الرسمية أعلى الصحيفة وعناوين الجداول</h2>
+          <p>النص الرسمي الذي يظهر فوق اسم المدرسة عند طباعة الصحيفة مع عناوين الأعمدة.</p>
+        </div>
+        <div class="template-grid">
+          <label class="template-field template-field--full">
+            <span>الجهة الرسمية أعلى الصحيفة (الوزارة / المراقبة)</span>
+            <textarea class="form-control" name="header_lines" rows="3">{{ template.header_lines }}</textarea>
+            <small class="template-hint">تظهر فوق اسم المدرسة عند الطباعة — اكتب كل عبارة في سطر مستقل (مثال: دولة ليبيا، ثم وزارة التربية والتعليم).</small>
+          </label>
+          <label class="template-field">
+            <span>العنوان الرئيسي للصحيفة</span>
+            <input class="form-control" name="title" value="{{ template.title }}">
+            <small class="template-hint">يُدمج تلقائياً مع نوع الصحيفة (مثل: تقرير تقييم شهري — شهرية).</small>
+          </label>
+          <label class="template-field">
+            <span>عنوان قسم التقويم السلوكي</span>
+            <input class="form-control" name="evaluation_title" value="{{ template.evaluation_title }}">
+          </label>
+          <label class="template-field">
+            <span>عنوان عمود المادة (عربي)</span>
+            <input class="form-control" name="subject_heading" value="{{ template.subject_heading }}">
+          </label>
+          <label class="template-field">
+            <span>عنوان الدرجة النهائية (عربي)</span>
+            <input class="form-control" name="final_heading" value="{{ template.final_heading }}">
+          </label>
+        </div>
+      </section>
+
+      <section class="template-card">
+        <div class="template-card-head">
+          <h2>2. عناوين المنهج الدولي (بالإنجليزية)</h2>
+          <p>تُستخدم هذه العناوين فقط في جدول مواد المنهج الدولي الإنجليزي داخل الصحيفة.</p>
+        </div>
+        <div class="template-grid">
+          <label class="template-field">
+            <span>عنوان عمود المادة (Subject)</span>
+            <input class="form-control" name="subject_heading_ltr" value="{{ template.subject_heading_ltr }}">
+          </label>
+          <label class="template-field">
+            <span>عنوان الدرجة النهائية (Final Grade)</span>
+            <input class="form-control" name="final_heading_ltr" value="{{ template.final_heading_ltr }}">
+          </label>
+        </div>
+      </section>
+
+      <section class="template-card">
+        <div class="template-card-head">
+          <h2>3. الأقسام الظاهرة وترتيبها في الطباعة</h2>
+          <p>اختر ترتيب عرض الجداول في الصحيفة وما يتم إظهاره للطالب وولي الأمر.</p>
+        </div>
+        <div class="template-grid">
+          <label class="template-field template-field--full">
+            <span>ترتيب أقسام الصحيفة</span>
+            <select class="form-control" name="block_order">
+              <option value="programs,evaluation,signoff" {% if template.block_order == "programs,evaluation,signoff" or not template.block_order %}selected{% endif %}>المواد الدراسية أولاً ← ثم التقويم السلوكي ← ثم التوقيعات (الافتراضي)</option>
+              <option value="programs,signoff,evaluation" {% if template.block_order == "programs,signoff,evaluation" %}selected{% endif %}>المواد الدراسية أولاً ← ثم التوقيعات ← ثم التقويم السلوكي</option>
+              <option value="evaluation,programs,signoff" {% if template.block_order == "evaluation,programs,signoff" %}selected{% endif %}>التقويم السلوكي أولاً ← ثم المواد الدراسية ← ثم التوقيعات</option>
+              {% if template.block_order and template.block_order != "programs,evaluation,signoff" and template.block_order != "programs,signoff,evaluation" and template.block_order != "evaluation,programs,signoff" %}
+                <option value="{{ template.block_order }}" selected>{{ template.block_order }}</option>
+              {% endif %}
+            </select>
+          </label>
+        </div>
+        <div class="template-checks">
+          <label class="template-check">
+            <input type="checkbox" name="show_evaluation" value="1" {% if template.show_evaluation %}checked{% endif %}>
+            <span>
+              <strong>إظهار التقويم السلوكي والحضور</strong>
+              <small>عرض جدول السلوك والمشاركة وأيام الغياب أسفل المواد.</small>
+            </span>
+          </label>
+          <label class="template-check">
+            <input type="checkbox" name="show_signoff" value="1" {% if template.show_signoff %}checked{% endif %}>
+            <span>
+              <strong>إظهار التوقيعات والاعتمادات</strong>
+              <small>عرض خانات توقيع مربي الصف والإدارة وولي الأمر.</small>
+            </span>
+          </label>
+          <label class="template-check">
+            <input type="checkbox" name="show_average" value="1" {% if template.show_average %}checked{% endif %}>
+            <span>
+              <strong>إظهار متوسط الشعبة</strong>
+              <small>إظهار متوسط درجات طلاب الشعبة للمقارنة.</small>
+            </span>
+          </label>
+          <label class="template-check">
+            <input type="checkbox" name="show_rank" value="1" {% if template.show_rank %}checked{% endif %}>
+            <span>
+              <strong>إظهار ترتيب الطالب</strong>
+              <small>إظهار ترتيب الطالب على مستوى الشعبة.</small>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section class="template-card">
+        <div class="template-card-head">
+          <h2>4. مسميات التوقيعات أسفل الصحيفة</h2>
+          <p>المسميات الوظيفية التي تظهر في مربعات التوقيع نهاية الصحيفة.</p>
+        </div>
+        <div class="template-grid">
+          <label class="template-field">
+            <span>توقيع مربي الصف</span>
+            <input class="form-control" name="signoff_homeroom" value="{{ template.signoff_homeroom }}">
+          </label>
+          <label class="template-field">
+            <span>توقيع مسجل الطلاب</span>
+            <input class="form-control" name="signoff_registrar" value="{{ template.signoff_registrar }}">
+          </label>
+          <label class="template-field">
+            <span>توقيع الإدارة المدرسية</span>
+            <input class="form-control" name="signoff_admin" value="{{ template.signoff_admin }}">
+          </label>
+          <label class="template-field">
+            <span>توقيع منسق/ة الامتحانات</span>
+            <input class="form-control" name="signoff_exams" value="{{ template.signoff_exams }}">
+          </label>
+          <label class="template-field">
+            <span>توقيع ولي الأمر</span>
+            <input class="form-control" name="signoff_parent" value="{{ template.signoff_parent }}">
+          </label>
+        </div>
+      </section>
+
+      <section class="template-card">
+        <div class="template-card-head">
+          <h2>5. إعدادات الطباعة وبوابة ولي الأمر وواتساب</h2>
+          <p>حد الطباعة والرابط المرسل لأولياء الأمور ونص إشعار الواتساب.</p>
+        </div>
+        <div class="template-grid">
+          <label class="template-field">
+            <span>حد طباعة الشعبة (عدد الطلاب)</span>
+            <input class="form-control" name="batch_cap" value="{{ batch_cap }}">
+            <small class="template-hint">أقصى عدد للطلاب في ملف PDF واحد (الافتراضي: 40).</small>
+          </label>
+          <label class="template-field">
+            <span>عنوان بوابة ولي الأمر</span>
+            <input class="form-control" name="portal_base" value="{{ portal_base }}" placeholder="https://school.example/parents">
+            <small class="template-hint">الرابط الذي يُضاف تلقائياً في رسائل أولياء الأمور.</small>
+          </label>
+          <label class="template-field template-field--full">
+            <span>نص رسالة واتساب</span>
+            <textarea class="form-control" name="notice_body" rows="4">{{ notice }}</textarea>
+            <small class="template-hint">الرموز المتاحة للاستبدال التلقائي: {student_name} اسم الطالب، {family_name} اسم ولي الأمر، {month} الشهر، {portal_link} رابط البوابة.</small>
+          </label>
+        </div>
+      </section>
+
+      <div class="template-actions">
+        <button class="gold-btn" type="submit">حفظ إعدادات القالب</button>
+      </div>
     </form>
   </section>
+  <div class="template-actions">
+        <button class="gold-btn" type="submit">حفظ إعدادات القالب</button>
+        <a class="line-btn" href="{% url 'academics:monthly_sheet' %}?preview=sample">معاينة شكل الصحيفة</a>
+      </div>
 {% endblock %}

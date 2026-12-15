@@ -8,7 +8,9 @@
   <section class="home">
     <header class="roster-head">
       <h1>ملف انسحاب أو نقل</h1>
-      <a href="{% url 'withdrawals:withdrawal_list' %}">الملفات</a>
+      <div class="form-actions">
+        <a class="line-btn" href="{% url 'withdrawals:withdrawal_list' %}">الملفات</a>
+      </div>
     </header>
     <form method="post" class="home-panel">
       {% csrf_token %}

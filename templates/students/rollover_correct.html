@@ -6,7 +6,9 @@
 
 {% block workspace_content %}
   <section class="home">
-    <h1>تصحيح قيد {{ enrollment.student.full_name }}</h1>
+    <header class="roster-head">
+      <h1>تصحيح قيد {{ enrollment.student.full_name }}</h1>
+    </header>
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     {% if warning %}
       <p class="form-warning">{{ warning }}</p>
@@ -30,7 +32,9 @@
         </select>
       </label>
       <label>السبب <input name="reason" required></label>
-      <button class="gold-btn" type="submit">حفظ التصحيح</button>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">حفظ التصحيح</button>
+      </div>
     </form>
   </section>
 {% endblock %}

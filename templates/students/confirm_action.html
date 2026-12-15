@@ -6,11 +6,15 @@
 
 {% block workspace_content %}
   <section class="panel empty-panel">
-    <h1>{{ title }}: {{ student.full_name }}</h1>
+    <header class="roster-head">
+      <h1>{{ title }}: {{ student.full_name }}</h1>
+    </header>
     <p>{{ message }}</p>
     <form method="post" class="form-actions">
       {% csrf_token %}
-      <button class="gold-btn" type="submit">{{ button }}</button>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">{{ button }}</button>
+      </div>
     </form>
   </section>
 {% endblock %}

@@ -8,8 +8,10 @@
 {% block workspace_content %}
   <section class="roster">
     <header class="roster-head">
-      <h1>{{ account.get_full_name|default:account.email }}</h1>
-      <p>{{ role_label }}</p>
+      <div>
+        <h1>{{ account.get_full_name|default:account.email }}</h1>
+        <p>{{ role_label }}</p>
+      </div>
     </header>
     {% if account.pk != user.pk %}
       <form method="post" action="{% url 'accounts:end_session' account.pk %}">

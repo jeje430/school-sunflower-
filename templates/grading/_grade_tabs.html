@@ -1,6 +1,9 @@
 <nav class="report-tabs" aria-label="تبويبات درجات وصحائف الشهرية">
-  <a class="{% if active == 'grade_entry' %}is-active{% endif %}" href="{% url 'grades:grade_entry' %}">رصد درجات المواد ✍️</a>
+  <a class="{% if active == 'grade_entry' %}is-active{% endif %}" href="{% url 'grades:grade_entry' %}">رصد درجات المواد</a>
   {% if "admin" in user.role_names or "exams_coordinator" in user.role_names %}
-    <a class="{% if active == 'monthly' %}is-active{% endif %}" href="{% url 'academics:monthly_sheet' %}">اعتماد وطباعة الصحائف 🖨️</a>
+    <a class="{% if active == 'monthly' %}is-active{% endif %}" href="{% url 'academics:monthly_sheet' %}">اعتماد وطباعة الصحائف</a>
+  {% endif %}
+  {% if user.role == "admin" %}
+    <a class="{% if active == 'sheets' %}is-active{% endif %}" href="{% url 'grading:grading_sheet_template' %}">قالب وتثبيت الصحيفة</a>
   {% endif %}
 </nav>

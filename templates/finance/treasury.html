@@ -7,8 +7,10 @@
   <section class="roster">
     <header class="roster-head">
       <h1>الصندوق والمصرف</h1>
-      <a class="line-btn" href="{% url 'finance:treasury_csv' %}?span={{ span }}&on={{ token }}">إكسل</a>
-      <a class="line-btn" href="{% url 'finance:treasury_pdf' %}?span={{ span }}&on={{ token }}">PDF</a>
+      <div class="form-actions">
+        <a class="line-btn" href="{% url 'finance:treasury_csv' %}?span={{ span }}&on={{ token }}">إكسل</a>
+        <a class="line-btn" href="{% url 'finance:treasury_pdf' %}?span={{ span }}&on={{ token }}">PDF</a>
+      </div>
     </header>
     {% include "finance/threshold_banner.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}

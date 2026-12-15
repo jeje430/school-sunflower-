@@ -8,7 +8,9 @@
   <section class="home">
     <header class="roster-head">
       <h1>{{ case.student.full_name }} — {{ case.get_case_type_display }}</h1>
-      <a href="{% url 'withdrawals:withdrawal_list' %}">الملفات</a>
+      <div class="form-actions">
+        <a class="line-btn" href="{% url 'withdrawals:withdrawal_list' %}">الملفات</a>
+      </div>
     </header>
     <p>الحالة: {{ case.get_status_display }}</p>
     <p>تاريخ السريان: {{ case.effective_date }}</p>

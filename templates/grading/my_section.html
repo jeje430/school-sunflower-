@@ -5,19 +5,21 @@
 {% block workspace_content %}
   <section class="home">
     <header class="roster-head"><h1>{{ section.school_class.name }} / {{ section.name }}</h1></header>
-    <table class="roster-table">
-      <thead><tr><th>الاسم</th><th>رقم الجلوس</th><th>الصف</th></tr></thead>
-      <tbody>
-        {% for student in students %}
-          <tr>
-            <td><a href="{% url 'grading:grading_my_student' student.pk %}">{{ student.full_name }}</a></td>
-            <td>{{ student.seat_number }}</td>
-            <td>{{ student.school_class.name }}</td>
-          </tr>
-        {% empty %}
-          <tr><td class="empty-row" colspan="3">لا طلاب نشطون في الشعبة.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>الاسم</th><th>رقم الجلوس</th><th>الصف</th></tr></thead>
+        <tbody>
+          {% for student in students %}
+            <tr>
+              <td><a href="{% url 'grading:grading_my_student' student.pk %}">{{ student.full_name }}</a></td>
+              <td>{{ student.seat_number }}</td>
+              <td>{{ student.school_class.name }}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="empty-row" colspan="3">لا طلاب نشطون في الشعبة.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
 {% endblock %}

@@ -756,6 +756,8 @@ class ReportTemplate(models.Model):
     show_signoff = models.BooleanField("إظهار التوقيع", default=True)
     signoff_admin = models.CharField("توقيع الإدارة", max_length=80)
     signoff_exams = models.CharField("توقيع الامتحانات", max_length=80)
+    signoff_homeroom = models.CharField("توقيع مربي الصف", max_length=80, default="مربي الصف")
+    signoff_registrar = models.CharField("توقيع مسجل الطلاب", max_length=80, default="مسجل الطلاب")
     signoff_parent = models.CharField("توقيع ولي الأمر", max_length=80)
     show_average = models.BooleanField("متوسط الشعبة", default=False)
     show_rank = models.BooleanField("ترتيب الطالب", default=False)
@@ -775,12 +777,97 @@ class ReportNoticeTemplate(models.Model):
         db_table = "report_notice_templates"
 
 
+class ClassReportSettings(models.Model):
+    """أنواع الصحائف المفعّلة لصف وسنة."""
+
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="report_settings")
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="report_settings")
+    enabled_types = models.JSONField(default=list)
+
+    class Meta:
+        db_table = "class_report_settings"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("academic_year", "school_class"),
+                name="one_report_setting_per_class_year",
+            ),
+        ]
+
+
+class ReportStructureLock(models.Model):
+    """القفل ومحاولات الفك لهكيل الدرجات في سنة واحدة."""
+
+    academic_year = models.OneToOneField(AcademicYear, on_delete=models.PROTECT, related_name="report_structure_lock")
+    is_locked = models.BooleanField(default=False)
+    unlock_attempts_used = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        db_table = "report_structure_locks"
+
+
+class ReportFinalDecision(models.Model):
+    """قرار إداري لطالب دون حد النجاح الآلي في الصحيفة النهائية."""
+
+    class Decision(models.TextChoices):
+        SECOND_ROUND = "second_round", "دور ثانٍ بالمواد"
+        FAILED = "failed", "راسب"
+
+    student = models.ForeignKey("students.Student", on_delete=models.PROTECT, related_name="report_decisions")
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="report_decisions")
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT, related_name="report_decisions")
+    decision = models.CharField(max_length=20, choices=Decision.choices)
+    second_round_subjects = models.TextField(blank=True)
+    updated_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="report_decisions",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "report_final_decisions"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("student", "academic_year"),
+                name="one_final_decision_per_student_year",
+            ),
+        ]
+
+
 class ReportSnapshot(models.Model):
-    """نسخة شهر لطالب. لا تُعدَّل بعد النشر. التصحيح نسخة جديدة."""
+    """نسخة منشورة لطالب. لا تُعدَّل بعد النشر. التصحيح نسخة جديدة."""
+
+    class ReportType(models.TextChoices):
+        MONTHLY = "monthly", "شهرية"
+        MIDTERM = "midterm", "نصفية"
+        FINAL = "final", "نهائية"
 
     student = models.ForeignKey("students.Student", on_delete=models.PROTECT, related_name="report_snapshots")
     section = models.ForeignKey(ClassSection, on_delete=models.PROTECT, related_name="report_snapshots")
-    month = models.ForeignKey(GradingMonth, on_delete=models.PROTECT, related_name="report_snapshots")
+    report_type = models.CharField(max_length=12, choices=ReportType.choices, default=ReportType.MONTHLY)
+    academic_year = models.ForeignKey(
+        AcademicYear,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="report_snapshots",
+    )
+    term = models.ForeignKey(
+        GradingTerm,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="report_snapshots",
+    )
+    month = models.ForeignKey(
+        GradingMonth,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="report_snapshots",
+    )
     version = models.PositiveIntegerField("النسخة", default=1)
     is_current = models.BooleanField("الحالية", default=True)
     payload = models.JSONField("المحتوى")
@@ -797,11 +884,35 @@ class ReportSnapshot(models.Model):
         db_table = "report_snapshots"
         ordering = ("month__start_date", "version")
         constraints = [
-            models.UniqueConstraint(fields=("student", "month", "version"), name="one_sheet_version"),
+            models.UniqueConstraint(
+                fields=("student", "month", "version"),
+                condition=Q(report_type="monthly"),
+                name="one_sheet_version",
+            ),
+            models.UniqueConstraint(
+                fields=("student", "term", "version"),
+                condition=Q(report_type="midterm"),
+                name="one_midterm_sheet_version",
+            ),
+            models.UniqueConstraint(
+                fields=("student", "academic_year", "version"),
+                condition=Q(report_type="final"),
+                name="one_final_sheet_version",
+            ),
             models.UniqueConstraint(
                 fields=("student", "month"),
-                condition=Q(is_current=True),
+                condition=Q(is_current=True, report_type="monthly"),
                 name="one_current_sheet",
+            ),
+            models.UniqueConstraint(
+                fields=("student", "term"),
+                condition=Q(is_current=True, report_type="midterm"),
+                name="one_current_midterm_sheet",
+            ),
+            models.UniqueConstraint(
+                fields=("student", "academic_year"),
+                condition=Q(is_current=True, report_type="final"),
+                name="one_current_final_sheet",
             ),
         ]
 

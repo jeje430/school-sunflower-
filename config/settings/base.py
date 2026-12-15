@@ -101,6 +101,9 @@ DATABASE_URL = (
 if DATABASE_URL:
     # قاعدة خارجية (Neon على Vercel)
     _db = urlparse(DATABASE_URL)
+    _db_options = {"sslmode": "require", "connect_timeout": 10}
+    if _db.hostname and _db.hostname.startswith("ep-") and ".neon.tech" in _db.hostname:
+        _db_options["options"] = f"endpoint={_db.hostname.split('.')[0]}"
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -110,7 +113,7 @@ if DATABASE_URL:
             "HOST": _db.hostname,
             "PORT": _db.port or 5432,
             "CONN_MAX_AGE": 0,
-            "OPTIONS": {"sslmode": "require", "connect_timeout": 10},
+            "OPTIONS": _db_options,
         }
     }
 else:

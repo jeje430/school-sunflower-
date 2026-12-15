@@ -21,28 +21,30 @@
       <form method="post" action="{% url 'grading:grading_entry_choose' page.month.pk page.section.pk page.subject_row.program_id page.subject_row.subject_id %}">
         {% csrf_token %}
         <input type="hidden" name="version" value="{{ conflict.version }}">
-        <table class="roster-table">
-          <thead><tr><th>الطالب</th><th>المحفوظ</th><th>ما أرسلته</th></tr></thead>
-          <tbody>
-            {% for row in conflict.rows %}
-              <tr>
-                <td>{{ row.student.full_name }}</td>
-                <td>
-                  <label><input type="radio" name="choice-{{ row.student.pk }}" value="current" checked> {{ row.current_text|default:"فارغ" }}</label>
-                  <input type="hidden" name="current-state-{{ row.student.pk }}" value="{{ row.current.state }}">
-                  <input type="hidden" name="current-value-{{ row.student.pk }}" value="{{ row.current.value }}">
-                  <input type="hidden" name="current-label-{{ row.student.pk }}" value="{{ row.current.label }}">
-                </td>
-                <td>
-                  <label><input type="radio" name="choice-{{ row.student.pk }}" value="submitted"> {{ row.submitted_text|default:"فارغ" }}</label>
-                  <input type="hidden" name="submitted-state-{{ row.student.pk }}" value="{{ row.submitted.state }}">
-                  <input type="hidden" name="submitted-value-{{ row.student.pk }}" value="{{ row.submitted.value }}">
-                  <input type="hidden" name="submitted-label-{{ row.student.pk }}" value="{{ row.submitted.label }}">
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+        <div class="table-scroll">
+          <table class="roster-table">
+            <thead><tr><th>الطالب</th><th>المحفوظ</th><th>ما أرسلته</th></tr></thead>
+            <tbody>
+              {% for row in conflict.rows %}
+                <tr>
+                  <td>{{ row.student.full_name }}</td>
+                  <td>
+                    <label><input type="radio" name="choice-{{ row.student.pk }}" value="current" checked> {{ row.current_text|default:"فارغ" }}</label>
+                    <input type="hidden" name="current-state-{{ row.student.pk }}" value="{{ row.current.state }}">
+                    <input type="hidden" name="current-value-{{ row.student.pk }}" value="{{ row.current.value }}">
+                    <input type="hidden" name="current-label-{{ row.student.pk }}" value="{{ row.current.label }}">
+                  </td>
+                  <td>
+                    <label><input type="radio" name="choice-{{ row.student.pk }}" value="submitted"> {{ row.submitted_text|default:"فارغ" }}</label>
+                    <input type="hidden" name="submitted-state-{{ row.student.pk }}" value="{{ row.submitted.state }}">
+                    <input type="hidden" name="submitted-value-{{ row.student.pk }}" value="{{ row.submitted.value }}">
+                    <input type="hidden" name="submitted-label-{{ row.student.pk }}" value="{{ row.submitted.label }}">
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
         <button class="gold-btn" type="submit">تثبيت الاختيار</button>
       </form>
     {% else %}
@@ -99,18 +101,20 @@
           {% if paste_ok %}<button type="submit" name="action" value="apply">تطبيق اللصق</button>{% endif %}
         </form>
         {% if preview %}
-          <table class="roster-table">
-            <thead><tr><th>الطالب</th><th>القيمة</th><th>الملاحظة</th></tr></thead>
-            <tbody>
-              {% for row in preview %}
-                <tr {% if row.problem %}class="form-warning"{% endif %}>
-                  <td>{{ row.name }}</td>
-                  <td>{{ row.value }}</td>
-                  <td>{{ row.problem }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+          <div class="table-scroll">
+            <table class="roster-table">
+              <thead><tr><th>الطالب</th><th>القيمة</th><th>الملاحظة</th></tr></thead>
+              <tbody>
+                {% for row in preview %}
+                  <tr {% if row.problem %}class="form-warning"{% endif %}>
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.value }}</td>
+                    <td>{{ row.problem }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
         {% endif %}
       {% endif %}
     {% endif %}

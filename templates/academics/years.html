@@ -9,10 +9,10 @@
   <section class="home">
     <header class="roster-head years-page-head">
       <h1>السنوات الدراسية والصفوف</h1>
-      <nav class="years-page-actions" aria-label="روابط السنة والمواد">
-        <button type="button" class="btn-back" onclick="window.history.back()">← رجوع</button>
+      <div class="form-actions years-page-actions">
         <a class="gold-btn" href="{% url 'academics:subject_list' %}">المواد وتنسيب المعلمين</a>
-      </nav>
+        <button type="button" class="btn-back line-btn" onclick="window.history.back()">← رجوع</button>
+      </div>
     </header>
 
     <form class="record-form year-create" method="post">

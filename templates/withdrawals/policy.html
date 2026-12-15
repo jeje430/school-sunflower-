@@ -8,7 +8,9 @@
   <section class="home">
     <header class="roster-head">
       <h1>سياسة الانسحاب</h1>
-      <a href="{% url 'withdrawals:withdrawal_list' %}">الملفات</a>
+      <div class="form-actions">
+        <a class="line-btn" href="{% url 'withdrawals:withdrawal_list' %}">الملفات</a>
+      </div>
     </header>
     <p>لا يُحسب شهر إلا إذا تجاوزت أيام الحضور فيه الحد المحفوظ هنا. لا رقم ثابت في النظام.</p>
     <form method="post" class="home-panel">

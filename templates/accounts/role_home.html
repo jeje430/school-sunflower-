@@ -6,13 +6,15 @@
 
 {% block workspace_content %}
   <section class="panel">
-    <h1>{{ title }}</h1>
+    <header class="roster-head">
+      <h1>{{ title }}</h1>
+      <div class="form-actions">
+        {% for name, label in links %}
+          <a class="gold-btn" href="{% url name %}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </header>
     <p>{{ lead }}</p>
     <p>{{ weekday }} {{ date_label }} — {{ time_label }}</p>
-    <nav class="roster-tools" aria-label="اختصارات">
-      {% for name, label in links %}
-        <a class="gold-btn" href="{% url name %}">{{ label }}</a>
-      {% endfor %}
-    </nav>
   </section>
 {% endblock %}

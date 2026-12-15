@@ -7,9 +7,47 @@
   <section class="home">
     <header class="roster-head">
       <h1>المواد وتنسيب المعلمين</h1>
+      <div class="form-actions">
+        <a class="gold-btn" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a>
+      </div>
     </header>
-    <p><a class="gold-btn" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a></p>
     {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+
+    {% if structure_year %}
+      <section class="home-panel structure-lock-panel">
+        <h2>قفل هيكل الدرجات — {{ structure_year.name }}</h2>
+        {% if structure_locked %}
+          <p class="form-warning">
+            الهيكل مقفل{% if structure_has_marks %} بعد بدء رصد الدرجات{% endif %}.
+            المحاولات المتبقية لهذه السنة: {{ unlock_attempts_left }} من 3.
+          </p>
+          <form method="post" class="record-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="unlock_structure">
+            <input type="hidden" name="structure_year" value="{{ structure_year.pk }}">
+            <label class="form-row">
+              <span>سبب فك القفل</span>
+              <textarea class="form-control" name="reason" rows="2" required></textarea>
+            </label>
+            <label class="form-row">
+              <span>اكتبي كلمة «تأكيد»</span>
+              <input class="form-control" name="confirmation" required autocomplete="off">
+            </label>
+            <button class="danger-btn" type="submit">فك قفل الهيكل</button>
+          </form>
+        {% elif structure_has_marks %}
+          <p class="profile-note">الهيكل مفتوح مؤقتًا. أعيدي قفله يدويًا بعد إنهاء التعديلات.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="relock_structure">
+            <input type="hidden" name="structure_year" value="{{ structure_year.pk }}">
+            <button class="line-btn" type="submit">إعادة قفل الهيكل</button>
+          </form>
+        {% else %}
+          <p class="profile-note">التعديل مفتوح قبل تسجيل أول درجة في هذه السنة، دون خصم محاولات.</p>
+        {% endif %}
+      </section>
+    {% endif %}
 
     <section class="home-panel">
       <h2>إضافة مادة</h2>
@@ -32,6 +70,93 @@
           </label>
         </div>
         <div class="form-actions"><button class="gold-btn" type="submit">حفظ المادة</button></div>
+      </form>
+    </section>
+
+    <section class="home-panel">
+      <h2>تنسيب مادة لعدة صفوف</h2>
+      <p class="form-hint">حددي الصفوف والدرجة القصوى لكل صف. المواد الموجودة تُحدّث فقط إذا غُيّرت درجتها صراحة.</p>
+      <form class="record-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="assign_subject_classes">
+        <div class="form-grid">
+          <label class="form-row">
+            <span>المادة</span>
+            <select class="form-control" name="subject" required>
+              <option value="">اختر المادة</option>
+              {% for subject in subjects %}
+                {% if subject.is_active %}
+                  <option value="{{ subject.pk }}">{{ subject.name }} — {{ subject.get_grading_type_display }}</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>السنة الدراسية</span>
+            <select class="form-control" name="year" required>
+              <option value="">اختر السنة</option>
+              {% for year in years %}
+                <option value="{{ year.pk }}">{{ year.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>البرنامج</span>
+            <select class="form-control" name="program" required>
+              <option value="">اختر البرنامج</option>
+              {% for program in programs %}
+                <option value="{{ program.pk }}">{{ program.title }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="cb-list-box" data-checkbox-list>
+          <div class="cb-list-toolbar">
+            <label><input type="checkbox" data-select-all> تحديد الكل</label>
+            <input class="form-control" type="search" data-search placeholder="ابحث عن صف">
+            <span>المحدد: <strong data-count>0</strong></span>
+          </div>
+          <div class="cb-list-options">
+            {% for school_class in classes %}
+              <label class="cb-list-option" data-option-row>
+                <input type="checkbox" name="school_classes" value="{{ school_class.pk }}" data-option>
+                <span>{{ school_class.name }}</span>
+                <input class="form-control" type="number" min="0.001" step="0.001" name="final_grade_{{ school_class.pk }}" placeholder="الدرجة القصوى">
+              </label>
+            {% empty %}
+              <p class="form-hint">لا توجد صفوف فعّالة.</p>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-actions"><button class="gold-btn" type="submit">حفظ المواد للصفوف المختارة</button></div>
+      </form>
+    </section>
+
+    <section class="home-panel">
+      <h2>تعبئة مواد افتراضية سريعة</h2>
+      <p class="form-hint">تضيف المواد الناقصة فقط؛ لا تغيّر أي مادة أو درجة قصوى مخصصة مسبقًا.</p>
+      <form class="form-grid" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="seed_default_subjects">
+        <label class="form-row">
+          <span>السنة الدراسية</span>
+          <select class="form-control" name="year" required>
+            <option value="">اختر السنة</option>
+            {% for year in years %}
+              <option value="{{ year.pk }}">{{ year.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="form-row">
+          <span>الصف</span>
+          <select class="form-control" name="school_class" required>
+            <option value="">اختر الصف</option>
+            {% for school_class in classes %}
+              <option value="{{ school_class.pk }}">{{ school_class.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="form-actions"><button class="line-btn" type="submit">إضافة المواد الافتراضية الناقصة</button></div>
       </form>
     </section>
 

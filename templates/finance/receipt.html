@@ -7,7 +7,7 @@
   <section class="roster">
     <header class="roster-head">
       <h1>إيصال {{ receipt.number }}</h1>
-      <div class="roster-actions">
+      <div class="roster-actions form-actions">
         <a class="gold-btn" href="{% url 'finance:receipt' payment.pk %}?pdf=1&size=a4">PDF بحجم A4</a>
         <a class="line-btn" href="{% url 'finance:receipt' payment.pk %}?pdf=1&size=a5">PDF بحجم A5</a>
       </div>

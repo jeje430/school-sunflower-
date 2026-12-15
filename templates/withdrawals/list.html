@@ -8,12 +8,14 @@
   <section class="home">
     <header class="roster-head">
       <h1>الانسحاب والنقل</h1>
-      {% if user.role == "admin" or user.role == "registrar" %}
-        <a class="gold-btn" href="{% url 'withdrawals:withdrawal_create' %}">ملف جديد</a>
-      {% endif %}
-      {% if user.role == "admin" %}
-        <a href="{% url 'withdrawals:withdrawal_policy' %}">السياسة</a>
-      {% endif %}
+      <div class="form-actions">
+        {% if user.role == "admin" or user.role == "registrar" %}
+          <a class="gold-btn" href="{% url 'withdrawals:withdrawal_create' %}">ملف جديد</a>
+        {% endif %}
+        {% if user.role == "admin" %}
+          <a class="line-btn" href="{% url 'withdrawals:withdrawal_policy' %}">السياسة</a>
+        {% endif %}
+      </div>
     </header>
     <div class="table-scroll">
       <table class="roster-table">

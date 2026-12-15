@@ -93,6 +93,8 @@ def template_payload(template):
         "show_signoff": template.show_signoff,
         "signoff_admin": template.signoff_admin,
         "signoff_exams": template.signoff_exams,
+        "signoff_homeroom": template.signoff_homeroom,
+        "signoff_registrar": template.signoff_registrar,
         "signoff_parent": template.signoff_parent,
         "show_average": template.show_average,
         "show_rank": template.show_rank,
@@ -354,6 +356,8 @@ def _issue(student, section, month, template, stats, user, approver_name, approv
     return ReportSnapshot.objects.create(
         student=student,
         section=section,
+        report_type=ReportSnapshot.ReportType.MONTHLY,
+        academic_year=month.academic_year,
         month=month,
         version=version,
         is_current=True,
@@ -435,24 +439,31 @@ def reissue_students(user, students, section, month, reason, request):
     return created
 
 
-def current_snapshots(student):
+def current_snapshots(student, report_type=None):
+    rows = ReportSnapshot.objects.filter(student=student, is_current=True)
+    if report_type is not None:
+        rows = rows.filter(report_type=report_type)
     return list(
-        ReportSnapshot.objects.filter(student=student, is_current=True)
-        .select_related("month", "month__academic_year", "section", "section__school_class")
+        rows.select_related("month", "month__academic_year", "section", "section__school_class")
         .order_by("month__start_date", "month_id")
     )
 
 
 def history_snapshots(student, month):
     return list(
-        ReportSnapshot.objects.filter(student=student, month=month, is_current=False)
+        ReportSnapshot.objects.filter(
+            student=student,
+            month=month,
+            report_type=ReportSnapshot.ReportType.MONTHLY,
+            is_current=False,
+        )
         .select_related("month")
         .order_by("version")
     )
 
 
 def yearly_sheet(student):
-    current = current_snapshots(student)
+    current = current_snapshots(student, ReportSnapshot.ReportType.MONTHLY)
     if not current:
         return None
     year = current[0].month.academic_year
@@ -591,6 +602,8 @@ def signoff_rows(sheet):
     template = sheet["template"]
     columns = sheet["columns"]
     lines = (
+        ("homeroom", template.get("signoff_homeroom") or ""),
+        ("registrar", template.get("signoff_registrar") or ""),
         ("admin", template.get("signoff_admin") or ""),
         ("exams", template.get("signoff_exams") or ""),
         ("parent", template.get("signoff_parent") or ""),
@@ -606,6 +619,8 @@ def signoff_rows(sheet):
             if key == "parent":
                 ack = column.get("ack")
                 cells.append("" if ack is None else f"{ack.guardian_name} {format_when(ack.acknowledged_at)}")
+            elif key in ("homeroom", "registrar"):
+                cells.append("")
             elif key == "admin":
                 cells.append(_signed(signoff.get("admin_name"), signoff.get("admin_at")))
             else:
@@ -689,6 +704,10 @@ def save_template(user, posted, request):
         if not value:
             raise SheetError("حقول القالب مطلوبة.")
         setattr(template, field, value)
+    for field in ("signoff_homeroom", "signoff_registrar"):
+        value = (posted.get(field) or getattr(template, field, "") or "").strip()
+        if value:
+            setattr(template, field, value)
     template.header_lines = (posted.get("header_lines") or "").strip()
     template.show_evaluation = posted.get("show_evaluation") == "1"
     template.show_signoff = posted.get("show_signoff") == "1"

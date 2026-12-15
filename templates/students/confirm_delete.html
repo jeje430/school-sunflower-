@@ -6,15 +6,21 @@
 
 {% block workspace_content %}
   <section class="panel empty-panel">
-    <h1>حذف {{ student.full_name }}</h1>
+    <header class="roster-head">
+      <h1>حذف {{ student.full_name }}</h1>
+    </header>
     {% if delete_block %}
       <p>{{ delete_block }}</p>
-      <p><a class="line-btn" href="{% url 'students:archive' student.pk %}">أرشفة</a></p>
+      <div class="form-actions">
+        <a class="line-btn" href="{% url 'students:archive' student.pk %}">أرشفة</a>
+      </div>
     {% else %}
     <p>الرقم {{ student.number }}. الحذف نهائي من سجل الطلاب.</p>
     <form method="post" class="form-actions">
       {% csrf_token %}
-      <button class="gold-btn" type="submit">تأكيد الحذف</button>
+      <div class="form-actions">
+        <button class="gold-btn" type="submit">تأكيد الحذف</button>
+      </div>
     </form>
     {% endif %}
   </section>

@@ -73,8 +73,8 @@
                     {% if choice.kind == "rating" %}
                       <select class="form-control" name="grade-{{ line.student.pk }}">
                         <option value=""></option>
-                        {% for word in ratings %}
-                          <option value="{{ word }}" {% if line.grade == word %}selected{% endif %}>{{ word }}</option>
+                        {% for rating in ratings %}
+                          <option value="{{ rating.value }}" {% if line.grade == rating.value %}selected{% endif %}>{{ rating.text }}</option>
                         {% endfor %}
                       </select>
                     {% else %}
@@ -89,7 +89,7 @@
             </tbody>
           </table>
         </div>
-        <button class="gold-btn" type="submit">حفظ الدرجات 💾</button>
+        <button class="gold-btn" type="submit">حفظ الدرجات</button>
       </form>
     {% endif %}
     <script>

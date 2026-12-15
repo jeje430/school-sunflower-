@@ -8,7 +8,9 @@
   <section class="home">
     <header class="roster-head">
       <h1>قرارات الترفيع</h1>
-      <a href="{% url 'students:year_rollover' %}">إغلاق السنة</a>
+      <div class="form-actions">
+        <a class="line-btn" href="{% url 'students:year_rollover' %}">إغلاق السنة</a>
+      </div>
     </header>
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
     <p>السياسة: {% if policy == "block" %}منع إعادة القيد عند وجود متبقٍ من السنوات السابقة{% else %}تنبيه فقط{% endif %}</p>

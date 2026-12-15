@@ -7,9 +7,9 @@
   <section class="roster">
     <header class="roster-head">
       <h1>المصروفات وحساب المدرسة</h1>
-      <div class="roster-actions">
+      <div class="roster-actions form-actions">
         <button class="gold-btn" type="button" id="open-expense">+ تسجيل مصروف جديد</button>
-        <a class="line-btn" href="{% url 'finance:expenses_pdf' %}?year={% if year %}{{ year.pk }}{% endif %}&month={{ month }}">🖨️ طباعة كشف المصروفات PDF</a>
+        <a class="line-btn" href="{% url 'finance:expenses_pdf' %}?year={% if year %}{{ year.pk }}{% endif %}&month={{ month }}">طباعة كشف المصروفات PDF</a>
         <a class="line-btn" href="{% url 'finance:expenses_csv' %}?year={% if year %}{{ year.pk }}{% endif %}&month={{ month }}">تصدير Excel</a>
         <a class="line-btn" href="{% url 'finance:expense_categories' %}">التصنيفات</a>
       </div>

@@ -11,12 +11,12 @@
     </header>
     <div class="grade-cards">
       <a class="grade-card" href="{% url 'grades:grade_entry' %}">
-        <strong>رصد درجات المواد ✍️</strong>
+        <strong>رصد درجات المواد</strong>
         <p>اختر الصف والشهر والمادة، وأدخل درجات الطلاب من الدرجة النهائية المعتمدة، ثم اضغط حفظ الدرجات.</p>
       </a>
       {% if "admin" in user.role_names or "exams_coordinator" in user.role_names %}
         <a class="grade-card" href="{% url 'academics:monthly_sheet' %}">
-          <strong>اعتماد وطباعة الصحائف 🖨️</strong>
+          <strong>اعتماد وطباعة الصحائف</strong>
           <p>عاين الصحيفة الشهرية الكاملة للطالب، اطبعها PDF، أو اعتمدها وانشرها لبوابة ولي الأمر.</p>
         </a>
       {% endif %}

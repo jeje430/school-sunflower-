@@ -15,18 +15,20 @@
     {% else %}
       <p>لا درجات.</p>
     {% endif %}
-    <table class="roster-table">
-      <thead><tr><th>الاسم</th><th>رقم الجلوس</th><th>الدرجة</th></tr></thead>
-      <tbody>
-        {% for line in lines %}
-          <tr>
-            <td>{{ line.student.full_name }}</td>
-            <td>{{ line.student.seat_number }}</td>
-            <td>{{ line.text|default:"فارغ" }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table class="roster-table">
+        <thead><tr><th>الاسم</th><th>رقم الجلوس</th><th>الدرجة</th></tr></thead>
+        <tbody>
+          {% for line in lines %}
+            <tr>
+              <td>{{ line.student.full_name }}</td>
+              <td>{{ line.student.seat_number }}</td>
+              <td>{{ line.text|default:"فارغ" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     <form method="post" action="{% url 'grading:grading_review_return' mark_set.pk %}">
       {% csrf_token %}
       <label>ملاحظة الإرجاع <input name="note"></label>

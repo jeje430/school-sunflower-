@@ -7,7 +7,11 @@
   <section class="roster">
     <header class="roster-head">
       <h1>الدفعات</h1>
-      {% if can_record %}<a class="gold-btn" href="{% url 'finance:payment_create' %}">تسجيل دفعة</a>{% endif %}
+      {% if can_record %}
+        <div class="form-actions">
+          <a class="gold-btn" href="{% url 'finance:payment_create' %}">تسجيل دفعة</a>
+        </div>
+      {% endif %}
     </header>
     {% include "finance/setup_nav.html" %}
     {% include "finance/kpi_cards.html" %}

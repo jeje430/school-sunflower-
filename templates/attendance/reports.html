@@ -6,7 +6,9 @@
   <section class="roster">
     <header class="roster-head">
       <h1>تقارير الحضور</h1>
-      <a class="line-btn" href="{% url 'accounts:attendance' %}">سجل الحضور</a>
+      <div class="form-actions">
+        <a class="line-btn" href="{% url 'accounts:attendance' %}">سجل الحضور</a>
+      </div>
     </header>
     <form method="get">
       <label for="month">الشهر</label>

@@ -4,7 +4,9 @@
 {% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="home">
-    <h1>{{ student.full_name }}</h1>
+    <header class="roster-head">
+      <h1>{{ student.full_name }}</h1>
+    </header>
     <p>رقم الجلوس: {{ student.seat_number }}</p>
     <p>الصف: {{ student.school_class.name }}</p>
     <p>الشعبة: {{ section.name }}</p>
