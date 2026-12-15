@@ -37,7 +37,6 @@
 
     <section class="home-panel">
       <h2>تنسيب معلم لمادة</h2>
-      <p class="form-hint">يُحفظ التنسيب للسنة والصف والشعبة والبرنامج المحددين. إذا لم تكن المادة مضافة إلى هيكل الصف، حدّد درجتها النهائية أو سلم تقديرها.</p>
       <form id="teacher-assignment-form" class="record-form" method="post">
         {% csrf_token %}
         <input type="hidden" name="action" value="assign_teacher">

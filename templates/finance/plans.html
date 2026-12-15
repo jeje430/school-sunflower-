@@ -8,7 +8,7 @@
     <header class="roster-head"><h1>خطط الأقساط</h1></header>
     {% include "finance/setup_nav.html" %}
     {% if error %}<p class="form-warning">{{ error }}</p>{% endif %}
-    <p class="form-hint">أنشئ خطة بتواريخ شهرية ونسب مجموعها 100%. اختر «الخطة الافتراضية» لتطبيقها على فواتير الطلاب الجدد.</p>
+    <p class="form-hint">أنشئ خطة بتواريخ شهرية ونسب مجموعها 100%.</p>
     <form method="post" class="form-grid panel">
       {% csrf_token %}
       <input type="hidden" name="action" value="create">

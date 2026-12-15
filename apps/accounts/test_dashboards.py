@@ -292,7 +292,7 @@ class DashboardReportTests(TestCase):
         self.assertContains(home, localize(family_figures(self.today)["total"]))
         self.assertContains(home, localize(balance.pending_cheques))
         self.assertNotContains(home, "hidden-lock-key@example.com")
-        self.assertContains(home, "الأرقام من رصيد العائلة وملخص الصندوق وملخص الحضور.")
+        self.assertNotContains(home, "الأرقام من رصيد العائلة وملخص الصندوق وملخص الحضور.")
         _role("admin")
         saved = self.client.post(
             reverse("accounts:welcome"),
