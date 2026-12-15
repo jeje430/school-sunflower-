@@ -4,16 +4,33 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Max, Q
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
-from django.db.models import Q
-
+from apps.accounts.models import User
 from apps.accounts.views import _admin_or_login, forbid_unless_admin
 from apps.students.models import Student
 
 from .audit import write_audit
-from .models import AcademicYear, ClassFee, ClassSection, MonthlyReport, ReportLine, SchoolClass
+from .grading import GradingError, replace_teacher_assignment, save_assignment
+from .models import (
+    AcademicYear,
+    ClassFee,
+    ClassSection,
+    ClassSubject,
+    MonthlyReport,
+    Program,
+    RatingScale,
+    ReportLine,
+    SchoolClass,
+    Subject,
+    TeacherAssignment,
+)
 from .profile import school_now
 
 MONTHS = (
@@ -379,3 +396,318 @@ def _save_report(student, period, rows, absence, notes, publish):
         )
         position += 1
     return report
+
+
+@login_required
+def subject_list_view(request):
+    blocked = forbid_unless_admin(request)
+    if blocked:
+        return blocked
+
+    error = ""
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "create_subject":
+            name = (request.POST.get("name") or "").strip()
+            grading_type = request.POST.get("grading_type") or ""
+            if not name or len(name) > 160:
+                error = "اكتب اسم المادة، بحد أقصى 160 حرفًا."
+            elif grading_type not in Subject.GradingType.values:
+                error = "اختر نوع تقدير صحيحًا."
+            elif Subject.objects.filter(name__iexact=name).exists():
+                error = "هذه المادة موجودة مسبقًا."
+            else:
+                with transaction.atomic():
+                    subject = Subject.objects.create(name=name, grading_type=grading_type)
+                    write_audit(
+                        request.user,
+                        "create_subject",
+                        "subjects",
+                        subject.pk,
+                        new_value={"name": subject.name, "grading_type": subject.grading_type},
+                        request=request,
+                    )
+                messages.success(request, "تمت إضافة المادة.")
+                return redirect("academics:subject_list")
+        elif action == "replace_teacher":
+            assignment_id = (request.POST.get("assignment") or "").strip()
+            teacher_id = (request.POST.get("teacher") or "").strip()
+            assignment = (
+                TeacherAssignment.objects.filter(
+                    pk=assignment_id,
+                    status=TeacherAssignment.Status.ACTIVE,
+                ).first()
+                if assignment_id.isdigit()
+                else None
+            )
+            teacher = (
+                User.objects.filter(
+                    pk=teacher_id,
+                    role=User.Role.TEACHER,
+                    is_active=True,
+                ).first()
+                if teacher_id.isdigit()
+                else None
+            )
+            if assignment is None or teacher is None:
+                error = "اختر تنسيبًا ساريًا ومعلمة مفعّلة."
+            else:
+                try:
+                    weekly_classes = int(request.POST.get("weekly_classes") or "")
+                except ValueError:
+                    weekly_classes = 0
+                try:
+                    class_rate = Decimal(
+                        (request.POST.get("class_rate") or "").strip().replace(",", ".")
+                    ).quantize(Decimal("0.01"))
+                except (InvalidOperation, AttributeError):
+                    class_rate = None
+
+                if weekly_classes < 1:
+                    error = "عدد الحصص الأسبوعية يجب أن يكون رقمًا أكبر من صفر."
+                elif class_rate is None or not class_rate.is_finite() or class_rate < 0:
+                    error = "سعر الحصة يجب أن يكون رقمًا غير سالب."
+                else:
+                    try:
+                        replace_teacher_assignment(
+                            request.user,
+                            assignment,
+                            teacher,
+                            weekly_classes,
+                            class_rate,
+                            request,
+                        )
+                    except GradingError as exc:
+                        error = exc.message
+                    except (IntegrityError, ValidationError) as exc:
+                        error = (
+                            " ".join(exc.messages)
+                            if isinstance(exc, ValidationError)
+                            else "تعذّر استبدال المعلمة."
+                        )
+                    else:
+                        messages.success(request, "تم استبدال المعلمة وتحديث الحصص وسعر الحصة.")
+                        return redirect("academics:subject_list")
+        elif action == "assign_teacher":
+            subject_id = (request.POST.get("subject") or "").strip()
+            year_id = (request.POST.get("year") or "").strip()
+            class_id = (request.POST.get("school_class") or "").strip()
+            section_id = (request.POST.get("section") or "").strip()
+            program_id = (request.POST.get("program") or "").strip()
+            teacher_id = (request.POST.get("teacher") or "").strip()
+            subject = Subject.objects.filter(pk=subject_id, is_active=True).first() if subject_id.isdigit() else None
+            year = AcademicYear.objects.filter(pk=year_id).first() if year_id.isdigit() else None
+            school_class = (
+                SchoolClass.objects.filter(pk=class_id, is_active=True).first() if class_id.isdigit() else None
+            )
+            section = ClassSection.objects.filter(pk=section_id).first() if section_id.isdigit() else None
+            program = Program.objects.filter(pk=program_id).first() if program_id.isdigit() else None
+            teacher = (
+                User.objects.filter(
+                    pk=teacher_id,
+                    role=User.Role.TEACHER,
+                    is_active=True,
+                ).first()
+                if teacher_id.isdigit()
+                else None
+            )
+
+            if any(value is None for value in (subject, year, school_class, section, program, teacher)):
+                error = "اختر مادة وسنة وصفًا وشعبة وبرنامجًا ومعلمًا مفعّلًا."
+            elif section.year_id != year.pk or section.school_class_id != school_class.pk:
+                error = "الشعبة المختارة لا تتبع السنة والصف المحددين."
+            else:
+                try:
+                    weekly_classes = int(request.POST.get("weekly_classes") or "")
+                except ValueError:
+                    weekly_classes = 0
+                if weekly_classes < 1:
+                    error = "عدد الحصص الأسبوعية يجب أن يكون رقمًا أكبر من صفر."
+
+                try:
+                    class_rate = Decimal(
+                        (request.POST.get("class_rate") or "0").strip().replace(",", ".")
+                    ).quantize(Decimal("0.01"))
+                except (InvalidOperation, AttributeError):
+                    class_rate = None
+                if not error and (class_rate is None or not class_rate.is_finite() or class_rate < 0):
+                    error = "سعر الحصة يجب أن يكون رقمًا غير سالب."
+
+                class_subject = None
+                final_grade = None
+                rating_scale = None
+                if not error:
+                    class_subject = ClassSubject.objects.filter(
+                        academic_year=year,
+                        school_class=school_class,
+                        program=program,
+                        subject=subject,
+                    ).first()
+                    if class_subject is None and subject.grading_type == Subject.GradingType.NUMERIC:
+                        try:
+                            final_grade = Decimal(
+                                (request.POST.get("final_grade") or "").strip().replace(",", ".")
+                            ).quantize(Decimal("0.001"))
+                        except (InvalidOperation, AttributeError):
+                            final_grade = None
+                        if final_grade is None or not final_grade.is_finite() or final_grade <= 0:
+                            error = "أدخل الدرجة النهائية للمادة، ويجب أن تكون أكبر من صفر."
+                    elif class_subject is None:
+                        scale_id = (request.POST.get("rating_scale") or "").strip()
+                        rating_scale = (
+                            RatingScale.objects.filter(pk=scale_id).first() if scale_id.isdigit() else None
+                        )
+                        if rating_scale is None:
+                            error = "اختر سلم التقدير للمادة."
+                    elif class_subject is not None and (
+                        (
+                            subject.grading_type == Subject.GradingType.NUMERIC
+                            and class_subject.final_grade is None
+                        )
+                        or (
+                            subject.grading_type == Subject.GradingType.RATING
+                            and class_subject.rating_scale_id is None
+                        )
+                    ):
+                        error = "هيكل المادة في هذا الصف غير مكتمل. أكمل الدرجة النهائية أو سلم التقدير أولًا."
+
+                if not error:
+                    try:
+                        with transaction.atomic():
+                            if class_subject is None:
+                                last_position = (
+                                    ClassSubject.objects.filter(
+                                        academic_year=year,
+                                        school_class=school_class,
+                                        program=program,
+                                    )
+                                    .aggregate(max_position=Max("position"))["max_position"]
+                                )
+                                class_subject = ClassSubject(
+                                    academic_year=year,
+                                    school_class=school_class,
+                                    program=program,
+                                    subject=subject,
+                                    final_grade=final_grade,
+                                    rating_scale=rating_scale,
+                                    position=0 if last_position is None else last_position + 1,
+                                )
+                                class_subject.full_clean()
+                                class_subject.save()
+
+                            previous = TeacherAssignment.objects.filter(
+                                academic_year=year,
+                                section=section,
+                                subject=subject,
+                                program=program,
+                                teacher=teacher,
+                                status=TeacherAssignment.Status.ACTIVE,
+                            ).first()
+                            assignment, assignment_error = save_assignment(
+                                request.user,
+                                year,
+                                section,
+                                subject,
+                                program,
+                                teacher,
+                                request.POST.get("confirm_second_teacher") == "1",
+                                request,
+                            )
+                            if assignment_error:
+                                raise GradingError(assignment_error)
+                            if assignment is None:
+                                raise GradingError("تعذّر حفظ تنسيب المعلم.")
+
+                            old_values = None if previous is None else {
+                                "weekly_classes": previous.weekly_classes,
+                                "class_rate": str(previous.class_rate),
+                            }
+                            new_values = {
+                                "weekly_classes": weekly_classes,
+                                "class_rate": str(class_rate),
+                            }
+                            if old_values != new_values:
+                                assignment.weekly_classes = weekly_classes
+                                assignment.class_rate = class_rate
+                                assignment.full_clean()
+                                assignment.save(update_fields=["weekly_classes", "class_rate"])
+                                write_audit(
+                                    request.user,
+                                    "update_teacher_assignment_compensation",
+                                    "teacher_assignments",
+                                    assignment.pk,
+                                    old_value=old_values,
+                                    new_value=new_values,
+                                    request=request,
+                                )
+                    except GradingError as exc:
+                        error = exc.message
+                    except (IntegrityError, ValidationError) as exc:
+                        error = (
+                            " ".join(exc.messages)
+                            if isinstance(exc, ValidationError)
+                            else "تعذّر حفظ تنسيب المعلم."
+                        )
+                    else:
+                        messages.success(request, "تم تنسيب المعلم وحفظ الحصص وسعر الحصة.")
+                        return redirect("academics:subject_list")
+        else:
+            error = "تعذّر تحديد الإجراء المطلوب."
+
+    return render(
+        request,
+        "academics/subjects.html",
+        {
+            "active": "subjects",
+            "error": error,
+            "form_data": request.POST if error else {},
+            "grading_types": Subject.GradingType.choices,
+            "subjects": Subject.objects.order_by("name", "id"),
+            "years": AcademicYear.objects.all(),
+            "classes": SchoolClass.objects.filter(is_active=True),
+            "sections": ClassSection.objects.filter(school_class__isnull=False).select_related(
+                "year", "school_class"
+            ),
+            "programs": Program.objects.all(),
+            "teachers": User.objects.filter(role=User.Role.TEACHER, is_active=True).order_by(
+                "first_name", "last_name", "username"
+            ),
+            "rating_scales": RatingScale.objects.all(),
+            "assignments": TeacherAssignment.objects.filter(
+                status=TeacherAssignment.Status.ACTIVE
+            ).select_related(
+                "academic_year", "school_class", "section", "subject", "program", "teacher"
+            ),
+        },
+    )
+
+
+@login_required
+@require_POST
+def delete_subject_view(request, pk):
+    blocked = forbid_unless_admin(request)
+    if blocked:
+        return blocked
+    subject = Subject.objects.filter(pk=pk).first()
+    if subject is None:
+        messages.error(request, "المادة غير موجودة.")
+        return redirect("academics:subject_list")
+    if subject.class_subjects.exists() or subject.teacher_assignments.exists():
+        messages.error(request, "لا يمكن حذف مادة مرتبطة بهيكل دراسي أو تنسيب معلم.")
+        return redirect("academics:subject_list")
+    try:
+        with transaction.atomic():
+            subject.delete()
+            write_audit(
+                request.user,
+                "delete_subject",
+                "subjects",
+                subject.pk,
+                old_value={"name": subject.name, "grading_type": subject.grading_type},
+                request=request,
+            )
+    except ProtectedError:
+        messages.error(request, "لا يمكن حذف مادة مستخدمة في سجلات دراسية.")
+    else:
+        messages.success(request, "تم حذف المادة غير المستخدمة.")
+    return redirect("academics:subject_list")

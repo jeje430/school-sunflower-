@@ -611,6 +611,8 @@ class TeacherAssignment(models.Model):
         on_delete=models.PROTECT,
         related_name="teaching_assignments",
     )
+    weekly_classes = models.PositiveIntegerField("الحصص الأسبوعية", default=4)
+    class_rate = models.DecimalField("سعر الحصة", max_digits=10, decimal_places=2, default=0)
     status = models.CharField("الحالة", max_length=20, choices=Status.choices, default=Status.ACTIVE)
 
     class Meta:

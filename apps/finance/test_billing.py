@@ -13,6 +13,7 @@ from apps.finance.billing import (
     DUE_ERROR,
     add_optional,
     apply_recalculation,
+    default_plan,
     generate_invoices,
     invoice_status,
     money_summary,
@@ -122,6 +123,98 @@ class BillingTests(TestCase):
             ).status_code,
             403,
         )
+
+    def test_admin_can_create_default_and_deactivate_generated_installment_plan(self):
+        self.client.force_login(self.admin)
+        created = self.client.post(
+            reverse("finance:plans"),
+            {
+                "action": "create",
+                "plan_name": "خطة ثلاثة أقساط",
+                "start_date": "2036-10-01",
+                "interval_months": "3",
+                "installments_count": "3",
+            },
+            **HOST,
+        )
+        self.assertRedirects(created, reverse("finance:plans"), fetch_redirect_response=False)
+        plan = InstallmentPlan.objects.get(name="خطة ثلاثة أقساط")
+        items = list(plan.items.order_by("sequence"))
+        self.assertEqual(
+            [(item.due_date, item.percentage) for item in items],
+            [
+                (date(2036, 10, 1), Decimal("33.333")),
+                (date(2037, 1, 1), Decimal("33.333")),
+                (date(2037, 4, 1), Decimal("33.334")),
+            ],
+        )
+        self.assertEqual(sum((item.percentage for item in items), Decimal("0")), Decimal("100.000"))
+
+        selected = self.client.post(
+            reverse("finance:plans"),
+            {"action": "default", "plan": str(plan.pk)},
+            **HOST,
+        )
+        self.assertRedirects(selected, reverse("finance:plans"), fetch_redirect_response=False)
+        self.assertEqual(default_plan(), plan)
+
+        toggle_url = reverse("finance:toggle_plan_status", args=[plan.pk])
+        self.assertEqual(self.client.get(toggle_url, **HOST).status_code, 405)
+        default_cannot_be_disabled = self.client.post(
+            toggle_url, **HOST
+        )
+        self.assertRedirects(default_cannot_be_disabled, reverse("finance:plans"), fetch_redirect_response=False)
+        plan.refresh_from_db()
+        self.assertTrue(plan.is_active)
+
+        replacement = InstallmentPlan.objects.create(name="الخطة البديلة")
+        InstallmentPlanItem.objects.create(
+            plan=replacement,
+            sequence=1,
+            due_date=date(2037, 10, 1),
+            percentage=Decimal("100.000"),
+        )
+        self.client.post(
+            reverse("finance:plans"),
+            {"action": "default", "plan": str(replacement.pk)},
+            **HOST,
+        )
+        disabled = self.client.post(toggle_url, **HOST)
+        self.assertRedirects(disabled, reverse("finance:plans"), fetch_redirect_response=False)
+        plan.refresh_from_db()
+        self.assertFalse(plan.is_active)
+        self.assertEqual(default_plan(), replacement)
+
+    def test_only_admin_can_manage_installment_plans(self):
+        self.client.force_login(self.finance)
+        self.assertEqual(self.client.get(reverse("finance:plans"), **HOST).status_code, 403)
+        plan = InstallmentPlan.objects.create(name="خطة مقيّدة")
+        self.assertEqual(
+            self.client.post(reverse("finance:toggle_plan_status", args=[plan.pk]), **HOST).status_code,
+            403,
+        )
+        plan.refresh_from_db()
+        self.assertTrue(plan.is_active)
+
+    def test_generated_installment_dates_must_stay_inside_academic_year(self):
+        self.year.start_date = date(2036, 9, 1)
+        self.year.end_date = date(2037, 6, 30)
+        self.year.save(update_fields=["start_date", "end_date"])
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("finance:plans"),
+            {
+                "action": "create",
+                "plan_name": "خطة تتجاوز السنة",
+                "start_date": "2037-01-31",
+                "interval_months": "3",
+                "installments_count": "3",
+            },
+            **HOST,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "ضمن حدود السنة الدراسية")
+        self.assertFalse(InstallmentPlan.objects.filter(name="خطة تتجاوز السنة").exists())
 
     def test_flat_and_per_class_items_are_charged_differently(self):
         books = FeeType.objects.create(name="كتب فحص", pricing_mode=FeeType.Mode.FLAT, is_optional=False)

@@ -9,6 +9,7 @@
       <a href="{% url 'finance:expenses' %}">المصروفات</a>
       {% if request.user.role == "admin" %}
         <a href="{% url 'finance:fee_settings' %}">هيكل الرسوم</a>
+        <a href="{% url 'finance:plans' %}">خطط الأقساط</a>
       {% endif %}
     </nav>
     <div class="finance-entry-cards">
@@ -24,6 +25,12 @@
           <h2>هيكل الرسوم وأسعار الصفوف</h2>
           <p>إدارة تجديد القيد والأسعار العامة واستثناءات الصفوف والرسوم الإضافية.</p>
           <strong>فتح إعداد الرسوم ←</strong>
+        </a>
+        <a class="finance-entry-card" href="{% url 'finance:plans' %}">
+          <span class="finance-entry-card-label">خطط الأقساط</span>
+          <h2>إدارة خطط الأقساط</h2>
+          <p>إنشاء جداول استحقاق الأقساط وتحديد الخطة الافتراضية للطلاب الجدد.</p>
+          <strong>إدارة الخطط ←</strong>
         </a>
       {% endif %}
     </div>

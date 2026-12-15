@@ -13,5 +13,7 @@ urlpatterns = [
     path("withdrawals/", report_center.withdrawals_report, name="report_withdrawals"),
     path("coverage/", report_center.coverage_report, name="report_coverage"),
     path("years/", views.school_years, name="years"),
+    path("subjects/", views.subject_list_view, name="subject_list"),
+    path("subjects/<int:pk>/delete/", views.delete_subject_view, name="delete_subject"),
     path("monthly/", official_views.monthly_sheet, name="monthly_sheet"),
 ]

@@ -422,6 +422,70 @@ def reassign_teacher(user, year, source, target, request):
     return moved
 
 
+@transaction.atomic
+def replace_teacher_assignment(user, assignment, target, weekly_classes, class_rate, request):
+    _admin(user)
+    _teacher(target)
+    row = TeacherAssignment.objects.select_for_update().filter(
+        pk=assignment.pk,
+        status=TeacherAssignment.Status.ACTIVE,
+    ).first()
+    if row is None:
+        raise GradingError("التنسيب غير موجود أو لم يعد ساريًا.")
+    if row.teacher_id == target.pk:
+        raise GradingError("المعلمة الجديدة هي المعلمة الحالية لهذا التنسيب.")
+
+    try:
+        weekly_classes = int(weekly_classes)
+    except (TypeError, ValueError):
+        raise GradingError("عدد الحصص الأسبوعية يجب أن يكون رقمًا أكبر من صفر.") from None
+    if weekly_classes < 1:
+        raise GradingError("عدد الحصص الأسبوعية يجب أن يكون رقمًا أكبر من صفر.")
+
+    try:
+        class_rate = Decimal(str(class_rate)).quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError):
+        raise GradingError("سعر الحصة يجب أن يكون رقمًا غير سالب.") from None
+    if not class_rate.is_finite() or class_rate < 0:
+        raise GradingError("سعر الحصة يجب أن يكون رقمًا غير سالب.")
+
+    already_assigned = TeacherAssignment.objects.filter(
+        academic_year=row.academic_year,
+        section=row.section,
+        subject=row.subject,
+        program=row.program,
+        teacher=target,
+        status=TeacherAssignment.Status.ACTIVE,
+    ).exclude(pk=row.pk).exists()
+    if already_assigned:
+        raise GradingError("المعلمة الجديدة لديها تنسيب ساري لهذه المادة والشعبة.")
+
+    old_values = {
+        "teacher": row.teacher_id,
+        "weekly_classes": row.weekly_classes,
+        "class_rate": str(row.class_rate),
+    }
+    row.teacher = target
+    row.weekly_classes = weekly_classes
+    row.class_rate = class_rate
+    row.full_clean()
+    row.save(update_fields=["teacher", "weekly_classes", "class_rate"])
+    write_audit(
+        user,
+        "replace_teacher_assignment",
+        "teacher_assignments",
+        row.pk,
+        old_value=old_values,
+        new_value={
+            "teacher": target.pk,
+            "weekly_classes": weekly_classes,
+            "class_rate": str(class_rate),
+        },
+        request=request,
+    )
+    return row
+
+
 def _section_in_year(year, school_class, name):
     return ClassSection.objects.filter(year=year, school_class=school_class, name=name).first()
 
@@ -477,7 +541,11 @@ def copy_assignments_as_draft(user, source_year, target_year, request):
             program=row.program,
             teacher=row.teacher,
             status=TeacherAssignment.Status.DRAFT,
-            defaults={"school_class": row.school_class},
+            defaults={
+                "school_class": row.school_class,
+                "weekly_classes": row.weekly_classes,
+                "class_rate": row.class_rate,
+            },
         )
         if created:
             drafted.append(draft.pk)

@@ -14,6 +14,8 @@
 | `academics:report_students` | تقرير الطلاب والقيد | admin، general_staff، registrar |
 | `academics:report_withdrawals` | تقرير الانسحاب | admin، finance، registrar |
 | `academics:reports_center` | التقارير | admin، finance، general_staff، registrar |
+| `academics:delete_subject` | حذف مادة غير مستخدمة | admin (POST) |
+| `academics:subject_list` | المواد وتنسيب المعلمين | admin |
 | `academics:years` | السنوات والصفوف | admin |
 | `accounts:activity_disable` | إيقاف من شاشة النشاط | admin |
 | `accounts:activity_user` | نشاط موظف | admin |
@@ -58,6 +60,7 @@
 | `finance:payment_preview` | معاينة التوزيع | admin، finance، general_staff |
 | `finance:payments` | الدفعات | admin، finance، general_staff |
 | `finance:plans` | خطط الأقساط | admin |
+| `finance:toggle_plan_status` | تفعيل أو تعطيل خطة أقساط | admin (POST) |
 | `finance:receipt` | إيصال | admin، finance، general_staff |
 | `finance:reminder_open` | فتح تذكير واتساب | admin، finance، general_staff |
 | `finance:reminder_queue` | طابور التذكير | admin، finance، general_staff |

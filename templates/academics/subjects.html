@@ -1,0 +1,230 @@
+{% extends "app_frame.html" %}
+{% block frame_title %}المواد وتنسيب المعلمين{% endblock %}
+{% block body_class %}page-app page-roster{% endblock %}
+{% block sidebar %}{% include "shell/sidebar.html" %}{% endblock %}
+
+{% block workspace_content %}
+  <section class="home">
+    <header class="roster-head">
+      <h1>المواد وتنسيب المعلمين</h1>
+    </header>
+    <p><a class="line-btn" href="{% url 'academics:years' %}">السنوات الدراسية والصفوف</a></p>
+    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+
+    <section class="home-panel">
+      <h2>إضافة مادة</h2>
+      <form class="record-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_subject">
+        <div class="form-grid">
+          <label class="form-row">
+            <span>اسم المادة</span>
+            <input class="form-control" name="name" maxlength="160" required value="{{ form_data.name }}">
+          </label>
+          <label class="form-row">
+            <span>نوع التقدير</span>
+            <select class="form-control" name="grading_type" required>
+              <option value="">اختر النوع</option>
+              {% for value, label in grading_types %}
+                <option value="{{ value }}" {% if form_data.grading_type == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="form-actions"><button class="gold-btn" type="submit">حفظ المادة</button></div>
+      </form>
+    </section>
+
+    <section class="home-panel">
+      <h2>تنسيب معلم لمادة</h2>
+      <p class="form-hint">يُحفظ التنسيب للسنة والصف والشعبة والبرنامج المحددين. إذا لم تكن المادة مضافة إلى هيكل الصف، حدّد درجتها النهائية أو سلم تقديرها.</p>
+      <form class="record-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="assign_teacher">
+        <div class="form-grid">
+          <label class="form-row">
+            <span>المادة</span>
+            <select class="form-control" name="subject" required>
+              <option value="">اختر المادة</option>
+              {% for subject in subjects %}
+                {% if subject.is_active %}
+                  <option value="{{ subject.pk }}" {% if form_data.subject == subject.pk|stringformat:"s" %}selected{% endif %}>
+                    {{ subject.name }} — {{ subject.get_grading_type_display }}
+                  </option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>السنة الدراسية</span>
+            <select class="form-control" name="year" required>
+              <option value="">اختر السنة</option>
+              {% for year in years %}
+                <option value="{{ year.pk }}" {% if form_data.year == year.pk|stringformat:"s" %}selected{% endif %}>{{ year.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>الصف</span>
+            <select class="form-control" name="school_class" required>
+              <option value="">اختر الصف</option>
+              {% for school_class in classes %}
+                <option value="{{ school_class.pk }}" {% if form_data.school_class == school_class.pk|stringformat:"s" %}selected{% endif %}>{{ school_class.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>الشعبة</span>
+            <select class="form-control" name="section" required>
+              <option value="">اختر الشعبة</option>
+              {% for section in sections %}
+                <option value="{{ section.pk }}" {% if form_data.section == section.pk|stringformat:"s" %}selected{% endif %}>
+                  {{ section.year.name }} — {{ section.school_class.name }} — {{ section.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>البرنامج</span>
+            <select class="form-control" name="program" required>
+              <option value="">اختر البرنامج</option>
+              {% for program in programs %}
+                <option value="{{ program.pk }}" {% if form_data.program == program.pk|stringformat:"s" %}selected{% endif %}>{{ program.title }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>المعلم</span>
+            <select class="form-control" name="teacher" required>
+              <option value="">اختر المعلم</option>
+              {% for teacher in teachers %}
+                <option value="{{ teacher.pk }}" {% if form_data.teacher == teacher.pk|stringformat:"s" %}selected{% endif %}>
+                  {{ teacher.get_full_name|default:teacher.username }}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>الحصص الأسبوعية</span>
+            <input class="form-control" type="number" min="1" name="weekly_classes" value="{{ form_data.weekly_classes|default:'4' }}" required>
+          </label>
+          <label class="form-row">
+            <span>سعر الحصة</span>
+            <input class="form-control" type="number" min="0" step="0.01" name="class_rate" value="{{ form_data.class_rate|default:'0.00' }}" required>
+          </label>
+          <label class="form-row">
+            <span>الدرجة النهائية (للمادة الرقمية الجديدة في الصف)</span>
+            <input class="form-control" type="number" min="0.001" step="0.001" name="final_grade" value="{{ form_data.final_grade }}">
+          </label>
+          <label class="form-row">
+            <span>سلم التقدير (للمادة الوصفية الجديدة في الصف)</span>
+            <select class="form-control" name="rating_scale">
+              <option value="">اختر السلم</option>
+              {% for scale in rating_scales %}
+                <option value="{{ scale.pk }}" {% if form_data.rating_scale == scale.pk|stringformat:"s" %}selected{% endif %}>{{ scale.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <label class="form-check">
+          <input type="checkbox" name="confirm_second_teacher" value="1" {% if form_data.confirm_second_teacher %}checked{% endif %}>
+          <span>تأكيد إضافة المعلم إذا كان للمادة معلم آخر في الشعبة</span>
+        </label>
+        <div class="form-actions"><button class="gold-btn" type="submit">حفظ التنسيب</button></div>
+      </form>
+    </section>
+
+    <section class="home-panel">
+      <h2>استبدال معلمة</h2>
+      <p class="form-hint">يستبدل هذا الإجراء المعلمة في تنسيب واحد فقط. أدخل عدد الحصص وسعر الحصة الجديدين.</p>
+      <form class="record-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="replace_teacher">
+        <div class="form-grid">
+          <label class="form-row">
+            <span>التنسيب الحالي</span>
+            <select class="form-control" name="assignment" required>
+              <option value="">اختر تنسيبًا لاستبداله</option>
+              {% for assignment in assignments %}
+                <option value="{{ assignment.pk }}" {% if form_data.assignment == assignment.pk|stringformat:"s" %}selected{% endif %}>
+                  {{ assignment.academic_year.name }} — {{ assignment.school_class.name }} / {{ assignment.section.name }} — {{ assignment.subject.name }} — {{ assignment.program.title }} — {{ assignment.teacher.get_full_name|default:assignment.teacher.username }}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>المعلمة الجديدة</span>
+            <select class="form-control" name="teacher" required>
+              <option value="">اختر المعلمة</option>
+              {% for teacher in teachers %}
+                <option value="{{ teacher.pk }}" {% if form_data.teacher == teacher.pk|stringformat:"s" %}selected{% endif %}>
+                  {{ teacher.get_full_name|default:teacher.username }}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>الحصص الأسبوعية الجديدة</span>
+            <input class="form-control" type="number" min="1" name="weekly_classes" value="{{ form_data.weekly_classes }}" required>
+          </label>
+          <label class="form-row">
+            <span>سعر الحصة الجديد</span>
+            <input class="form-control" type="number" min="0" step="0.01" name="class_rate" value="{{ form_data.class_rate }}" required>
+          </label>
+        </div>
+        <div class="form-actions"><button class="gold-btn" type="submit">استبدال المعلمة</button></div>
+      </form>
+    </section>
+
+    <section class="home-panel">
+      <h2>المواد المسجلة</h2>
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead><tr><th>المادة</th><th>نوع التقدير</th><th>الحالة</th><th>إجراء</th></tr></thead>
+          <tbody>
+            {% for subject in subjects %}
+              <tr>
+                <td>{{ subject.name }}</td>
+                <td>{{ subject.get_grading_type_display }}</td>
+                <td>{% if subject.is_active %}مفعّلة{% else %}معطّلة{% endif %}</td>
+                <td>
+                  <form method="post" action="{% url 'academics:delete_subject' subject.pk %}">
+                    {% csrf_token %}
+                    <button class="line-btn" type="submit">حذف (لغير المستخدمة)</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td class="empty-row" colspan="4">لا توجد مواد مسجلة.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="home-panel">
+      <h2>تنسيبات المعلمين الحالية</h2>
+      <div class="table-scroll">
+        <table class="roster-table">
+          <thead>
+            <tr><th>السنة</th><th>الصف والشعبة</th><th>المادة والبرنامج</th><th>المعلم</th><th>الحصص أسبوعيًا</th><th>سعر الحصة</th></tr>
+          </thead>
+          <tbody>
+            {% for assignment in assignments %}
+              <tr>
+                <td>{{ assignment.academic_year.name }}</td>
+                <td>{{ assignment.school_class.name }} — {{ assignment.section.name }}</td>
+                <td>{{ assignment.subject.name }} — {{ assignment.program.title }}</td>
+                <td>{{ assignment.teacher.get_full_name|default:assignment.teacher.username }}</td>
+                <td>{{ assignment.weekly_classes }}</td>
+                <td>{{ assignment.class_rate }}</td>
+              </tr>
+            {% empty %}
+              <tr><td class="empty-row" colspan="6">لا توجد تنسيبات حالية.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+{% endblock %}

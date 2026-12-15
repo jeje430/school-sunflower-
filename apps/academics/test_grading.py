@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from django.db import connection
 from django.test import TestCase
+from django.urls import reverse
 
 from apps.academics.grading import (
     GradingError,
@@ -17,6 +18,7 @@ from apps.academics.grading import (
     needs_reassignment,
     program_total_max,
     reassign_teacher,
+    replace_teacher_assignment,
     reopen_month,
     save_assignment,
     save_month,
@@ -246,6 +248,70 @@ class GradingStructureTests(TestCase):
         self.assertEqual(TeacherAssignment.objects.filter(teacher=self.teacher, status=TeacherAssignment.Status.ACTIVE).count(), 2)
         self.assertTrue(AuditLog.objects.filter(action="reassign_teachers").exists())
 
+    def test_replacing_teacher_updates_only_selected_assignment_and_compensation(self):
+        self._subject_row(self.english, self.year, self.school_class, "40.000")
+        assignment, _ = save_assignment(
+            self.admin, self.year, self.section, self.english, self.program, self.teacher, False, None
+        )
+        assignment.weekly_classes = 4
+        assignment.class_rate = Decimal("50.00")
+        assignment.save(update_fields=["weekly_classes", "class_rate"])
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse("academics:subject_list"),
+            {
+                "action": "replace_teacher",
+                "assignment": str(assignment.pk),
+                "teacher": str(self.other.pk),
+                "weekly_classes": "6",
+                "class_rate": "75.25",
+            },
+            **HOST,
+        )
+
+        self.assertRedirects(response, reverse("academics:subject_list"), fetch_redirect_response=False)
+        assignment.refresh_from_db()
+        self.assertEqual(assignment.teacher_id, self.other.pk)
+        self.assertEqual(assignment.weekly_classes, 6)
+        self.assertEqual(assignment.class_rate, Decimal("75.25"))
+        self.assertEqual(
+            TeacherAssignment.objects.filter(
+                section=self.section,
+                subject=self.english,
+                status=TeacherAssignment.Status.ACTIVE,
+            ).count(),
+            1,
+        )
+        self.assertTrue(
+            AuditLog.objects.filter(
+                action="replace_teacher_assignment",
+                row_id=str(assignment.pk),
+            ).exists()
+        )
+
+    def test_replacement_is_blocked_if_target_already_has_same_assignment(self):
+        self._subject_row(self.english, self.year, self.school_class, "40.000")
+        current, _ = save_assignment(
+            self.admin, self.year, self.section, self.english, self.program, self.teacher, False, None
+        )
+        save_assignment(
+            self.admin, self.year, self.section, self.english, self.program, self.other, True, None
+        )
+
+        with self.assertRaises(GradingError):
+            replace_teacher_assignment(
+                self.admin,
+                current,
+                self.other,
+                5,
+                Decimal("40.00"),
+                None,
+            )
+
+        current.refresh_from_db()
+        self.assertEqual(current.teacher_id, self.teacher.pk)
+
     def test_previous_year_assignments_stay_draft_until_confirmed(self):
         self._subject_row(self.english, self.previous, self.school_class, "40.000")
         self._subject_row(self.italian, self.previous, self.school_class, "20.000")
@@ -258,6 +324,8 @@ class GradingStructureTests(TestCase):
             subject=self.english,
             program=self.program,
             teacher=self.teacher,
+            weekly_classes=6,
+            class_rate=Decimal("125.50"),
         )
         TeacherAssignment.objects.create(
             academic_year=self.previous,
@@ -297,10 +365,95 @@ class GradingStructureTests(TestCase):
             },
         )
         draft = TeacherAssignment.objects.get(academic_year=self.year, status=TeacherAssignment.Status.DRAFT)
+        self.assertEqual(draft.weekly_classes, 6)
+        self.assertEqual(draft.class_rate, Decimal("125.50"))
         self.assertEqual(coverage_count(self.year), coverage_count(self.year))
         confirm_assignment(self.admin, draft, False, None)
         draft.refresh_from_db()
         self.assertEqual(draft.status, TeacherAssignment.Status.ACTIVE)
+
+    def test_admin_can_add_subject_and_assign_teacher_with_compensation(self):
+        self.client.force_login(self.admin)
+        created = self.client.post(
+            reverse("academics:subject_list"),
+            {"action": "create_subject", "name": "علوم تطبيقية", "grading_type": Subject.GradingType.NUMERIC},
+            **HOST,
+        )
+        self.assertRedirects(
+            created,
+            reverse("academics:subject_list"),
+            fetch_redirect_response=False,
+        )
+        subject = Subject.objects.get(name="علوم تطبيقية")
+        assigned = self.client.post(
+            reverse("academics:subject_list"),
+            {
+                "action": "assign_teacher",
+                "subject": str(subject.pk),
+                "year": str(self.year.pk),
+                "school_class": str(self.school_class.pk),
+                "section": str(self.section.pk),
+                "program": str(self.program.pk),
+                "teacher": str(self.teacher.pk),
+                "weekly_classes": "5",
+                "class_rate": "42.50",
+                "final_grade": "100",
+            },
+            **HOST,
+        )
+        self.assertRedirects(
+            assigned,
+            reverse("academics:subject_list"),
+            fetch_redirect_response=False,
+        )
+        class_subject = ClassSubject.objects.get(
+            academic_year=self.year,
+            school_class=self.school_class,
+            program=self.program,
+            subject=subject,
+        )
+        self.assertEqual(class_subject.final_grade, Decimal("100.000"))
+        assignment = TeacherAssignment.objects.get(
+            academic_year=self.year,
+            section=self.section,
+            subject=subject,
+            teacher=self.teacher,
+            status=TeacherAssignment.Status.ACTIVE,
+        )
+        self.assertEqual(assignment.weekly_classes, 5)
+        self.assertEqual(assignment.class_rate, Decimal("42.50"))
+        self.assertTrue(AuditLog.objects.filter(action="create_subject", row_id=str(subject.pk)).exists())
+        self.assertTrue(
+            AuditLog.objects.filter(
+                action="update_teacher_assignment_compensation",
+                row_id=str(assignment.pk),
+            ).exists()
+        )
+
+    def test_subject_management_is_admin_only(self):
+        self.client.force_login(self.finance)
+        self.assertEqual(
+            self.client.get(reverse("academics:subject_list"), **HOST).status_code,
+            403,
+        )
+
+    def test_only_unreferenced_subjects_can_be_deleted(self):
+        used = self._subject_row(self.english, self.year, self.school_class, "40.000")
+        unused = Subject.objects.create(name="مادة غير مستخدمة", grading_type=Subject.GradingType.NUMERIC)
+        self.client.force_login(self.admin)
+        delete_url = reverse("academics:delete_subject", args=[unused.pk])
+        self.assertEqual(self.client.get(delete_url, **HOST).status_code, 405)
+        self.assertEqual(
+            self.client.post(
+                reverse("academics:delete_subject", args=[self.english.pk]),
+                **HOST,
+            ).status_code,
+            302,
+        )
+        self.assertTrue(Subject.objects.filter(pk=self.english.pk).exists())
+        self.assertEqual(self.client.post(delete_url, **HOST).status_code, 302)
+        self.assertFalse(Subject.objects.filter(pk=unused.pk).exists())
+        self.assertTrue(ClassSubject.objects.filter(pk=used.pk).exists())
 
     def test_coverage_report_lists_gaps_and_exports(self):
         self._subject_row(self.english, self.year, self.school_class, "40.000")

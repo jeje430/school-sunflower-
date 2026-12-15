@@ -1,6 +1,7 @@
 """شاشات إعداد الرسوم والفواتير. الكتابة على الإعدادات للمدير فقط."""
 
-from decimal import Decimal, InvalidOperation
+from calendar import monthrange
+from decimal import Decimal, InvalidOperation, ROUND_DOWN
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -11,28 +12,32 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.views.decorators.http import require_POST
 
 from apps.academics.audit import write_audit
-from apps.academics.models import AuditLog, SchoolClass
+from apps.academics.models import AuditLog, SchoolClass, SchoolSetting
 from apps.academics.profile import school_today
 from apps.accounts.models import User
 from apps.students.models import Enrollment, Student
 
 from .billing import (
+    DEFAULT_PLAN_KEY,
     STATUS_LABELS,
     add_optional,
     current_academic_year,
+    default_plan,
     family_balances,
     invoice_status,
     money_summary,
     percentages_valid,
+    percentage_total,
     preview_recalculation,
     apply_recalculation,
     reverse_line,
     visible_invoices,
 )
 from . import fees
-from .models import FeeItem, FeeType, InstallmentPlan, Invoice, InvoiceLine
+from .models import FeeItem, FeeType, InstallmentPlan, InstallmentPlanItem, Invoice, InvoiceLine
 from .presentation import screen_figures
 
 
@@ -475,7 +480,156 @@ def plans(request):
     blocked = _admin(request)
     if blocked:
         return blocked
-    return redirect("finance:fee_items")
+    error = ""
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "create":
+            name = (request.POST.get("plan_name") or "").strip()
+            start_date = parse_date((request.POST.get("start_date") or "").strip())
+            try:
+                interval_months = int(request.POST.get("interval_months") or "")
+                installments_count = int(request.POST.get("installments_count") or "")
+            except ValueError:
+                interval_months = installments_count = 0
+
+            if not name or len(name) > 120:
+                error = "أدخل اسمًا للخطة لا يتجاوز 120 حرفًا."
+            elif start_date is None:
+                error = "أدخل تاريخًا صحيحًا لاستحقاق أول قسط."
+            elif interval_months not in (1, 2, 3, 4):
+                error = "اختر فاصلًا زمنيًا من شهر إلى أربعة أشهر."
+            elif not 1 <= installments_count <= 12:
+                error = "عدد الأقساط يجب أن يكون بين 1 و12."
+            else:
+                year = current_academic_year()
+                base_percentage = (
+                    Decimal("100.000") / Decimal(installments_count)
+                ).quantize(Decimal("0.001"), rounding=ROUND_DOWN)
+                last_percentage = Decimal("100.000") - base_percentage * (installments_count - 1)
+                schedule = []
+                for index in range(installments_count):
+                    month_offset = start_date.month - 1 + index * interval_months
+                    year_number = start_date.year + month_offset // 12
+                    month_number = month_offset % 12 + 1
+                    day = min(start_date.day, monthrange(year_number, month_number)[1])
+                    due_date = start_date.replace(year=year_number, month=month_number, day=day)
+                    percentage = last_percentage if index == installments_count - 1 else base_percentage
+                    schedule.append((index + 1, due_date, percentage))
+
+                if year is not None and any(
+                    (year.start_date and due_date < year.start_date)
+                    or (year.end_date and due_date > year.end_date)
+                    for _, due_date, _ in schedule
+                ):
+                    error = "يجب أن تقع تواريخ الأقساط ضمن حدود السنة الدراسية المحددة."
+                else:
+                    try:
+                        with transaction.atomic():
+                            plan = InstallmentPlan.objects.create(name=name, is_active=True)
+                            for sequence, due_date, percentage in schedule:
+                                item = InstallmentPlanItem(
+                                    plan=plan,
+                                    sequence=sequence,
+                                    due_date=due_date,
+                                    percentage=percentage,
+                                )
+                                item.full_clean()
+                                item.save()
+                            write_audit(
+                                request.user,
+                                "create_installment_plan",
+                                "installment_plans",
+                                plan.pk,
+                                old_value=None,
+                                new_value={
+                                    "name": plan.name,
+                                    "installments": installments_count,
+                                    "percentage_total": "100.000",
+                                },
+                                request=request,
+                            )
+                    except (IntegrityError, ValidationError) as exc:
+                        error = (
+                            " ".join(exc.messages)
+                            if isinstance(exc, ValidationError)
+                            else "تعذّر حفظ خطة الأقساط."
+                        )
+                    else:
+                        messages.success(request, "تم إنشاء خطة الأقساط بمجموع نسب 100%.")
+                        return redirect("finance:plans")
+        elif action == "default":
+            raw_plan = (request.POST.get("plan") or "").strip()
+            plan = InstallmentPlan.objects.filter(pk=raw_plan).first() if raw_plan.isdigit() else None
+            if plan is None or not plan.is_active or not plan.items.exists() or not percentages_valid(plan):
+                error = "اختر خطة مفعّلة ومكتملة مجموع نسبها 100%."
+            else:
+                with transaction.atomic():
+                    setting = SchoolSetting.objects.filter(key=DEFAULT_PLAN_KEY).first()
+                    before = None if setting is None else setting.value
+                    if setting is None:
+                        SchoolSetting.objects.create(key=DEFAULT_PLAN_KEY, value=str(plan.pk))
+                    elif setting.value != str(plan.pk):
+                        setting.value = str(plan.pk)
+                        setting.save(update_fields=["value"])
+                    if before != str(plan.pk):
+                        write_audit(
+                            request.user,
+                            "set_default_installment_plan",
+                            "school_settings",
+                            DEFAULT_PLAN_KEY,
+                            old_value={"plan": before},
+                            new_value={"plan": plan.pk},
+                            request=request,
+                        )
+                messages.success(request, "تم تحديد الخطة الافتراضية للطلاب الجدد.")
+                return redirect("finance:plans")
+        else:
+            error = "تعذّر تحديد الإجراء المطلوب."
+
+    plans_list = list(InstallmentPlan.objects.prefetch_related("items").all())
+    current = default_plan()
+    for plan in plans_list:
+        plan.is_default = current is not None and current.pk == plan.pk
+        plan.percentage_total = percentage_total(plan)
+        plan.can_set_default = plan.is_active and plan.items.exists() and percentages_valid(plan)
+    return render(
+        request,
+        "finance/plans.html",
+        {
+            "active": "finance",
+            "plans": plans_list,
+            "error": error,
+            "plan_name": request.POST.get("plan_name", "") if error else "",
+            "start_date": request.POST.get("start_date", "") if error else "",
+        },
+    )
+
+
+@login_required
+@require_POST
+def toggle_plan_status(request, pk):
+    blocked = _admin(request)
+    if blocked:
+        return blocked
+    with transaction.atomic():
+        plan = get_object_or_404(InstallmentPlan.objects.select_for_update(), pk=pk)
+        before = plan.is_active
+        if before and SchoolSetting.objects.filter(key=DEFAULT_PLAN_KEY, value=str(plan.pk)).exists():
+            messages.error(request, "عيّن خطة بديلة كافتراضية قبل تعطيل الخطة الحالية.")
+            return redirect("finance:plans")
+        plan.is_active = not before
+        plan.save(update_fields=["is_active"])
+        write_audit(
+            request.user,
+            "toggle_installment_plan",
+            "installment_plans",
+            plan.pk,
+            old_value={"is_active": before},
+            new_value={"is_active": plan.is_active},
+            request=request,
+        )
+    messages.success(request, "تم تغيير حالة خطة الأقساط.")
+    return redirect("finance:plans")
 
 
 def _fee_catalog_role(enable, restore):

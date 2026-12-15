@@ -11,6 +11,7 @@ urlpatterns = [
     path("items/", billing_views.fee_items, name="fee_items"),
     path("settings/", billing_views.fee_settings, name="fee_settings"),
     path("plans/", billing_views.plans, name="plans"),
+    path("plans/<int:pk>/toggle/", billing_views.toggle_plan_status, name="toggle_plan_status"),
     path("optional/", billing_views.optional_fee, name="optional"),
     path("dues/", billing_views.invoices, name="invoices"),
     path("invoices/<int:pk>/", billing_views.invoice_detail, name="invoice"),

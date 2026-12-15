@@ -9,6 +9,7 @@
     <header class="roster-head">
       <h1>السنوات الدراسية والصفوف</h1>
     </header>
+    <p><a class="line-btn" href="{% url 'academics:subject_list' %}">المواد وتنسيب المعلمين</a></p>
 
     <form class="record-form year-create" method="post">
       {% csrf_token %}
