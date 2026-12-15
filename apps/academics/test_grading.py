@@ -392,7 +392,7 @@ class GradingStructureTests(TestCase):
                 "subject": str(subject.pk),
                 "year": str(self.year.pk),
                 "school_class": str(self.school_class.pk),
-                "section": str(self.section.pk),
+                "section": self.section.name,
                 "program": str(self.program.pk),
                 "teacher": str(self.teacher.pk),
                 "weekly_classes": "5",
@@ -428,6 +428,37 @@ class GradingStructureTests(TestCase):
                 action="update_teacher_assignment_compensation",
                 row_id=str(assignment.pk),
             ).exists()
+        )
+
+    def test_descriptive_subject_uses_the_standard_rating_scale(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("academics:subject_list"),
+            {
+                "action": "assign_teacher",
+                "subject": str(self.rating_subject.pk),
+                "year": str(self.year.pk),
+                "school_class": str(self.school_class.pk),
+                "section": self.section.name,
+                "program": str(self.program.pk),
+                "teacher": str(self.teacher.pk),
+                "weekly_classes": "4",
+                "class_rate": "30.00",
+            },
+            **HOST,
+        )
+
+        self.assertRedirects(response, reverse("academics:subject_list"), fetch_redirect_response=False)
+        class_subject = ClassSubject.objects.get(
+            academic_year=self.year,
+            school_class=self.school_class,
+            program=self.program,
+            subject=self.rating_subject,
+        )
+        self.assertEqual(class_subject.rating_scale.name, "التقدير العام")
+        self.assertEqual(
+            list(class_subject.rating_scale.labels.order_by("position").values_list("text", flat=True)),
+            ["ممتاز", "جيد جدًا", "جيد", "مقبول"],
         )
 
     def test_subject_management_is_admin_only(self):

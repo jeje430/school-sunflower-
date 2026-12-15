@@ -38,7 +38,7 @@
     <section class="home-panel">
       <h2>تنسيب معلم لمادة</h2>
       <p class="form-hint">يُحفظ التنسيب للسنة والصف والشعبة والبرنامج المحددين. إذا لم تكن المادة مضافة إلى هيكل الصف، حدّد درجتها النهائية أو سلم تقديرها.</p>
-      <form class="record-form" method="post">
+      <form id="teacher-assignment-form" class="record-form" method="post">
         {% csrf_token %}
         <input type="hidden" name="action" value="assign_teacher">
         <div class="form-grid">
@@ -48,7 +48,7 @@
               <option value="">اختر المادة</option>
               {% for subject in subjects %}
                 {% if subject.is_active %}
-                  <option value="{{ subject.pk }}" {% if form_data.subject == subject.pk|stringformat:"s" %}selected{% endif %}>
+                  <option value="{{ subject.pk }}" data-grading-type="{{ subject.grading_type }}" {% if form_data.subject == subject.pk|stringformat:"s" %}selected{% endif %}>
                     {{ subject.name }} — {{ subject.get_grading_type_display }}
                   </option>
                 {% endif %}
@@ -75,14 +75,15 @@
           </label>
           <label class="form-row">
             <span>الشعبة</span>
-            <select class="form-control" name="section" required>
-              <option value="">اختر الشعبة</option>
+            <input class="form-control" type="text" name="section" list="section-options" maxlength="40"
+                   placeholder="مثال: أ" autocomplete="off" value="{{ form_data.section }}" required>
+            <datalist id="section-options">
               {% for section in sections %}
-                <option value="{{ section.pk }}" {% if form_data.section == section.pk|stringformat:"s" %}selected{% endif %}>
-                  {{ section.year.name }} — {{ section.school_class.name }} — {{ section.name }}
+                <option value="{{ section.name }}" data-year="{{ section.year_id }}" data-school-class="{{ section.school_class_id }}">
                 </option>
               {% endfor %}
-            </select>
+            </datalist>
+            <span class="form-hint">اكتبي اسم الشعبة؛ ستظهر اقتراحات المطابقة للسنة والصف. إذا لم تظهر، أضيفيها من صفحة السنوات الدراسية والصفوف.</span>
           </label>
           <label class="form-row">
             <span>البرنامج</span>
@@ -112,19 +113,13 @@
             <span>سعر الحصة</span>
             <input class="form-control" type="number" min="0" step="0.01" name="class_rate" value="{{ form_data.class_rate|default:'0.00' }}" required>
           </label>
-          <label class="form-row">
+          <label class="form-row" id="final-grade-field" style="display: none;">
             <span>الدرجة النهائية (للمادة الرقمية الجديدة في الصف)</span>
             <input class="form-control" type="number" min="0.001" step="0.001" name="final_grade" value="{{ form_data.final_grade }}">
           </label>
-          <label class="form-row">
-            <span>سلم التقدير (للمادة الوصفية الجديدة في الصف)</span>
-            <select class="form-control" name="rating_scale">
-              <option value="">اختر السلم</option>
-              {% for scale in rating_scales %}
-                <option value="{{ scale.pk }}" {% if form_data.rating_scale == scale.pk|stringformat:"s" %}selected{% endif %}>{{ scale.name }}</option>
-              {% endfor %}
-            </select>
-          </label>
+          <p class="form-hint" id="rating-scale-info" style="display: none;">
+            للمادة الوصفية الجديدة سيُستخدم السلم الموحد: ممتاز، جيد جدًا، جيد، مقبول.
+          </p>
         </div>
         <label class="form-check">
           <input type="checkbox" name="confirm_second_teacher" value="1" {% if form_data.confirm_second_teacher %}checked{% endif %}>
@@ -227,4 +222,54 @@
       </div>
     </section>
   </section>
+  <script>
+    (function () {
+      const form = document.getElementById("teacher-assignment-form");
+      if (!form) return;
+
+      const yearSelect = form.querySelector('[name="year"]');
+      const classSelect = form.querySelector('[name="school_class"]');
+      const sectionInput = form.querySelector('[name="section"]');
+      const sectionList = document.getElementById("section-options");
+      const sectionCatalog = Array.from(sectionList.options).map(function (option) {
+        return {
+          name: option.value,
+          year: option.dataset.year,
+          schoolClass: option.dataset.schoolClass
+        };
+      });
+
+      function updateSectionOptions(clearValue) {
+        if (clearValue) sectionInput.value = "";
+        sectionList.replaceChildren();
+        const year = yearSelect.value;
+        const schoolClass = classSelect.value;
+        const seen = new Set();
+        sectionCatalog.forEach(function (section) {
+          if (section.year !== year || section.schoolClass !== schoolClass || seen.has(section.name)) return;
+          const option = document.createElement("option");
+          option.value = section.name;
+          sectionList.appendChild(option);
+          seen.add(section.name);
+        });
+      }
+
+      const subjectSelect = form.querySelector('[name="subject"]');
+      const finalGradeField = document.getElementById("final-grade-field");
+      const ratingScaleInfo = document.getElementById("rating-scale-info");
+
+      function updateGradingFields() {
+        const selected = subjectSelect.options[subjectSelect.selectedIndex];
+        const gradingType = selected ? selected.dataset.gradingType : "";
+        finalGradeField.style.display = gradingType === "numeric" ? "" : "none";
+        ratingScaleInfo.style.display = gradingType === "rating" ? "" : "none";
+      }
+
+      yearSelect.addEventListener("change", function () { updateSectionOptions(true); });
+      classSelect.addEventListener("change", function () { updateSectionOptions(true); });
+      subjectSelect.addEventListener("change", updateGradingFields);
+      updateSectionOptions(false);
+      updateGradingFields();
+    })();
+  </script>
 {% endblock %}

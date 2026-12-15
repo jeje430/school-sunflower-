@@ -25,6 +25,7 @@ from .models import (
     ClassSubject,
     MonthlyReport,
     Program,
+    RatingLabel,
     RatingScale,
     ReportLine,
     SchoolClass,
@@ -38,6 +39,20 @@ MONTHS = (
     "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
 )
 BLANK_ROWS = 4
+DEFAULT_SUBJECT_RATING_SCALE = "التقدير العام"
+DEFAULT_SUBJECT_RATING_LABELS = ("ممتاز", "جيد جدًا", "جيد", "مقبول")
+
+
+def _default_subject_rating_scale():
+    scale, _created = RatingScale.objects.get_or_create(name=DEFAULT_SUBJECT_RATING_SCALE)
+    if not scale.labels.exists():
+        RatingLabel.objects.bulk_create(
+            [
+                RatingLabel(scale=scale, text=text, position=position)
+                for position, text in enumerate(DEFAULT_SUBJECT_RATING_LABELS)
+            ]
+        )
+    return scale
 
 
 def _month_choices(today):
@@ -492,7 +507,7 @@ def subject_list_view(request):
             subject_id = (request.POST.get("subject") or "").strip()
             year_id = (request.POST.get("year") or "").strip()
             class_id = (request.POST.get("school_class") or "").strip()
-            section_id = (request.POST.get("section") or "").strip()
+            section_name = (request.POST.get("section") or "").strip()
             program_id = (request.POST.get("program") or "").strip()
             teacher_id = (request.POST.get("teacher") or "").strip()
             subject = Subject.objects.filter(pk=subject_id, is_active=True).first() if subject_id.isdigit() else None
@@ -500,7 +515,15 @@ def subject_list_view(request):
             school_class = (
                 SchoolClass.objects.filter(pk=class_id, is_active=True).first() if class_id.isdigit() else None
             )
-            section = ClassSection.objects.filter(pk=section_id).first() if section_id.isdigit() else None
+            section = (
+                ClassSection.objects.filter(
+                    year=year,
+                    school_class=school_class,
+                    name=section_name,
+                ).first()
+                if year is not None and school_class is not None and section_name
+                else None
+            )
             program = Program.objects.filter(pk=program_id).first() if program_id.isdigit() else None
             teacher = (
                 User.objects.filter(
@@ -512,10 +535,12 @@ def subject_list_view(request):
                 else None
             )
 
-            if any(value is None for value in (subject, year, school_class, section, program, teacher)):
+            if any(value is None for value in (subject, year, school_class, program, teacher)):
                 error = "اختر مادة وسنة وصفًا وشعبة وبرنامجًا ومعلمًا مفعّلًا."
-            elif section.year_id != year.pk or section.school_class_id != school_class.pk:
-                error = "الشعبة المختارة لا تتبع السنة والصف المحددين."
+            elif not section_name:
+                error = "اكتب اسم الشعبة."
+            elif section is None:
+                error = "الشعبة غير موجودة لهذا الصف والسنة. أضيفيها أولًا من صفحة السنوات الدراسية والصفوف."
             else:
                 try:
                     weekly_classes = int(request.POST.get("weekly_classes") or "")
@@ -553,12 +578,7 @@ def subject_list_view(request):
                         if final_grade is None or not final_grade.is_finite() or final_grade <= 0:
                             error = "أدخل الدرجة النهائية للمادة، ويجب أن تكون أكبر من صفر."
                     elif class_subject is None:
-                        scale_id = (request.POST.get("rating_scale") or "").strip()
-                        rating_scale = (
-                            RatingScale.objects.filter(pk=scale_id).first() if scale_id.isdigit() else None
-                        )
-                        if rating_scale is None:
-                            error = "اختر سلم التقدير للمادة."
+                        rating_scale = None
                     elif class_subject is not None and (
                         (
                             subject.grading_type == Subject.GradingType.NUMERIC
@@ -575,6 +595,8 @@ def subject_list_view(request):
                     try:
                         with transaction.atomic():
                             if class_subject is None:
+                                if subject.grading_type == Subject.GradingType.RATING:
+                                    rating_scale = _default_subject_rating_scale()
                                 last_position = (
                                     ClassSubject.objects.filter(
                                         academic_year=year,
@@ -672,7 +694,6 @@ def subject_list_view(request):
             "teachers": User.objects.filter(role=User.Role.TEACHER, is_active=True).order_by(
                 "first_name", "last_name", "username"
             ),
-            "rating_scales": RatingScale.objects.all(),
             "assignments": TeacherAssignment.objects.filter(
                 status=TeacherAssignment.Status.ACTIVE
             ).select_related(
