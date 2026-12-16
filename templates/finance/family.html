@@ -84,7 +84,10 @@
 
     {% if can_add_guardian %}
       <section class="guardian-card">
-        <h2>أولياء الأمور</h2>
+        <header class="roster-head">
+          <h2>بوابة ولي الأمر</h2>
+          <a class="line-btn" href="{% url 'parents:login' %}" target="_blank" rel="noopener">فتح بوابة ولي الأمر</a>
+        </header>
         {% if guardians %}
           <p class="profile-note"><span class="status-pill">حساب البوابة: نشط</span></p>
           <div class="child-grid">
@@ -103,19 +106,24 @@
         {% else %}
           <p class="profile-note"><span class="status-pill">حساب البوابة: غير مفعّل بعد</span></p>
         {% endif %}
+
         {% if guardian_email %}
           <p class="profile-note">البريد الإلكتروني المعتمد للدخول: {{ guardian_email }}</p>
-          <form class="guardian-form" method="post" action="{% url 'accounts:guardians' %}">
-            {% csrf_token %}
-            <input type="hidden" name="family_id" value="{{ family.pk }}">
-            <input type="hidden" name="full_name" value="{{ family.father_name }} {{ family.family_name }}">
-            <input type="hidden" name="relation" value="father">
-            <input type="hidden" name="email" value="{{ guardian_email }}">
-            <button class="gold-btn" type="submit">توليد رمز الدخول 🔑</button>
-          </form>
-        {% else %}
-          <p class="profile-note">لا يوجد بريد ولي الأمر في بيانات العائلة.</p>
         {% endif %}
+        <form class="guardian-form stack-form" method="post" action="{% url 'accounts:family_guardian_save' family.pk %}">
+          {% csrf_token %}
+          <div class="roll-filters">
+            <label class="form-row">
+              <span>إيميل ولي الأمر (إضافة أو تعديل)</span>
+              <input class="form-control" type="email" name="email" value="{{ guardian_email }}" required placeholder="parent@example.com">
+            </label>
+            <label class="form-row">
+              <span>اسم ولي الأمر</span>
+              <input class="form-control" type="text" name="full_name" value="{% if guardians %}{{ guardians.0.full_name }}{% else %}{{ family.father_name }} {{ family.family_name }}{% endif %}" required>
+            </label>
+          </div>
+          <button class="gold-btn" type="submit">حفظ الإيميل وتوليد رمز الدخول 🔑</button>
+        </form>
       </section>
     {% endif %}
   </section>

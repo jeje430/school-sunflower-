@@ -4,11 +4,66 @@
 {% block sidebar %}{% include "accounts/sidebar.html" %}{% endblock %}
 {% block workspace_content %}
   <section class="roster">
-    <header class="roster-head"><h1>أولياء الأمور</h1></header>
-    <p>كل ولي أمر يرى أبناء عائلته فقط. البريد قد يتطابق مع حساب موظف، والرمز والجلسة يبقيان منفصلين.</p>
+    <header class="roster-head">
+      <h1>أولياء الأمور</h1>
+      <div class="form-actions">
+        <a class="gold-btn" href="{% url 'parents:login' %}" target="_blank" rel="noopener">فتح بوابة ولي الأمر</a>
+      </div>
+    </header>
+    <p>كل ولي أمر يدخل من بوابته الخاصة (<code>/parents/login/</code>) ويرى أبناء عائلته فقط. يمكن استخدام نفس البريد لموظف ولولي أمر، ولكل واحد رمز وجلسة منفصلان.</p>
+
+    {% if messages %}
+      {% for message in messages %}
+        <p class="{% if 'error' in message.tags %}form-warning{% else %}profile-note{% endif %}">{{ message }}</p>
+      {% endfor %}
+    {% endif %}
+
+    {% if form.errors %}
+      {% for errors in form.errors.values %}
+        {% for err in errors %}<p class="form-warning">{{ err }}</p>{% endfor %}
+      {% endfor %}
+    {% endif %}
+
+    <details class="report-settings" {% if form.errors %}open{% endif %}>
+      <summary>إضافة حساب ولي أمر جديد وتوليد رمز الدخول تلقائياً</summary>
+      <form method="post" action="{% url 'accounts:guardians' %}" class="stack-form">
+        {% csrf_token %}
+        <div class="roll-filters">
+          <label class="form-row">
+            <span>العائلة</span>
+            <select class="form-control" name="family_id" required>
+              <option value="">اختر العائلة</option>
+              {% for fam in families %}
+                <option value="{{ fam.pk }}" {% if form.family_id.value|stringformat:"s" == fam.pk|stringformat:"s" %}selected{% endif %}>
+                  {{ fam.father_name }} {{ fam.family_name }}{% if fam.parent_email %} ({{ fam.parent_email }}){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>اسم ولي الأمر</span>
+            <input class="form-control" name="full_name" value="{{ form.full_name.value|default:'' }}" required placeholder="الاسم الكامل">
+          </label>
+          <label class="form-row">
+            <span>القرابة</span>
+            <select class="form-control" name="relation">
+              {% for val, label in relation_choices %}
+                <option value="{{ val }}" {% if form.relation.value == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="form-row">
+            <span>البريد الإلكتروني للدخول</span>
+            <input class="form-control" type="email" name="email" value="{{ form.email.value|default:'' }}" required placeholder="parent@example.com">
+          </label>
+        </div>
+        <button class="gold-btn" type="submit">إنشاء الحساب وتوليد الرمز</button>
+      </form>
+    </details>
+
     <div class="table-scroll">
       <table class="roster-table">
-        <thead><tr><th>الاسم</th><th>القرابة</th><th>العائلة</th><th>البريد</th><th>الحالة</th><th></th></tr></thead>
+        <thead><tr><th>الاسم</th><th>القرابة</th><th>العائلة</th><th>البريد الإلكتروني</th><th>الحالة</th><th>إجراءات وتعديل</th></tr></thead>
         <tbody>
           {% for row in rows %}
             <tr>
@@ -18,12 +73,31 @@
               <td>{{ row.user.email }}</td>
               <td>{% if row.user.is_active %}<span class="state-on">نشط</span>{% else %}<span class="state-off">موقوف</span>{% endif %}{% if row.locked_now %} <span class="state-off">مقفل</span>{% endif %}</td>
               <td>
-                <form method="post" action="{% url 'accounts:guardian_reset' row.pk %}">{% csrf_token %}<button class="line-btn" type="submit">رمز جديد</button></form>
-                <form method="post" action="{% url 'accounts:guardian_toggle' row.pk %}">{% csrf_token %}<button class="line-btn" type="submit">{% if row.user.is_active %}إيقاف{% else %}تفعيل{% endif %}</button></form>
+                <div class="guardian-actions-cell">
+                  <form method="post" action="{% url 'accounts:guardian_reset' row.pk %}">{% csrf_token %}<button class="line-btn" type="submit">رمز جديد</button></form>
+                  <form method="post" action="{% url 'accounts:guardian_toggle' row.pk %}">{% csrf_token %}<button class="line-btn" type="submit">{% if row.user.is_active %}إيقاف{% else %}تفعيل{% endif %}</button></form>
+                </div>
+                <details class="guardian-edit-box">
+                  <summary>تعديل الإيميل أو البيانات</summary>
+                  <form method="post" action="{% url 'accounts:guardian_edit' row.pk %}" class="guardian-edit-form">
+                    {% csrf_token %}
+                    <input class="form-control" type="text" name="full_name" value="{{ row.full_name }}" required placeholder="الاسم">
+                    <select class="form-control" name="relation">
+                      {% for val, label in relation_choices %}
+                        <option value="{{ val }}" {% if row.relation == val %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                    <input class="form-control" type="email" name="email" value="{{ row.user.email }}" required placeholder="البريد الإلكتروني">
+                    <div class="guardian-actions-cell">
+                      <button class="line-btn" type="submit">حفظ التعديل</button>
+                      <button class="gold-btn" type="submit" name="reset_code" value="1">حفظ + رمز جديد</button>
+                    </div>
+                  </form>
+                </details>
               </td>
             </tr>
           {% empty %}
-            <tr><td class="empty-row" colspan="6">لا يوجد أولياء أمور. يُضاف الحساب من صفحة العائلة.</td></tr>
+            <tr><td class="empty-row" colspan="6">لا يوجد أولياء أمور بعد. أضِف ولي أمر من الأعلى أو من صفحة العائلة.</td></tr>
           {% endfor %}
         </tbody>
       </table>

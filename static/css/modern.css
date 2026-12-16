@@ -2674,3 +2674,53 @@ html:has(.page-parent),
     display: none !important;
   }
 }
+
+
+/* Guardian Edit & Portal Switch */
+.login-portal-switch {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #e2e8f0;
+  text-align: center;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+}
+
+.login-portal-switch p {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.guardian-actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.guardian-actions-cell form {
+  margin: 0;
+}
+
+.guardian-edit-box {
+  margin-top: 0.45rem;
+}
+
+.guardian-edit-box summary {
+  cursor: pointer;
+  color: #b45309;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.guardian-edit-form {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}

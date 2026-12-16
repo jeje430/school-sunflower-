@@ -69,6 +69,10 @@
 
       <button class="login-submit" type="submit">تسجيل الدخول</button>
       <p class="login-forgot-note">رمز الدخول يعطيه مدير المدرسة. لا توجد إعادة تعيين ذاتية.</p>
+      <div class="login-portal-switch">
+        <p>هل أنت ولي أمر؟</p>
+        <a class="line-btn" href="{% url 'parents:login' %}">الدخول إلى بوابة ولي الأمر</a>
+      </div>
     </form>
 
   </div>
